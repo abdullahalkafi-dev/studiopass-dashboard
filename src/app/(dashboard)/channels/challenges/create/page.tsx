@@ -13,7 +13,8 @@ import { Card } from "@/components/ui/card";
 import { toast } from "sonner";
 import { useGetPrizeTypesQuery } from "@/features/prizeType/prizeTypeApi";
 import { useGetStationsQuery } from "@/features/station/stationApi";
-import { useCreateChallengeMutation } from "@/features/challenge/challengeApi";
+import { useCreateChallengeMutation, useUploadChallengeCoverMutation } from "@/features/challenge/challengeApi";
+import { ChallengeBannerField } from "@/components/challenges/challenge-banner-field";
 import { TimePicker } from "@/components/shared/time-picker";
 
 const SELECT_CLASS = "w-full appearance-none px-3 py-2.5 pr-8 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all cursor-pointer";
@@ -70,7 +71,10 @@ export default function CreateChallengePage() {
 
   const { data: prizeTypesData } = useGetPrizeTypesQuery();
   const { data: stationsData } = useGetStationsQuery({ category: "channel", channelType: "challenges", limit: 100 });
-  const [createChallenge, { isLoading: isSubmitting }] = useCreateChallengeMutation();
+  const [createChallenge, { isLoading: isCreating }] = useCreateChallengeMutation();
+  const [uploadCover, { isLoading: isUploadingCover }] = useUploadChallengeCoverMutation();
+  const [bannerFile, setBannerFile] = useState<File | null>(null);
+  const isSubmitting = isCreating || isUploadingCover;
 
   const prizeTypes = prizeTypesData || [];
   const channels = stationsData?.data || [];
@@ -118,12 +122,20 @@ export default function CreateChallengePage() {
 
   const onSubmit = async (data: FormData) => {
     try {
-      await createChallenge({
+      const created: { data?: { _id?: string; id?: string } } = await createChallenge({
         ...data,
         prizeType: selectedPrizeType?._id,
         prizeLabel: selectedPrizeType?.label || data.prizeTypeKey,
         currency,
       }).unwrap();
+      const newId = created?.data?._id || created?.data?.id;
+      if (bannerFile && newId) {
+        try {
+          await uploadCover({ id: newId, file: bannerFile }).unwrap();
+        } catch (e) {
+          toast.error((e as { data?: { message?: string } })?.data?.message || "Challenge created, but the banner upload failed. Add it from Edit.");
+        }
+      }
       toast.success("Challenge created successfully");
       router.push("/channels/challenges");
     } catch (err: any) {
@@ -198,6 +210,8 @@ export default function CreateChallengePage() {
             />
             {errors.description && <p className="text-xs text-destructive mt-1">{errors.description.message}</p>}
           </div>
+
+          <ChallengeBannerField file={bannerFile} onFileChange={setBannerFile} />
         </Card>
 
         {/* Schedule — overflow-visible so TimePicker dropdown isn't clipped */}

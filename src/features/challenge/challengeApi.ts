@@ -64,6 +64,18 @@ export const challengeApi = createApi({
       }),
       invalidatesTags: ["Challenge"],
     }),
+    uploadChallengeCover: builder.mutation({
+      query: ({ id, file }: { id: string; file: File }) => {
+        const formData = new FormData();
+        formData.append("coverImage", file);
+        return { url: `/challenge/${id}/cover-image`, method: "PATCH", body: formData };
+      },
+      invalidatesTags: ["Challenge"],
+    }),
+    removeChallengeCover: builder.mutation({
+      query: (id: string) => ({ url: `/challenge/${id}/cover-image`, method: "DELETE" }),
+      invalidatesTags: ["Challenge"],
+    }),
     getAdminLeaderboard: builder.query({
       query: ({ id, page = 1, limit = 50 }: { id: string; page?: number; limit?: number }) =>
         `/challenge/${id}/leaderboard-admin?page=${page}&limit=${limit}`,
@@ -130,4 +142,6 @@ export const {
   useCancelChallengeMutation,
   useUpdateChallengeMutation,
   useDeleteChallengeMutation,
+  useUploadChallengeCoverMutation,
+  useRemoveChallengeCoverMutation,
 } = challengeApi;

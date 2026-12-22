@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useParams } from "next/navigation";
 import { ArrowLeft, Loader2, Trash2, ChevronDown, Plus } from "lucide-react";
@@ -15,7 +15,10 @@ import { useGetPrizeTypesQuery } from "@/features/prizeType/prizeTypeApi";
 import {
   useGetChallengeByIdQuery,
   useUpdateChallengeMutation,
+  useUploadChallengeCoverMutation,
+  useRemoveChallengeCoverMutation,
 } from "@/features/challenge/challengeApi";
+import { ChallengeBannerField } from "@/components/challenges/challenge-banner-field";
 import { TimePicker } from "@/components/shared/time-picker";
 
 const SELECT_CLASS = "w-full appearance-none px-3 py-2.5 pr-8 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed";
@@ -74,8 +77,13 @@ export default function EditChallengePage() {
   const { data: prizeTypesData } = useGetPrizeTypesQuery();
   const { data: challengeData, isLoading: isLoadingChallenge } =
     useGetChallengeByIdQuery(challengeId);
-  const [updateChallenge, { isLoading: isSubmitting }] =
+  const [updateChallenge, { isLoading: isUpdating }] =
     useUpdateChallengeMutation();
+  const [uploadCover, { isLoading: isUploadingCover }] = useUploadChallengeCoverMutation();
+  const [removeCover, { isLoading: isRemovingCover }] = useRemoveChallengeCoverMutation();
+  const [bannerFile, setBannerFile] = useState<File | null>(null);
+  const [bannerRemoved, setBannerRemoved] = useState(false);
+  const isSubmitting = isUpdating || isUploadingCover || isRemovingCover;
 
   const prizeTypes = prizeTypesData || [];
   const challenge = challengeData?.data;
@@ -148,6 +156,11 @@ export default function EditChallengePage() {
         prizeType: selectedPrizeType?._id,
         prizeLabel: selectedPrizeType?.label || data.prizeTypeKey,
       }).unwrap();
+      if (bannerFile) {
+        await uploadCover({ id: challengeId, file: bannerFile }).unwrap();
+      } else if (bannerRemoved && challenge?.coverImage) {
+        await removeCover(challengeId).unwrap();
+      }
       toast.success("Challenge updated successfully");
       router.push("/channels/challenges");
     } catch (err: any) {
@@ -235,6 +248,13 @@ export default function EditChallengePage() {
               <p className="text-xs text-destructive mt-1">{errors.description.message}</p>
             )}
           </div>
+
+          <ChallengeBannerField
+            file={bannerFile}
+            onFileChange={setBannerFile}
+            existing={bannerRemoved ? null : challenge.coverImage}
+            onRemove={() => setBannerRemoved(true)}
+          />
         </Card>
 
         {/* Schedule — overflow-visible so TimePicker dropdown isn't clipped */}
