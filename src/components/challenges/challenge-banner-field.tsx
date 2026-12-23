@@ -40,7 +40,7 @@ export function ChallengeBannerField({
     <div>
       <label className="block text-xs font-medium text-foreground mb-1.5">Banner Image (Optional)</label>
       <div
-        className="relative w-full aspect-[16/9] max-h-56 rounded-xl border border-dashed border-border bg-muted/40 overflow-hidden cursor-pointer hover:border-[#02B2FF] transition-colors"
+        className="relative w-full aspect-[16/9] max-h-56 rounded-xl border border-dashed border-border bg-muted/40 overflow-hidden cursor-pointer hover:border-ring transition-colors"
         onClick={() => !disabled && inputRef.current?.click()}
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => {

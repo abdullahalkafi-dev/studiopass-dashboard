@@ -17,7 +17,7 @@ export function LoginCustomerCareModal({ open, onClose }: LoginCustomerCareModal
         {/* Header */}
         <div className="flex items-center justify-between border-b border-border pb-3">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-[#02B2FF]/10 text-[#02B2FF]">
+            <div className="p-2 rounded-xl bg-tint text-link">
               <Headphones size={20} />
             </div>
             <div>
@@ -48,7 +48,7 @@ export function LoginCustomerCareModal({ open, onClose }: LoginCustomerCareModal
                 <p className="font-semibold text-foreground">Administrative Email Support</p>
                 <a
                   href="mailto:support@studiopass.africa"
-                  className="text-[#02B2FF] hover:underline font-mono text-[11px]"
+                  className="text-link hover:underline tabular-nums text-[11px]"
                 >
                   support@studiopass.africa
                 </a>
@@ -56,12 +56,12 @@ export function LoginCustomerCareModal({ open, onClose }: LoginCustomerCareModal
             </div>
 
             <div className="flex items-center gap-3 p-3 rounded-xl bg-muted/40 border border-border">
-              <div className="p-2 rounded-lg bg-[#02B2FF]/10 text-[#02B2FF]">
+              <div className="p-2 rounded-lg bg-tint text-link">
                 <Phone size={16} />
               </div>
               <div className="flex-1 min-w-0">
                 <p className="font-semibold text-foreground">Dedicated Helpline</p>
-                <p className="text-muted-foreground font-mono text-[11px]">+256 700 000 000 / +880 1700 000000</p>
+                <p className="text-muted-foreground tabular-nums text-[11px]">+256 700 000 000 / +880 1700 000000</p>
               </div>
             </div>
 
@@ -82,7 +82,7 @@ export function LoginCustomerCareModal({ open, onClose }: LoginCustomerCareModal
           <Button
             size="sm"
             onClick={onClose}
-            className="bg-[#02B2FF] hover:bg-[#029BDC] text-white text-xs font-semibold px-5"
+            className="bg-primary hover:bg-primary-hover text-white text-xs font-semibold px-5"
           >
             Close
           </Button>

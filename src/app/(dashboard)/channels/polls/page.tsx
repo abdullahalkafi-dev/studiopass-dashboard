@@ -66,7 +66,7 @@ export default function ChannelPollsPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#EFF8FF] flex items-center justify-center text-[#02B2FF] shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-tint flex items-center justify-center text-link shrink-0">
             <BarChart3 size={18} />
           </div>
           <div>
@@ -76,7 +76,7 @@ export default function ChannelPollsPage() {
         </div>
         <Link
           href="/channels/polls/create"
-          className="w-full sm:w-auto justify-center flex items-center gap-2 px-4 py-2.5 bg-[#02B2FF] text-white rounded-lg text-sm font-semibold hover:bg-[#00A0E8] transition-colors shadow-sm"
+          className="w-full sm:w-auto justify-center flex items-center gap-2 px-4 py-2.5 bg-primary text-white rounded-lg text-sm font-semibold hover:bg-primary-hover transition-colors shadow-sm"
         >
           <Plus size={14} /> Create Poll
         </Link>
@@ -84,7 +84,7 @@ export default function ChannelPollsPage() {
 
       {/* KPI Section */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <KpiCard label="Total Polls" value={String(totalPolls)} icon={<BarChart3 size={16} className="text-[#02B2FF]" />} iconBg="bg-[#EFF8FF]" />
+        <KpiCard label="Total Polls" value={String(totalPolls)} icon={<BarChart3 size={16} className="text-link" />} iconBg="bg-tint" />
         <KpiCard label="Active" value={String(activePollsCount)} icon={<CheckCircle2 size={16} className="text-emerald-500" />} iconBg="bg-emerald-50" />
         <KpiCard label="Completed" value={String(completedPollsCount)} icon={<Clock size={16} className="text-amber-500" />} iconBg="bg-amber-50" />
         <KpiCard label="Total Votes" value={String(totalVotesCount)} icon={<AlertCircle size={16} className="text-violet-500" />} iconBg="bg-violet-50" />
@@ -100,7 +100,7 @@ export default function ChannelPollsPage() {
               placeholder="Search polls by title..."
               value={search}
               onChange={(e) => { setSearch(e.target.value); setPg(1); }}
-              className="w-full pl-9 pr-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all"
+              className="w-full pl-9 pr-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all"
             />
           </div>
           <FilterSelect
@@ -145,7 +145,7 @@ export default function ChannelPollsPage() {
               {isLoading ? (
                 <tr>
                   <td colSpan={9} className="px-5 py-12 text-center text-sm text-muted-foreground">
-                    <Loader2 size={20} className="animate-spin mx-auto text-[#02B2FF] mb-2" />
+                    <Loader2 size={20} className="animate-spin mx-auto text-link mb-2" />
                     Loading channel polls...
                   </td>
                 </tr>
@@ -164,7 +164,7 @@ export default function ChannelPollsPage() {
                   return (
                     <tr key={pollId} className="border-b border-border last:border-0 hover:bg-muted/20 transition-colors">
                       <td className="px-5 py-3.5">
-                        <span className="text-xs text-muted-foreground font-['JetBrains_Mono',monospace]">{String((pg - 1) * PER_PAGE + snIdx + 1).padStart(2, "0")}</span>
+                        <span className="text-xs text-muted-foreground tabular-nums">{String((pg - 1) * PER_PAGE + snIdx + 1).padStart(2, "0")}</span>
                       </td>
                       <td className="px-5 py-3.5">
                         <span className="text-xs font-semibold text-foreground">{row.title}</span>
@@ -176,10 +176,10 @@ export default function ChannelPollsPage() {
                         </span>
                       </td>
                       <td className="px-5 py-3.5 text-xs font-medium text-foreground">{row.totalVotes || 0}</td>
-                      <td className="px-5 py-3.5 text-xs text-muted-foreground font-['JetBrains_Mono',monospace]">
+                      <td className="px-5 py-3.5 text-xs text-muted-foreground tabular-nums">
                         {row.startDate ? formatDateTime(row.startDate, timezone) : "—"}
                       </td>
-                      <td className="px-5 py-3.5 text-xs text-muted-foreground font-['JetBrains_Mono',monospace]">
+                      <td className="px-5 py-3.5 text-xs text-muted-foreground tabular-nums">
                         {row.endDate ? formatDateTime(row.endDate, timezone) : "—"}
                       </td>
                       <td className="px-5 py-3.5">
@@ -192,7 +192,7 @@ export default function ChannelPollsPage() {
                         <div className="flex items-center justify-center gap-1">
                           <Link
                             href={`/channels/polls/${pollId}`}
-                            className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-[#EFF8FF] text-muted-foreground hover:text-[#02B2FF] transition-all"
+                            className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-tint text-muted-foreground hover:text-link transition-all"
                             title="View Results"
                           >
                             <Eye size={14} />

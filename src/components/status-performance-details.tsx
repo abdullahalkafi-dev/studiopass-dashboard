@@ -81,15 +81,15 @@ export default function StatusPerformanceDetails({ id }: { id: string }) {
         {/* KPIs */}
         <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border">
           <div className="px-6 py-4 text-center">
-            <div className="text-2xl font-bold font-['JetBrains_Mono',monospace] text-foreground">{(post.viewCount || 0).toLocaleString()}</div>
+            <div className="text-2xl font-bold tabular-nums text-foreground">{(post.viewCount || 0).toLocaleString()}</div>
             <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mt-1">Total Views</div>
           </div>
           <div className="px-6 py-4 text-center">
-            <div className="text-2xl font-bold font-['JetBrains_Mono',monospace] text-rose-500">{(post.likeCount || 0).toLocaleString()}</div>
+            <div className="text-2xl font-bold tabular-nums text-rose-500">{(post.likeCount || 0).toLocaleString()}</div>
             <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mt-1">Total Likes</div>
           </div>
           <div className="px-6 py-4 text-center">
-            <div className="text-2xl font-bold font-['JetBrains_Mono',monospace] text-foreground">
+            <div className="text-2xl font-bold tabular-nums text-foreground">
               {post.mediaType === "video" ? "Video" : hasMedia ? "Image" : "Text"}
             </div>
             <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mt-1">Content Type</div>

@@ -106,7 +106,7 @@ export function DashboardFilterModal({
         {/* Header */}
         <div className="flex items-center justify-between border-b border-border pb-4">
           <div className="flex items-center gap-2">
-            <div className="p-2 rounded-lg bg-[#02B2FF]/10 text-[#02B2FF] shrink-0">
+            <div className="p-2 rounded-lg bg-tint text-link shrink-0">
               <Filter size={18} />
             </div>
             <div>
@@ -128,7 +128,7 @@ export function DashboardFilterModal({
           {isSuperAdmin && (
             <div className="space-y-1.5">
               <label className="font-semibold text-muted-foreground flex items-center gap-1.5">
-                <Globe size={13} className="text-[#02B2FF]" /> Country Scope
+                <Globe size={13} className="text-link" /> Country Scope
               </label>
               <select
                 value={country}
@@ -137,7 +137,7 @@ export function DashboardFilterModal({
                   setPartnerId("all");
                   setStationId("all");
                 }}
-                className="w-full h-9 rounded-lg border border-border bg-background px-3 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-[#02B2FF]"
+                className="w-full h-9 rounded-lg border border-border bg-background px-3 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
               >
                 <option value="all">Global (All Countries)</option>
                 {countries.map((c: any) => (
@@ -161,7 +161,7 @@ export function DashboardFilterModal({
                   setPartnerId(e.target.value);
                   setStationId("all");
                 }}
-                className="w-full h-9 rounded-lg border border-border bg-background px-3 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-[#02B2FF]"
+                className="w-full h-9 rounded-lg border border-border bg-background px-3 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
               >
                 <option value="all">All Partners</option>
                 {partners.map((p: any) => (
@@ -182,7 +182,7 @@ export function DashboardFilterModal({
               <select
                 value={stationId}
                 onChange={(e) => setStationId(e.target.value)}
-                className="w-full h-9 rounded-lg border border-border bg-background px-3 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-[#02B2FF]"
+                className="w-full h-9 rounded-lg border border-border bg-background px-3 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
               >
                 <option value="all">All Stations</option>
                 {stations.map((st: any) => (
@@ -220,7 +220,7 @@ export function DashboardFilterModal({
                   }}
                   className={`py-1.5 px-2 rounded-lg border text-center font-medium transition-all ${
                     dateRange === preset.id
-                      ? "border-[#02B2FF] bg-[#02B2FF]/10 text-[#02B2FF]"
+                      ? "border-ring bg-tint text-link"
                       : "border-border bg-background text-muted-foreground hover:text-foreground"
                   }`}
                 >
@@ -241,7 +241,7 @@ export function DashboardFilterModal({
                   setStartDate(e.target.value);
                   setDateRange("all");
                 }}
-                className="w-full h-9 rounded-lg border border-border bg-background px-3 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-[#02B2FF]"
+                className="w-full h-9 rounded-lg border border-border bg-background px-3 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
               />
               <input
                 type="date"
@@ -250,7 +250,7 @@ export function DashboardFilterModal({
                   setEndDate(e.target.value);
                   setDateRange("all");
                 }}
-                className="w-full h-9 rounded-lg border border-border bg-background px-3 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-[#02B2FF]"
+                className="w-full h-9 rounded-lg border border-border bg-background px-3 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
               />
             </div>
           </div>
@@ -282,7 +282,7 @@ export function DashboardFilterModal({
               type="button"
               size="sm"
               onClick={handleApply}
-              className="flex-1 sm:flex-none bg-[#02B2FF] hover:bg-[#029BDC] text-white text-xs font-semibold gap-1 shadow-sm justify-center"
+              className="flex-1 sm:flex-none bg-primary hover:bg-primary-hover text-white text-xs font-semibold gap-1 shadow-sm justify-center"
             >
               <Check size={14} /> Apply Filters
             </Button>

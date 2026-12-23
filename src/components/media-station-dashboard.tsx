@@ -43,7 +43,7 @@ import { ChatMessageMedia } from "@/components/shared/chat-message-media";
 import { toast } from "sonner";
 
 const AVATAR_COLORS = [
-  "bg-[#02B2FF] text-white",
+  "bg-primary text-white",
   "bg-emerald-500 text-white",
   "bg-violet-500 text-white",
   "bg-amber-500 text-white",
@@ -394,7 +394,7 @@ export default function MediaStationDashboard() {
               <span className="h-2 w-2 rounded-full bg-emerald-400 animate-ping" />
               Studio Master Clock
             </div>
-            <div className="text-3xl sm:text-4xl font-bold font-mono tracking-wider text-white mt-0.5">
+            <div className="text-3xl sm:text-4xl font-bold tabular-nums tracking-wider text-white mt-0.5">
               {formatClock12h(now, timezone)}
             </div>
             <div className="text-[11px] text-sky-200/80 mt-1">
@@ -417,8 +417,8 @@ export default function MediaStationDashboard() {
           label="Calls"
           value={String(liveStats.calls)}
           sub={isShowActive ? "Total calls for this show today" : "Studio standby"}
-          icon={<Phone size={18} className="text-[#02B2FF]" />}
-          iconBg="bg-[#EFF8FF] dark:bg-[#02B2FF]/10"
+          icon={<Phone size={18} className="text-link" />}
+          iconBg="bg-tint dark:bg-tint"
         />
         <KpiCard
           label="Waiting Calls"
@@ -462,7 +462,7 @@ export default function MediaStationDashboard() {
               </div>
               <Link
                 href="/calls"
-                className="text-xs font-semibold text-[#02B2FF] hover:underline flex items-center gap-1"
+                className="text-xs font-semibold text-link hover:underline flex items-center gap-1"
               >
                 Full Console <ChevronRight size={13} />
               </Link>
@@ -501,7 +501,7 @@ export default function MediaStationDashboard() {
                             {isAudioConnected ? "ON SPEAKER" : "AUDIO NOT CONNECTED"}
                           </span>
                         </div>
-                        <p className="text-xs text-muted-foreground font-mono mt-0.5">
+                        <p className="text-xs text-muted-foreground tabular-nums mt-0.5">
                           {activeCall.callerPhone || (typeof activeCall.startedBy === "object" ? activeCall.startedBy?.phone : "Private Number")}
                         </p>
                       </div>
@@ -510,7 +510,7 @@ export default function MediaStationDashboard() {
                     {/* Live Duration & Call Actions */}
                     <div className="flex items-center gap-2.5 self-end sm:self-center">
                       <div className="text-right">
-                        <div className="text-xs font-semibold text-emerald-700 dark:text-emerald-300 font-mono">
+                        <div className="text-xs font-semibold text-emerald-700 dark:text-emerald-300 tabular-nums">
                           {callCtx?.isInCall
                             ? formatDuration(callCtx.callDuration)
                             : formatDuration(secondsSince(activeCall.answeredAt || activeCall.startedAt))}
@@ -549,7 +549,7 @@ export default function MediaStationDashboard() {
                 </div>
               ) : (
                 <div className="rounded-2xl border border-dashed border-border/80 bg-muted/20 p-5 text-center flex flex-col items-center justify-center">
-                  <div className="w-10 h-10 rounded-full bg-[#02B2FF]/10 text-[#02B2FF] flex items-center justify-center mb-2">
+                  <div className="w-10 h-10 rounded-full bg-tint text-link flex items-center justify-center mb-2">
                     <PhoneIncoming size={18} />
                   </div>
                   <p className="text-xs font-bold text-foreground">No Caller Currently Live On Air</p>
@@ -606,12 +606,12 @@ export default function MediaStationDashboard() {
                           </Avatar>
                           <div className="min-w-0 truncate">
                             <p className="text-xs font-semibold text-foreground truncate">{callerName}</p>
-                            <p className="text-[11px] text-muted-foreground font-mono truncate">{callerPhone || "Incoming Line"}</p>
+                            <p className="text-[11px] text-muted-foreground tabular-nums truncate">{callerPhone || "Incoming Line"}</p>
                           </div>
                         </div>
 
                         <div className="flex items-center gap-2 shrink-0">
-                          <span className="text-[10px] font-mono text-amber-600 bg-amber-50 dark:bg-amber-950/30 px-2 py-0.5 rounded-md font-semibold">
+                          <span className="text-[10px] tabular-nums text-amber-600 bg-amber-50 dark:bg-amber-950/30 px-2 py-0.5 rounded-md font-semibold">
                             {formatWait(waitSecs)}
                           </span>
 
@@ -621,7 +621,7 @@ export default function MediaStationDashboard() {
                             className={`px-3 py-1.5 rounded-lg text-white text-xs font-bold transition-colors flex items-center gap-1 shadow-xs disabled:opacity-50 ${
                               callCtx?.isInCall
                                 ? "bg-emerald-600 hover:bg-emerald-700"
-                                : "bg-[#02B2FF] hover:bg-[#0092D8]"
+                                : "bg-primary hover:bg-primary-hover"
                             }`}
                           >
                             <PhoneCall size={12} />
@@ -666,7 +666,7 @@ export default function MediaStationDashboard() {
             <div className="flex items-center justify-between pb-4 border-b border-border">
               <div>
                 <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
-                  <MessageSquare size={16} className="text-[#02B2FF]" />
+                  <MessageSquare size={16} className="text-link" />
                   Live Listener Messages
                 </h3>
                 <p className="text-[11px] text-muted-foreground mt-0.5">
@@ -675,7 +675,7 @@ export default function MediaStationDashboard() {
               </div>
               <Link
                 href="/messages"
-                className="text-xs font-semibold text-[#02B2FF] hover:underline flex items-center gap-1"
+                className="text-xs font-semibold text-link hover:underline flex items-center gap-1"
               >
                 All Messages <ChevronRight size={13} />
               </Link>
@@ -687,7 +687,7 @@ export default function MediaStationDashboard() {
                 onClick={() => setMessageFilter("all")}
                 className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all ${
                   messageFilter === "all"
-                    ? "bg-[#02B2FF] text-white"
+                    ? "bg-primary text-white"
                     : "bg-muted text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -724,14 +724,14 @@ export default function MediaStationDashboard() {
                       onClick={() => setSelectedThreadMsisdn(thread.msisdn)}
                       className={`p-2.5 rounded-xl border cursor-pointer transition-all ${
                         isSelected
-                          ? "border-[#02B2FF] bg-[#EFF8FF]/50 dark:bg-[#02B2FF]/10 shadow-xs"
+                          ? "border-ring bg-tint dark:bg-tint shadow-xs"
                           : "border-border bg-card hover:bg-muted/30"
                       }`}
                     >
                       <div className="flex items-center justify-between mb-1">
                         <div className="flex items-center gap-1.5 min-w-0">
                           <span className={`w-2 h-2 rounded-full shrink-0 ${hasUnreplied ? "bg-amber-500" : "bg-emerald-500"}`} />
-                          <span className="text-xs font-bold text-foreground font-mono truncate">
+                          <span className="text-xs font-bold text-foreground tabular-nums truncate">
                             {thread.listenerName || thread.msisdn}
                           </span>
                         </div>
@@ -753,7 +753,7 @@ export default function MediaStationDashboard() {
               <div className="mt-4 pt-3 border-t border-border space-y-2">
                 <div className="flex items-center justify-between text-[11px] text-muted-foreground">
                   <span className="font-semibold text-foreground">
-                    Replying to: <span className="font-mono text-[#02B2FF]">{selectedThread.listenerName || selectedThread.msisdn}</span>
+                    Replying to: <span className="tabular-nums text-link">{selectedThread.listenerName || selectedThread.msisdn}</span>
                   </span>
                 </div>
 
@@ -773,7 +773,7 @@ export default function MediaStationDashboard() {
                           <div
                             className={`max-w-[90%] rounded-xl px-3 py-2 text-xs ${
                               isStation
-                                ? "bg-[#02B2FF]/10 text-foreground"
+                                ? "bg-tint text-foreground"
                                 : "bg-card border border-border text-foreground"
                             }`}
                           >
@@ -806,12 +806,12 @@ export default function MediaStationDashboard() {
                     onChange={(e) => setReplyText(e.target.value)}
                     onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && handleSendReply()}
                     placeholder="Type instant reply to listener..."
-                    className="flex-1 px-3 py-2 text-xs rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF] shadow-xs transition-all"
+                    className="flex-1 px-3 py-2 text-xs rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring shadow-xs transition-all"
                   />
                   <button
                     onClick={handleSendReply}
                     disabled={!replyText.trim() || isSendingReply}
-                    className="px-3.5 py-2 bg-[#02B2FF] text-white rounded-xl text-xs font-bold hover:bg-[#0092D8] transition-colors flex items-center gap-1 shadow-xs disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
+                    className="px-3.5 py-2 bg-primary text-white rounded-xl text-xs font-bold hover:bg-primary-hover transition-colors flex items-center gap-1 shadow-xs disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
                   >
                     <Send size={13} />
                     <span>{isSendingReply ? "..." : "Send"}</span>
@@ -845,7 +845,7 @@ export default function MediaStationDashboard() {
               </div>
               <Link
                 href="/campaigns/polls"
-                className="text-xs font-semibold text-[#02B2FF] hover:underline flex items-center gap-1"
+                className="text-xs font-semibold text-link hover:underline flex items-center gap-1"
               >
                 Polls Center <ChevronRight size={13} />
               </Link>
@@ -860,7 +860,7 @@ export default function MediaStationDashboard() {
                     </span>
                     <p className="text-xs font-bold text-foreground">{activePoll.question}</p>
                     <p className="text-[10px] text-muted-foreground mt-1">
-                      Total Votes: <span className="font-bold text-foreground font-mono">{pollTotalVotes}</span>
+                      Total Votes: <span className="font-bold text-foreground tabular-nums">{pollTotalVotes}</span>
                     </p>
                   </div>
 
@@ -874,7 +874,7 @@ export default function MediaStationDashboard() {
                         <div key={opt.label || idx} className="space-y-1">
                           <div className="flex items-center justify-between text-xs">
                             <span className="font-semibold text-foreground">{opt.label}</span>
-                            <span className="font-mono text-muted-foreground text-[11px]">
+                            <span className="tabular-nums text-muted-foreground text-[11px]">
                               {votes} votes ({pct}%)
                             </span>
                           </div>
@@ -918,13 +918,13 @@ export default function MediaStationDashboard() {
             <div className="grid grid-cols-2 gap-3 mt-4">
               <Link
                 href="/calls"
-                className="p-3.5 rounded-xl border border-border bg-card hover:border-[#02B2FF]/40 hover:shadow-sm transition-all group flex items-start gap-3"
+                className="p-3.5 rounded-xl border border-border bg-card hover:border-ring/40 hover:shadow-sm transition-all group flex items-start gap-3"
               >
                 <div className="w-9 h-9 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                   <Phone size={18} />
                 </div>
                 <div>
-                  <p className="text-xs font-bold text-foreground group-hover:text-[#02B2FF] transition-colors">
+                  <p className="text-xs font-bold text-foreground group-hover:text-link transition-colors">
                     Calls Console
                   </p>
                   <p className="text-[10px] text-muted-foreground mt-0.5">Live audio & call queue</p>
@@ -933,13 +933,13 @@ export default function MediaStationDashboard() {
 
               <Link
                 href="/messages"
-                className="p-3.5 rounded-xl border border-border bg-card hover:border-[#02B2FF]/40 hover:shadow-sm transition-all group flex items-start gap-3"
+                className="p-3.5 rounded-xl border border-border bg-card hover:border-ring/40 hover:shadow-sm transition-all group flex items-start gap-3"
               >
-                <div className="w-9 h-9 rounded-lg bg-[#EFF8FF] dark:bg-[#02B2FF]/10 text-[#02B2FF] flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                <div className="w-9 h-9 rounded-lg bg-tint dark:bg-tint text-link flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                   <MessageSquare size={18} />
                 </div>
                 <div>
-                  <p className="text-xs font-bold text-foreground group-hover:text-[#02B2FF] transition-colors">
+                  <p className="text-xs font-bold text-foreground group-hover:text-link transition-colors">
                     Messages & SMS
                   </p>
                   <p className="text-[10px] text-muted-foreground mt-0.5">Threaded chat streams</p>
@@ -948,13 +948,13 @@ export default function MediaStationDashboard() {
 
               <Link
                 href="/station-management/shows"
-                className="p-3.5 rounded-xl border border-border bg-card hover:border-[#02B2FF]/40 hover:shadow-sm transition-all group flex items-start gap-3"
+                className="p-3.5 rounded-xl border border-border bg-card hover:border-ring/40 hover:shadow-sm transition-all group flex items-start gap-3"
               >
                 <div className="w-9 h-9 rounded-lg bg-purple-50 dark:bg-purple-950/30 text-purple-600 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                   <Radio size={18} />
                 </div>
                 <div>
-                  <p className="text-xs font-bold text-foreground group-hover:text-[#02B2FF] transition-colors">
+                  <p className="text-xs font-bold text-foreground group-hover:text-link transition-colors">
                     Shows Schedule
                   </p>
                   <p className="text-[10px] text-muted-foreground mt-0.5">Lineup & air-time slots</p>
@@ -963,13 +963,13 @@ export default function MediaStationDashboard() {
 
               <Link
                 href="/top-fans"
-                className="p-3.5 rounded-xl border border-border bg-card hover:border-[#02B2FF]/40 hover:shadow-sm transition-all group flex items-start gap-3"
+                className="p-3.5 rounded-xl border border-border bg-card hover:border-ring/40 hover:shadow-sm transition-all group flex items-start gap-3"
               >
                 <div className="w-9 h-9 rounded-lg bg-amber-50 dark:bg-amber-950/30 text-amber-600 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                   <Star size={18} />
                 </div>
                 <div>
-                  <p className="text-xs font-bold text-foreground group-hover:text-[#02B2FF] transition-colors">
+                  <p className="text-xs font-bold text-foreground group-hover:text-link transition-colors">
                     Top Fans & CRM
                   </p>
                   <p className="text-[10px] text-muted-foreground mt-0.5">Engaged listeners ranking</p>

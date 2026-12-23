@@ -174,7 +174,7 @@ function ChannelMessengerView({ stationId }: { stationId: string }) {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-bold text-foreground flex items-center gap-2">
-            <MessageSquare className="w-5 h-5 text-[#02B2FF]" /> Direct Messages & Live Chat
+            <MessageSquare className="w-5 h-5 text-link" /> Direct Messages & Live Chat
           </h1>
           <p className="text-xs text-muted-foreground mt-0.5">
             WhatsApp / Messenger style 1-on-1 thread-based chat with subscribers
@@ -193,7 +193,7 @@ function ChannelMessengerView({ stationId }: { stationId: string }) {
                 placeholder="Search by name or phone..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-[#02B2FF]"
+                className="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
               />
             </div>
           </div>
@@ -221,7 +221,7 @@ function ChannelMessengerView({ stationId }: { stationId: string }) {
                     key={thread.msisdn}
                     onClick={() => setSelectedMsisdn(thread.msisdn)}
                     className={`w-full text-left p-3 flex items-start gap-3 hover:bg-muted/30 transition-colors ${
-                      isActive ? "bg-[#EFF8FF] dark:bg-[#02B2FF]/15 border-l-4 border-l-[#02B2FF]" : ""
+                      isActive ? "bg-tint dark:bg-tint border-l-4 border-l-[#02B2FF]" : ""
                     }`}
                   >
                     <div className="relative shrink-0 mt-0.5">
@@ -232,12 +232,12 @@ function ChannelMessengerView({ stationId }: { stationId: string }) {
                           className="w-10 h-10 rounded-full object-cover border border-border"
                         />
                       ) : (
-                        <div className="w-10 h-10 rounded-full bg-[#02B2FF]/10 text-[#02B2FF] flex items-center justify-center font-bold text-sm border border-[#02B2FF]/20">
+                        <div className="w-10 h-10 rounded-full bg-tint text-link flex items-center justify-center font-bold text-sm border border-ring/20">
                           {listenerName.slice(0, 2).toUpperCase()}
                         </div>
                       )}
                       {unreplied > 0 && (
-                        <span className="absolute -top-1 -right-1 w-4 h-4 bg-[#02B2FF] text-white text-[9px] font-extrabold rounded-full flex items-center justify-center shadow">
+                        <span className="absolute -top-1 -right-1 w-4 h-4 bg-primary text-white text-[9px] font-extrabold rounded-full flex items-center justify-center shadow">
                           {unreplied}
                         </span>
                       )}
@@ -252,7 +252,7 @@ function ChannelMessengerView({ stationId }: { stationId: string }) {
                           </span>
                         )}
                       </div>
-                      <p className="text-[10px] text-muted-foreground font-mono">{thread.msisdn}</p>
+                      <p className="text-[10px] text-muted-foreground tabular-nums">{thread.msisdn}</p>
                       <p className="text-[11px] text-muted-foreground truncate mt-0.5">
                         {thread.lastMessage || (thread.lastImageUrl ? "📷 Photo" : "No messages yet")}
                       </p>
@@ -277,7 +277,7 @@ function ChannelMessengerView({ stationId }: { stationId: string }) {
                       className="w-9 h-9 rounded-full object-cover border border-border shrink-0"
                     />
                   ) : (
-                    <div className="w-9 h-9 rounded-full bg-[#02B2FF]/10 text-[#02B2FF] flex items-center justify-center font-bold text-xs border border-[#02B2FF]/20 shrink-0">
+                    <div className="w-9 h-9 rounded-full bg-tint text-link flex items-center justify-center font-bold text-xs border border-ring/20 shrink-0">
                       {(activeThread?.listenerName || activeThread?.user?.name || selectedMsisdn).slice(0, 2).toUpperCase()}
                     </div>
                   )}
@@ -285,7 +285,7 @@ function ChannelMessengerView({ stationId }: { stationId: string }) {
                     <h3 className="text-xs font-bold text-foreground">
                       {activeThread?.listenerName || activeThread?.user?.name || selectedMsisdn}
                     </h3>
-                    <p className="text-[10px] text-muted-foreground font-mono">{selectedMsisdn}</p>
+                    <p className="text-[10px] text-muted-foreground tabular-nums">{selectedMsisdn}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
@@ -295,7 +295,7 @@ function ChannelMessengerView({ stationId }: { stationId: string }) {
                   {canAccessCrm && (
                     <Link
                       href={`/crm?search=${encodeURIComponent(selectedMsisdn)}`}
-                      className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#02B2FF]/10 text-[#02B2FF] hover:bg-[#02B2FF]/20 border border-[#02B2FF]/30 transition-colors flex items-center gap-1.5"
+                      className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-tint text-link hover:bg-tint border border-ring/30 transition-colors flex items-center gap-1.5"
                     >
                       <UserCheck size={13} /> CRM Profile
                     </Link>
@@ -325,7 +325,7 @@ function ChannelMessengerView({ stationId }: { stationId: string }) {
                               className="w-6 h-6 rounded-full object-cover border border-border shrink-0 mb-1"
                             />
                           ) : (
-                            <div className="w-6 h-6 rounded-full bg-[#02B2FF]/10 text-[#02B2FF] flex items-center justify-center text-[10px] font-bold shrink-0 mb-1">
+                            <div className="w-6 h-6 rounded-full bg-tint text-link flex items-center justify-center text-[10px] font-bold shrink-0 mb-1">
                               {(msg.senderName || activeThread?.listenerName || "U")[0].toUpperCase()}
                             </div>
                           )
@@ -333,7 +333,7 @@ function ChannelMessengerView({ stationId }: { stationId: string }) {
                         <div
                           className={`max-w-[75%] rounded-2xl p-3 text-xs shadow-sm ${
                             isStation
-                              ? "bg-[#02B2FF] text-white rounded-br-none"
+                              ? "bg-primary text-white rounded-br-none"
                               : "bg-card border border-border text-foreground rounded-bl-none"
                           }`}
                         >
@@ -369,12 +369,12 @@ function ChannelMessengerView({ stationId }: { stationId: string }) {
                       handleSendReply();
                     }
                   }}
-                  className="flex-1 px-3 py-2 text-xs rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-[#02B2FF]"
+                  className="flex-1 px-3 py-2 text-xs rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
                 />
                 <button
                   onClick={handleSendReply}
                   disabled={isSending || !replyText.trim()}
-                  className="px-4 py-2 rounded-lg bg-[#02B2FF] text-white text-xs font-semibold hover:bg-[#02B2FF]/90 transition-colors flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="px-4 py-2 rounded-lg bg-primary text-white text-xs font-semibold hover:bg-primary/90 transition-colors flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Send size={13} /> Send
                 </button>
@@ -554,7 +554,7 @@ export default function MessagesContent() {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#EFF8FF] flex items-center justify-center text-[#02B2FF] shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-tint flex items-center justify-center text-link shrink-0">
             <MessageSquare size={18} />
           </div>
           <div>
@@ -565,7 +565,7 @@ export default function MessagesContent() {
             </p>
           </div>
         </div>
-        <button onClick={handleExport} className="w-full sm:w-auto justify-center flex items-center gap-2 px-4 py-2.5 bg-[#02B2FF] text-white rounded-lg text-sm font-semibold hover:bg-[#00A0E8] transition-colors shadow-sm">
+        <button onClick={handleExport} className="w-full sm:w-auto justify-center flex items-center gap-2 px-4 py-2.5 bg-primary text-white rounded-lg text-sm font-semibold hover:bg-primary-hover transition-colors shadow-sm">
           <Download size={14} /> Export Messages
         </button>
       </div>
@@ -576,8 +576,8 @@ export default function MessagesContent() {
           label="Total Messages"
           value={String(total)}
           sub="All listener messages received"
-          icon={<MessageSquare size={16} className="text-[#02B2FF]" />}
-          iconBg="bg-[#EFF8FF]"
+          icon={<MessageSquare size={16} className="text-link" />}
+          iconBg="bg-tint"
         />
         <KpiCard
           label="Messages Today"
@@ -620,7 +620,7 @@ export default function MessagesContent() {
                 setSearch(e.target.value);
                 setPg(1);
               }}
-              className="w-full pl-9 pr-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all"
+              className="w-full pl-9 pr-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all"
             />
           </div>
           {showCountry && (
@@ -687,7 +687,7 @@ export default function MessagesContent() {
                 {delivered} delivered
               </span>
               <span className="inline-flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#02B2FF]" />{" "}
+                <span className="w-1.5 h-1.5 rounded-full bg-primary" />{" "}
                 {pending} pending
               </span>
             </span>
@@ -747,25 +747,25 @@ export default function MessagesContent() {
                     className="border-b border-border last:border-0 hover:bg-muted/20 transition-colors"
                   >
                     <td className="px-5 py-3.5">
-                      <span className="text-xs text-muted-foreground font-['JetBrains_Mono',monospace]">{String((pg - 1) * PER_PAGE + snIdx + 1).padStart(2, "0")}</span>
+                      <span className="text-xs text-muted-foreground tabular-nums">{String((pg - 1) * PER_PAGE + snIdx + 1).padStart(2, "0")}</span>
                     </td>
                     <td className="px-5 py-3.5">
-                      <span className="text-xs text-muted-foreground font-['JetBrains_Mono',monospace]">
+                      <span className="text-xs text-muted-foreground tabular-nums">
                         {row.created}
                       </span>
                     </td>
                     <td className="px-5 py-3.5">
-                        <span className="text-xs font-medium text-foreground font-['JetBrains_Mono',monospace]">
+                        <span className="text-xs font-medium text-foreground tabular-nums">
                           {row.msisdn}
                         </span>
                     </td>
                     {showStation && (
                       <td className="px-5 py-3.5">
                         <div className="flex items-center gap-2">
-                          <div className="w-6 h-6 rounded bg-[#EFF8FF] flex items-center justify-center">
+                          <div className="w-6 h-6 rounded bg-tint flex items-center justify-center">
                             <Radio
                               size={10}
-                              className="text-[#02B2FF]"
+                              className="text-link"
                             />
                           </div>
                           <span className="text-xs font-medium text-foreground">
@@ -799,7 +799,7 @@ export default function MessagesContent() {
                       <div className="flex items-center justify-center">
                         <Link
                           href={`/messages/${row.id}`}
-                          className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-[#EFF8FF] text-muted-foreground hover:text-[#02B2FF] transition-all"
+                          className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-tint text-muted-foreground hover:text-link transition-all"
                           title="View"
                         >
                           <Eye size={14} />
@@ -910,8 +910,8 @@ function MediaStationMessages({ stationId }: { stationId: string }) {
         <KpiCard
           label="Total Conversations"
           value={String(threads.length)}
-          icon={<MessageSquare size={16} className="text-[#02B2FF]" />}
-          iconBg="bg-[#EFF8FF]"
+          icon={<MessageSquare size={16} className="text-link" />}
+          iconBg="bg-tint"
         />
         <KpiCard
           label="Incoming"
@@ -929,15 +929,15 @@ function MediaStationMessages({ stationId }: { stationId: string }) {
 
       {/* Active Show Banner */}
       {activeShow && (
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 px-4 py-3 bg-[#EFF8FF] dark:bg-[#02B2FF]/10 rounded-xl border border-[#02B2FF]/20">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 px-4 py-3 bg-tint dark:bg-tint rounded-xl border border-ring/20">
           <div className="flex items-center gap-2">
-            <Radio size={16} className="text-[#02B2FF] shrink-0" />
+            <Radio size={16} className="text-link shrink-0" />
             <span className="text-sm font-semibold text-foreground">{activeShow.name}</span>
           </div>
           <span className="text-xs text-muted-foreground">
             {showStats ? `${showStats.total} conversations · ${showStats.pending} incoming · ${showStats.replied} replied` : ""}
           </span>
-          <span className="sm:ml-auto inline-flex items-center gap-1.5 px-2 py-1 rounded-full bg-[#02B2FF] text-white text-[10px] font-bold w-fit">
+          <span className="sm:ml-auto inline-flex items-center gap-1.5 px-2 py-1 rounded-full bg-primary text-white text-[10px] font-bold w-fit">
             <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
             LIVE · {formatClock12h(now, timezone)}
           </span>
@@ -959,7 +959,7 @@ function MediaStationMessages({ stationId }: { stationId: string }) {
                 placeholder="Search conversations..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all"
+                className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all"
               />
             </div>
           </div>
@@ -968,12 +968,12 @@ function MediaStationMessages({ stationId }: { stationId: string }) {
               onClick={() => setTab("incoming")}
               className={`flex-1 px-3 py-2.5 text-xs font-semibold transition-colors ${
                 tab === "incoming"
-                  ? "text-[#02B2FF] border-b-2 border-[#02B2FF] bg-[#EFF8FF]/50 dark:bg-[#02B2FF]/15"
+                  ? "text-link border-b-2 border-ring bg-tint dark:bg-tint"
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
               Incoming{" "}
-              <span className="ml-1 px-1.5 py-0.5 rounded-full bg-[#02B2FF]/10 text-[#02B2FF] text-[10px]">
+              <span className="ml-1 px-1.5 py-0.5 rounded-full bg-tint text-link text-[10px]">
                 {incoming.length}
               </span>
             </button>
@@ -981,7 +981,7 @@ function MediaStationMessages({ stationId }: { stationId: string }) {
               onClick={() => setTab("replied")}
               className={`flex-1 px-3 py-2.5 text-xs font-semibold transition-colors ${
                 tab === "replied"
-                  ? "text-[#02B2FF] border-b-2 border-[#02B2FF] bg-[#EFF8FF]/50 dark:bg-[#02B2FF]/15"
+                  ? "text-link border-b-2 border-ring bg-tint dark:bg-tint"
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -998,7 +998,7 @@ function MediaStationMessages({ stationId }: { stationId: string }) {
                 onClick={() => setSelectedThread(thread)}
                 className={`w-full text-left px-4 py-3 border-b border-border hover:bg-muted/30 transition-colors ${
                   selectedThread?.msisdn === thread.msisdn
-                    ? "bg-[#EFF8FF]/50 dark:bg-[#02B2FF]/15 border-l-2 border-l-[#02B2FF]"
+                    ? "bg-tint dark:bg-tint border-l-2 border-l-[#02B2FF]"
                     : ""
                 }`}
               >
@@ -1010,8 +1010,8 @@ function MediaStationMessages({ stationId }: { stationId: string }) {
                       className="w-8 h-8 rounded-full object-cover flex-shrink-0"
                     />
                   ) : (
-                    <div className="w-8 h-8 rounded-full bg-[#02B2FF]/10 flex items-center justify-center flex-shrink-0">
-                      <User size={14} className="text-[#02B2FF]" />
+                    <div className="w-8 h-8 rounded-full bg-tint flex items-center justify-center flex-shrink-0">
+                      <User size={14} className="text-link" />
                     </div>
                   )}
                   <div className="flex-1 min-w-0">
@@ -1019,7 +1019,7 @@ function MediaStationMessages({ stationId }: { stationId: string }) {
                       <span className="text-xs font-semibold text-foreground truncate">
                         {thread.listenerName ? `(${thread.listenerName})` : ""} {thread.msisdn}
                       </span>
-                      <span className="text-[10px] text-muted-foreground font-['JetBrains_Mono',monospace] flex-shrink-0 ml-2">
+                      <span className="text-[10px] text-muted-foreground tabular-nums flex-shrink-0 ml-2">
                         {thread.showName || ""}
                       </span>
                     </div>
@@ -1031,7 +1031,7 @@ function MediaStationMessages({ stationId }: { stationId: string }) {
                 <span
                   className={`inline-block mt-1 ml-11 px-1.5 py-0.5 rounded text-[9px] font-semibold ${
                     (thread.unrepliedCount || 0) > 0
-                      ? "bg-[#02B2FF]/10 text-[#02B2FF]"
+                      ? "bg-tint text-link"
                       : "bg-emerald-100 text-emerald-600"
                   }`}
                 >
@@ -1065,7 +1065,7 @@ function MediaStationMessages({ stationId }: { stationId: string }) {
                   <span
                     className={`px-2 py-1 rounded-full text-[10px] font-semibold ${
                       (selectedThread.unrepliedCount || 0) > 0
-                        ? "bg-[#02B2FF]/10 text-[#02B2FF]"
+                        ? "bg-tint text-link"
                         : "bg-emerald-100 text-emerald-600"
                     }`}
                   >
@@ -1096,15 +1096,15 @@ function MediaStationMessages({ stationId }: { stationId: string }) {
                                 onClick={() => setViewerImage(msg.userAvatar)}
                               />
                             ) : (
-                              <div className="w-7 h-7 rounded-full bg-[#02B2FF]/10 flex items-center justify-center flex-shrink-0 mt-1">
-                                <User size={12} className="text-[#02B2FF]" />
+                              <div className="w-7 h-7 rounded-full bg-tint flex items-center justify-center flex-shrink-0 mt-1">
+                                <User size={12} className="text-link" />
                               </div>
                             )
                           )}
                           <div
                             className={`max-w-[80%] rounded-lg px-3 py-2 ${
                               msg.senderType === "station"
-                                ? "bg-[#02B2FF]/10 text-foreground"
+                                ? "bg-tint text-foreground"
                                 : "bg-background border border-border text-foreground"
                             }`}
                           >
@@ -1139,7 +1139,7 @@ function MediaStationMessages({ stationId }: { stationId: string }) {
                     placeholder="Type your reply to this listener..."
                     value={reply}
                     onChange={(e) => setReply(e.target.value)}
-                    className="flex-1 px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all"
+                    className="flex-1 px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all"
                     onKeyDown={(e) => {
                       if (e.key === "Enter" && !e.shiftKey) {
                         e.preventDefault();
@@ -1169,7 +1169,7 @@ function MediaStationMessages({ stationId }: { stationId: string }) {
                         toast.error("Failed to send reply");
                       }
                     }}
-                    className="flex items-center gap-2 px-4 py-2.5 bg-[#02B2FF] text-white rounded-lg text-sm font-semibold hover:bg-[#00A0E8] transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="flex items-center gap-2 px-4 py-2.5 bg-primary text-white rounded-lg text-sm font-semibold hover:bg-primary-hover transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <Send size={14} /> {isSending ? "Sending…" : "Send Reply"}
                   </button>
@@ -1202,7 +1202,7 @@ function MediaStationMessages({ stationId }: { stationId: string }) {
               )}
             </div>
             <div className="text-center">
-              <p className="text-2xl font-bold text-foreground font-['JetBrains_Mono',monospace]">
+              <p className="text-2xl font-bold text-foreground tabular-nums">
                 {formatClock12h(now, timezone)}
               </p>
               {activeShow ? (
@@ -1211,11 +1211,11 @@ function MediaStationMessages({ stationId }: { stationId: string }) {
                     {activeShow.name}
                   </p>
                   <div className="flex items-center justify-center gap-2 mt-2">
-                    <span className="text-[10px] text-muted-foreground font-['JetBrains_Mono',monospace]">
+                    <span className="text-[10px] text-muted-foreground tabular-nums">
                       {formatTime12hShared(activeShow.startTime)}
                     </span>
                     <span className="text-muted-foreground">—</span>
-                    <span className="text-[10px] text-muted-foreground font-['JetBrains_Mono',monospace]">
+                    <span className="text-[10px] text-muted-foreground tabular-nums">
                       {formatTime12hShared(activeShow.endTime)}
                     </span>
                   </div>
@@ -1257,7 +1257,7 @@ function MediaStationMessages({ stationId }: { stationId: string }) {
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-xs text-muted-foreground">Incoming</span>
-                <span className="text-xs font-bold text-[#02B2FF]">
+                <span className="text-xs font-bold text-link">
                   {showStats.pending}
                 </span>
               </div>

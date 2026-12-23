@@ -395,7 +395,7 @@ export default function SettingsContent() {
                 onClick={() => setActiveTab(tab.id)}
                 className={`flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium transition-colors whitespace-nowrap justify-center md:justify-start flex-1 md:flex-none ${
                   activeTab === tab.id
-                    ? "bg-[#02B2FF] text-white"
+                    ? "bg-primary text-white"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground"
                 }`}
               >
@@ -617,7 +617,7 @@ function AccountSettings({
               </label>
             </div>
           ) : (
-            <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-full border-2 border-dashed border-border w-32 h-32 transition-colors hover:border-[#02B2FF] hover:bg-muted/50">
+            <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-full border-2 border-dashed border-border w-32 h-32 transition-colors hover:border-ring hover:bg-muted/50">
               <Upload size={20} className="text-muted-foreground" />
               <span className="text-xs font-medium text-muted-foreground">Upload Avatar</span>
               <input
@@ -661,7 +661,7 @@ function AccountSettings({
                     <button
                       onClick={onSaveLogo}
                       disabled={isUploadingLogo}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#02B2FF] px-3 py-1.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-[#02B2FF]/90 disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-primary/90 disabled:opacity-50"
                     >
                       {isUploadingLogo ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
                       Save Logo
@@ -676,7 +676,7 @@ function AccountSettings({
                 )}
               </div>
             ) : (
-              <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-border w-40 h-40 transition-colors hover:border-[#02B2FF] hover:bg-muted/50">
+              <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-border w-40 h-40 transition-colors hover:border-ring hover:bg-muted/50">
                 <Upload size={24} className="text-muted-foreground" />
                 <span className="text-sm font-medium text-muted-foreground">
                   Upload Logo
@@ -727,7 +727,7 @@ function AccountSettings({
                       <button
                         onClick={onSaveCover}
                         disabled={isUploadingCover}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#02B2FF] px-3 py-1.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-[#02B2FF]/90 disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-primary/90 disabled:opacity-50"
                       >
                         {isUploadingCover ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
                         Save
@@ -742,7 +742,7 @@ function AccountSettings({
                   )}
                 </div>
               ) : (
-                <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border aspect-[16/9] max-w-2xl w-full transition-colors hover:border-[#02B2FF] hover:bg-muted/50">
+                <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border aspect-[16/9] max-w-2xl w-full transition-colors hover:border-ring hover:bg-muted/50">
                   <Upload size={24} className="text-muted-foreground" />
                   <span className="text-sm font-medium text-muted-foreground">
                     Upload Cover Photo
@@ -777,7 +777,7 @@ function AccountSettings({
                 value={stationName}
                 onChange={(e) => setStationName(e.target.value)}
                 placeholder="e.g. Capital FM Kenya"
-                className="rounded-lg border bg-background px-4 py-2.5 text-sm shadow-sm focus:border-[#02B2FF] focus:outline-none focus:ring-1 focus:ring-[#02B2FF]"
+                className="rounded-lg border bg-background px-4 py-2.5 text-sm shadow-sm focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
               />
             </div>
             <div className="flex flex-col gap-2">
@@ -787,7 +787,7 @@ function AccountSettings({
                 onChange={(e) => setStationDescription(e.target.value)}
                 placeholder="Tell listeners about your station..."
                 rows={3}
-                className="rounded-lg border bg-background px-4 py-2.5 text-sm shadow-sm focus:border-[#02B2FF] focus:outline-none focus:ring-1 focus:ring-[#02B2FF] resize-none"
+                className="rounded-lg border bg-background px-4 py-2.5 text-sm shadow-sm focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring resize-none"
               />
             </div>
           </div>
@@ -803,7 +803,7 @@ function AccountSettings({
             type="text"
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
-            className="rounded-lg border bg-background px-4 py-2.5 text-sm shadow-sm focus:border-[#02B2FF] focus:outline-none focus:ring-1 focus:ring-[#02B2FF]"
+            className="rounded-lg border bg-background px-4 py-2.5 text-sm shadow-sm focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
           />
         </div>
         <div className="flex flex-col gap-2">
@@ -813,7 +813,7 @@ function AccountSettings({
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="Optional"
-            className="rounded-lg border bg-background px-4 py-2.5 text-sm shadow-sm focus:border-[#02B2FF] focus:outline-none focus:ring-1 focus:ring-[#02B2FF]"
+            className="rounded-lg border bg-background px-4 py-2.5 text-sm shadow-sm focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
           />
         </div>
         <div className="flex flex-col gap-2 sm:col-span-2 md:col-span-1">
@@ -823,7 +823,7 @@ function AccountSettings({
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
             placeholder="Optional"
-            className="rounded-lg border bg-background px-4 py-2.5 text-sm shadow-sm focus:border-[#02B2FF] focus:outline-none focus:ring-1 focus:ring-[#02B2FF]"
+            className="rounded-lg border bg-background px-4 py-2.5 text-sm shadow-sm focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
           />
         </div>
       </div>
@@ -847,7 +847,7 @@ function AccountSettings({
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
                 placeholder="Enter current password"
-                className="w-full rounded-lg border bg-background px-4 py-2.5 pr-10 text-sm shadow-sm focus:border-[#02B2FF] focus:outline-none focus:ring-1 focus:ring-[#02B2FF]"
+                className="w-full rounded-lg border bg-background px-4 py-2.5 pr-10 text-sm shadow-sm focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
               />
               <button
                 type="button"
@@ -882,7 +882,7 @@ function AccountSettings({
                   className={`w-full rounded-lg border bg-background px-4 py-2.5 pr-10 text-sm shadow-sm focus:outline-none focus:ring-1 ${
                     confirmPassword && confirmPassword !== newPassword
                       ? "border-red-500 focus:border-red-500 focus:ring-red-500"
-                      : "border-border focus:border-[#02B2FF] focus:ring-[#02B2FF]"
+                      : "border-border focus:border-ring focus:ring-ring"
                   }`}
                 />
                 <button
@@ -908,7 +908,7 @@ function AccountSettings({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <ShieldCheck className="w-5 h-5 text-[#02B2FF] shrink-0" />
+              <ShieldCheck className="w-5 h-5 text-link shrink-0" />
               <h3 className="text-sm font-semibold">Two-Factor Authentication (2FA)</h3>
               {user?.twoFactorEnabled ? (
                 <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
@@ -940,7 +940,7 @@ function AccountSettings({
                 type="button"
                 onClick={handleStart2FASetup}
                 disabled={isInitializing2FA}
-                className="w-full sm:w-auto justify-center inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium text-white bg-[#02B2FF] hover:bg-[#029de0] rounded-lg transition-colors shadow-sm disabled:opacity-50"
+                className="w-full sm:w-auto justify-center inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium text-white bg-primary hover:bg-primary-hover rounded-lg transition-colors shadow-sm disabled:opacity-50"
               >
                 {isInitializing2FA ? <Loader2 size={13} className="animate-spin" /> : <ShieldCheck size={13} />}
                 Set Up Authenticator
@@ -976,7 +976,7 @@ function AccountSettings({
         <button
           onClick={onSaveAccountSettings}
           disabled={isSavingAccountSettings}
-          className="w-full sm:w-auto justify-center inline-flex items-center gap-2 rounded-lg bg-[#02B2FF] px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-[#029de0] disabled:opacity-50"
+          className="w-full sm:w-auto justify-center inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-primary-hover disabled:opacity-50"
         >
           {isSavingAccountSettings ? (
             <Loader2 size={16} className="animate-spin" />
@@ -1056,7 +1056,7 @@ function SecuritySettingsContent() {
         <div className="flex items-center justify-between">
           <div className="space-y-1">
             <h3 className="text-sm font-semibold flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-[#02B2FF]" />
+              <ShieldCheck className="w-4 h-4 text-link" />
               Enforce Two-Factor Authentication
             </h3>
             <p className="text-xs text-muted-foreground">
@@ -1067,7 +1067,7 @@ function SecuritySettingsContent() {
             type="button"
             onClick={() => setEnforce2FA(!enforce2FA)}
             className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-              enforce2FA ? "bg-[#02B2FF]" : "bg-muted"
+              enforce2FA ? "bg-primary" : "bg-muted"
             }`}
           >
             <span
@@ -1087,7 +1087,7 @@ function SecuritySettingsContent() {
                   key={role}
                   className={`flex items-center gap-2 p-2.5 rounded-lg border cursor-pointer transition-colors ${
                     enforcedRoles.includes(role)
-                      ? "border-[#02B2FF] bg-[#02B2FF]/5"
+                      ? "border-ring bg-tint"
                       : "border-border hover:bg-muted/50"
                   }`}
                 >
@@ -1108,7 +1108,7 @@ function SecuritySettingsContent() {
           <button
             onClick={handleSave}
             disabled={isSaving}
-            className="inline-flex items-center gap-2 rounded-lg bg-[#02B2FF] px-4 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-[#029de0] disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-primary-hover disabled:opacity-50"
           >
             {isSaving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
             Save Security Settings
@@ -1141,7 +1141,7 @@ function SecuritySettingsContent() {
                   {auditData.data.map((log, snIdx: number) => (
                     <tr key={log._id} className="border-b border-border last:border-0 hover:bg-muted/30">
                       <td className="px-4 py-2.5">
-                        <span className="text-xs text-muted-foreground font-['JetBrains_Mono',monospace]">{String((auditPage - 1) * 10 + snIdx + 1).padStart(2, "0")}</span>
+                        <span className="text-xs text-muted-foreground tabular-nums">{String((auditPage - 1) * 10 + snIdx + 1).padStart(2, "0")}</span>
                       </td>
                       <td className="px-4 py-2.5 whitespace-nowrap">
                         {new Date(log.createdAt).toLocaleDateString()} {new Date(log.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
@@ -1250,7 +1250,7 @@ function NotificationSettings({
       <div className="flex items-center justify-end pt-4">
         <button
           onClick={onSave}
-          className="w-full sm:w-auto justify-center inline-flex items-center gap-2 rounded-lg bg-[#02B2FF] px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-[#029de0]"
+          className="w-full sm:w-auto justify-center inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-primary-hover"
         >
           <Save size={16} />
           Save Changes
@@ -1285,7 +1285,7 @@ function ToggleRow({
         aria-checked={checked}
         onClick={() => onChange(!checked)}
         className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${
-          checked ? "bg-[#02B2FF]" : "bg-gray-300 dark:bg-zinc-700"
+          checked ? "bg-primary" : "bg-gray-300 dark:bg-zinc-700"
         }`}
       >
         <span

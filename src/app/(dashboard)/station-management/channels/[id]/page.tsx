@@ -45,7 +45,7 @@ export default function ChannelDetailPage() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <Loader2 size={20} className="animate-spin text-[#02B2FF]" />
+        <Loader2 size={20} className="animate-spin text-link" />
       </div>
     );
   }
@@ -54,7 +54,7 @@ export default function ChannelDetailPage() {
     return (
       <div className="text-center py-12">
         <p className="text-sm text-muted-foreground">Channel not found.</p>
-        <Link href="/station-management/channels" className="text-sm text-[#02B2FF] hover:underline mt-2 inline-block">
+        <Link href="/station-management/channels" className="text-sm text-link hover:underline mt-2 inline-block">
           Back to Channels
         </Link>
       </div>
@@ -94,7 +94,7 @@ export default function ChannelDetailPage() {
                 className="w-12 h-12 rounded-xl object-cover border border-border"
               />
             ) : (
-              <div className="w-12 h-12 rounded-xl bg-[#EFF8FF] flex items-center justify-center text-[#02B2FF]">
+              <div className="w-12 h-12 rounded-xl bg-tint flex items-center justify-center text-link">
                 <Radio size={20} />
               </div>
             )}
@@ -123,7 +123,7 @@ export default function ChannelDetailPage() {
               onClick={() => setActiveTab(tab.id)}
               className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${
                 activeTab === tab.id
-                  ? "border-[#02B2FF] text-[#02B2FF]"
+                  ? "border-ring text-link"
                   : "border-transparent text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -154,7 +154,7 @@ function OverviewTab({ station, timezone }: { station: any; timezone: string }) 
     <div className="grid grid-cols-3 gap-6">
       <div className="col-span-2 space-y-6">
         <div className="grid grid-cols-3 gap-4">
-          <KpiCard label="Followers" value={String(station.followerCount ?? 0)} icon={<Users size={16} className="text-[#02B2FF]" />} iconBg="bg-[#EFF8FF]" />
+          <KpiCard label="Followers" value={String(station.followerCount ?? 0)} icon={<Users size={16} className="text-link" />} iconBg="bg-tint" />
           <KpiCard label="Status" value={station.isActive ? "Active" : "Inactive"} icon={<CheckCircle2 size={16} className="text-emerald-500" />} iconBg="bg-emerald-50" />
           <KpiCard label="Channel Type" value={station.channelType || "Standard"} icon={<Radio size={16} className="text-violet-500" />} iconBg="bg-violet-50" />
         </div>
@@ -167,7 +167,7 @@ function OverviewTab({ station, timezone }: { station: any; timezone: string }) 
             </div>
             <div>
               <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">Code</p>
-              <p className="text-sm text-foreground font-medium font-['JetBrains_Mono',monospace]">{station.stationCode}</p>
+              <p className="text-sm text-foreground font-medium tabular-nums">{station.stationCode}</p>
             </div>
             <div>
               <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">Created At</p>
@@ -202,7 +202,7 @@ function ChallengesTab({ stationId }: { stationId: string }) {
         <h3 className="text-sm font-bold text-foreground">Challenges</h3>
         <Link
           href={`/channels/challenges/create?stationId=${stationId}`}
-          className="flex items-center gap-2 px-4 py-2 bg-[#02B2FF] text-white rounded-lg text-sm font-semibold hover:bg-[#00A0E8] transition-colors"
+          className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg text-sm font-semibold hover:bg-primary-hover transition-colors"
         >
           <Plus size={14} /> Create Challenge
         </Link>
@@ -210,7 +210,7 @@ function ChallengesTab({ stationId }: { stationId: string }) {
 
       {isLoading ? (
         <div className="flex items-center justify-center h-32 bg-card rounded-xl border border-border">
-          <Loader2 size={18} className="animate-spin text-[#02B2FF]" />
+          <Loader2 size={18} className="animate-spin text-link" />
         </div>
       ) : challenges.length === 0 ? (
         <div className="bg-card rounded-xl border border-border shadow-sm p-8 text-center">
@@ -235,7 +235,7 @@ function ChallengesTab({ stationId }: { stationId: string }) {
               {challenges.map((c: any, snIdx: number) => (
                 <tr key={c._id || c.id} className="hover:bg-muted/30 transition-colors">
                   <td className="px-4 py-3">
-                    <span className="text-xs text-muted-foreground font-['JetBrains_Mono',monospace]">{String(snIdx + 1).padStart(2, "0")}</span>
+                    <span className="text-xs text-muted-foreground tabular-nums">{String(snIdx + 1).padStart(2, "0")}</span>
                   </td>
                   <td className="px-4 py-3 font-medium text-foreground">{c.title}</td>
                   <td className="px-4 py-3 text-muted-foreground uppercase text-xs font-semibold">{c.type || "quiz"}</td>
@@ -246,7 +246,7 @@ function ChallengesTab({ stationId }: { stationId: string }) {
                   <td className="px-4 py-3 text-right">
                     <Link
                       href={`/channels/challenges/${c._id || c.id}`}
-                      className="text-xs text-[#02B2FF] hover:underline font-semibold"
+                      className="text-xs text-link hover:underline font-semibold"
                     >
                       View
                     </Link>
@@ -273,7 +273,7 @@ function PollsTab({ stationId }: { stationId: string }) {
         <h3 className="text-sm font-bold text-foreground">Polls / Vote</h3>
         <Link
           href={`/channels/polls/create?stationId=${stationId}`}
-          className="flex items-center gap-2 px-4 py-2 bg-[#02B2FF] text-white rounded-lg text-sm font-semibold hover:bg-[#00A0E8] transition-colors"
+          className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg text-sm font-semibold hover:bg-primary-hover transition-colors"
         >
           <Plus size={14} /> Create Poll
         </Link>
@@ -281,7 +281,7 @@ function PollsTab({ stationId }: { stationId: string }) {
 
       {isLoading ? (
         <div className="flex items-center justify-center h-32 bg-card rounded-xl border border-border">
-          <Loader2 size={18} className="animate-spin text-[#02B2FF]" />
+          <Loader2 size={18} className="animate-spin text-link" />
         </div>
       ) : polls.length === 0 ? (
         <div className="bg-card rounded-xl border border-border shadow-sm p-8 text-center">
@@ -306,7 +306,7 @@ function PollsTab({ stationId }: { stationId: string }) {
               {polls.map((p: any, snIdx: number) => (
                 <tr key={p._id || p.id} className="hover:bg-muted/30 transition-colors">
                   <td className="px-4 py-3">
-                    <span className="text-xs text-muted-foreground font-['JetBrains_Mono',monospace]">{String(snIdx + 1).padStart(2, "0")}</span>
+                    <span className="text-xs text-muted-foreground tabular-nums">{String(snIdx + 1).padStart(2, "0")}</span>
                   </td>
                   <td className="px-4 py-3 font-medium text-foreground">{p.title}</td>
                   <td className="px-4 py-3 text-muted-foreground">{p.categories?.length ?? 0}</td>
@@ -317,7 +317,7 @@ function PollsTab({ stationId }: { stationId: string }) {
                   <td className="px-4 py-3 text-right">
                     <Link
                       href={`/channels/polls/${p._id || p.id}`}
-                      className="text-xs text-[#02B2FF] hover:underline font-semibold"
+                      className="text-xs text-link hover:underline font-semibold"
                     >
                       View
                     </Link>
@@ -341,13 +341,13 @@ function MessagesTab({ stationId }: { stationId: string }) {
         <h3 className="text-sm font-bold text-foreground">Channel Messages</h3>
         <Link
           href={`/messages?stationId=${stationId}`}
-          className="flex items-center gap-2 px-4 py-2 bg-[#02B2FF] text-white rounded-lg text-sm font-semibold hover:bg-[#00A0E8] transition-colors"
+          className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg text-sm font-semibold hover:bg-primary-hover transition-colors"
         >
           <MessageSquare size={14} /> Open Message Center
         </Link>
       </div>
       <div className="bg-card rounded-xl border border-border shadow-sm p-6 text-center">
-        <MessageSquare size={32} className="mx-auto text-muted-foreground mb-3 text-[#02B2FF]" />
+        <MessageSquare size={32} className="mx-auto text-muted-foreground mb-3 text-link" />
         <p className="text-sm font-semibold text-foreground">Direct Channel Messaging</p>
         <p className="text-xs text-muted-foreground mt-1 max-w-md mx-auto">
           Manage conversation threads and listener inquiries for this channel directly in the Message Inbox.
@@ -362,7 +362,7 @@ function AnalyticsTab({ stationId, station }: { stationId: string; station: any 
     <div className="space-y-6">
       <h3 className="text-sm font-bold text-foreground">Channel Analytics</h3>
       <div className="grid grid-cols-4 gap-4">
-        <KpiCard label="Followers" value={String(station.followerCount ?? 0)} icon={<Users size={16} className="text-[#02B2FF]" />} iconBg="bg-[#EFF8FF]" />
+        <KpiCard label="Followers" value={String(station.followerCount ?? 0)} icon={<Users size={16} className="text-link" />} iconBg="bg-tint" />
         <KpiCard label="Status" value={station.isActive ? "Active" : "Inactive"} icon={<CheckCircle2 size={16} className="text-emerald-500" />} iconBg="bg-emerald-50" />
         <KpiCard label="Active Items" value={station.isActive ? "1" : "0"} icon={<BarChart3 size={16} className="text-amber-500" />} iconBg="bg-amber-50" />
         <KpiCard label="Channel Type" value={station.channelType || "Standard"} icon={<Radio size={16} className="text-violet-500" />} iconBg="bg-violet-50" />
@@ -385,7 +385,7 @@ function SettingsTab({ station }: { station: any }) {
           </div>
           <div>
             <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">Channel Code</p>
-            <p className="text-sm font-medium text-foreground font-['JetBrains_Mono',monospace]">{station.stationCode}</p>
+            <p className="text-sm font-medium text-foreground tabular-nums">{station.stationCode}</p>
           </div>
           <div>
             <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">Channel Type</p>

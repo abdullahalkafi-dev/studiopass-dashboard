@@ -134,7 +134,7 @@ export function EntityDetailsModal({ entity, onClose }: EntityDetailsModalProps)
         {/* Header */}
         <div className="flex items-center justify-between border-b border-border px-6 py-4 bg-muted/30">
           <div className="flex items-center gap-2.5">
-            {entityType === "user" && <User size={20} className="text-[#02B2FF]" />}
+            {entityType === "user" && <User size={20} className="text-link" />}
             {entityType === "transaction" && <CreditCard size={20} className="text-emerald-500" />}
             {entityType === "statement" && <FileText size={20} className="text-amber-500" />}
             {entityType === "station" && <Radio size={20} className="text-purple-500" />}
@@ -163,7 +163,7 @@ export function EntityDetailsModal({ entity, onClose }: EntityDetailsModalProps)
                       type="text"
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
-                      className="mt-1 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#02B2FF]"
+                      className="mt-1 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
                       required
                     />
                   </div>
@@ -173,7 +173,7 @@ export function EntityDetailsModal({ entity, onClose }: EntityDetailsModalProps)
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      className="mt-1 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#02B2FF]"
+                      className="mt-1 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
                     />
                   </div>
                   <div>
@@ -182,7 +182,7 @@ export function EntityDetailsModal({ entity, onClose }: EntityDetailsModalProps)
                       type="text"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
-                      className="mt-1 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#02B2FF]"
+                      className="mt-1 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
                     />
                   </div>
                   <div className="flex items-center justify-end gap-2 pt-2">
@@ -196,7 +196,7 @@ export function EntityDetailsModal({ entity, onClose }: EntityDetailsModalProps)
                     <button
                       type="submit"
                       disabled={isUpdating}
-                      className="px-4 py-2 rounded-xl text-sm font-semibold bg-[#02B2FF] text-white hover:bg-[#02B2FF]/90 flex items-center gap-2"
+                      className="px-4 py-2 rounded-xl text-sm font-semibold bg-primary text-white hover:bg-primary/90 flex items-center gap-2"
                     >
                       {isUpdating && <Loader2 size={14} className="animate-spin" />}
                       Save Changes
@@ -277,7 +277,7 @@ export function EntityDetailsModal({ entity, onClose }: EntityDetailsModalProps)
 
                     <div className="p-3 rounded-xl border border-border bg-card col-span-2">
                       <span className="text-xs text-muted-foreground block mb-1">Account ID</span>
-                      <span className="font-mono text-xs text-foreground truncate block">{String(entity?._id || entity?.id || "N/A")}</span>
+                      <span className="tabular-nums text-xs text-foreground truncate block">{String(entity?._id || entity?.id || "N/A")}</span>
                     </div>
                   </div>
 
@@ -315,7 +315,7 @@ export function EntityDetailsModal({ entity, onClose }: EntityDetailsModalProps)
               <div className="grid grid-cols-2 gap-3">
                 <div className="p-3 rounded-xl border border-border bg-card">
                   <span className="text-xs text-muted-foreground block mb-1">Transaction ID</span>
-                  <span className="font-mono text-xs font-semibold text-foreground truncate block">{entity._id || entity.id}</span>
+                  <span className="tabular-nums text-xs font-semibold text-foreground truncate block">{entity._id || entity.id}</span>
                 </div>
                 <div className="p-3 rounded-xl border border-border bg-card">
                   <span className="text-xs text-muted-foreground block mb-1">Amount</span>
@@ -327,7 +327,7 @@ export function EntityDetailsModal({ entity, onClose }: EntityDetailsModalProps)
                 </div>
                 <div className="p-3 rounded-xl border border-border bg-card">
                   <span className="text-xs text-muted-foreground block mb-1">Payment Reference</span>
-                  <span className="font-mono text-xs text-foreground truncate block">{entity.paymentReference || "N/A"}</span>
+                  <span className="tabular-nums text-xs text-foreground truncate block">{entity.paymentReference || "N/A"}</span>
                 </div>
                 <div className="p-3 rounded-xl border border-border bg-card">
                   <span className="text-xs text-muted-foreground flex items-center gap-1 mb-1">
@@ -358,7 +358,7 @@ export function EntityDetailsModal({ entity, onClose }: EntityDetailsModalProps)
               <div className="grid grid-cols-2 gap-3">
                 <div className="p-3 rounded-xl border border-border bg-card">
                   <span className="text-xs text-muted-foreground block mb-1">Ticket Code</span>
-                  <span className="font-mono text-xs font-bold text-amber-600 dark:text-amber-400">{entity.ticket}</span>
+                  <span className="tabular-nums text-xs font-bold text-amber-600 dark:text-amber-400">{entity.ticket}</span>
                 </div>
                 <div className="p-3 rounded-xl border border-border bg-card">
                   <span className="text-xs text-muted-foreground block mb-1">MSISDN / Phone</span>
@@ -398,7 +398,7 @@ export function EntityDetailsModal({ entity, onClose }: EntityDetailsModalProps)
                 </div>
                 <div className="p-3 rounded-xl border border-border bg-card">
                   <span className="text-xs text-muted-foreground block mb-1">Station Code</span>
-                  <span className="font-mono text-xs font-semibold text-purple-600 dark:text-purple-400">{entity.code}</span>
+                  <span className="tabular-nums text-xs font-semibold text-purple-600 dark:text-purple-400">{entity.code}</span>
                 </div>
                 <div className="p-3 rounded-xl border border-border bg-card">
                   <span className="text-xs text-muted-foreground flex items-center gap-1 mb-1">

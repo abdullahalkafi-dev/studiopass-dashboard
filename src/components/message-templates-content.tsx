@@ -91,7 +91,7 @@ export default function MessageTemplatesContent() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#EFF8FF] flex items-center justify-center text-[#02B2FF] shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-tint flex items-center justify-center text-link shrink-0">
             <FileText size={18} />
           </div>
           <div>
@@ -103,7 +103,7 @@ export default function MessageTemplatesContent() {
         </div>
         <button
           onClick={handleOpenCreate}
-          className="w-full sm:w-auto justify-center flex items-center gap-2 px-4 py-2.5 bg-[#02B2FF] text-white rounded-lg text-sm font-semibold hover:bg-[#00A0E8] transition-colors shadow-sm"
+          className="w-full sm:w-auto justify-center flex items-center gap-2 px-4 py-2.5 bg-primary text-white rounded-lg text-sm font-semibold hover:bg-primary-hover transition-colors shadow-sm"
         >
           <Plus size={14} /> Add Template
         </button>
@@ -150,18 +150,18 @@ export default function MessageTemplatesContent() {
               <tbody>
                 {templates.map((t, i) => (
                   <tr key={t._id} className="border-b border-border last:border-0 hover:bg-muted/20 transition-colors">
-                    <td className="px-5 py-3.5 text-xs text-muted-foreground font-['JetBrains_Mono',monospace]">{i + 1}</td>
+                    <td className="px-5 py-3.5 text-xs text-muted-foreground tabular-nums">{i + 1}</td>
                     <td className="px-5 py-3.5">
                       <p className="text-sm text-foreground line-clamp-2">{t.text}</p>
                     </td>
-                    <td className="px-5 py-3.5 text-xs text-muted-foreground font-['JetBrains_Mono',monospace]">
+                    <td className="px-5 py-3.5 text-xs text-muted-foreground tabular-nums">
                       {t.createdAt ? formatDate(t.createdAt, timezone) : "—"}
                     </td>
                     <td className="px-5 py-3.5">
                       <div className="flex items-center justify-center gap-1">
                         <button
                           onClick={() => handleOpenEdit(t)}
-                          className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-[#EFF8FF] text-muted-foreground hover:text-[#02B2FF] transition-all"
+                          className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-tint text-muted-foreground hover:text-link transition-all"
                           title="Edit"
                         >
                           <Pencil size={14} />
@@ -200,7 +200,7 @@ export default function MessageTemplatesContent() {
               onChange={(e) => setModalText(e.target.value)}
               placeholder="e.g. Thank you for your message! We'll get back to you shortly."
               rows={4}
-              className="w-full px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all resize-none"
+              className="w-full px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all resize-none"
             />
             <p className="text-xs text-muted-foreground">{modalText.length}/1600 characters</p>
             <div className="flex items-center gap-3 justify-end">
@@ -213,7 +213,7 @@ export default function MessageTemplatesContent() {
               <button
                 onClick={handleSave}
                 disabled={!modalText.trim() || isCreating || isUpdating}
-                className="px-4 py-2 text-sm font-semibold bg-[#02B2FF] text-white rounded-lg hover:bg-[#00A0E8] transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="px-4 py-2 text-sm font-semibold bg-primary text-white rounded-lg hover:bg-primary-hover transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {(isCreating || isUpdating) && <Loader2 size={14} className="animate-spin" />}
                 {editingId ? "Save Changes" : "Create Template"}

@@ -19,7 +19,7 @@ export default function MessageDetailContent({ id }: { id: string }) {
   if (isLoading) {
     return (
       <div className="space-y-6">
-        <Link href="/messages" className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-[#02B2FF] transition-colors">
+        <Link href="/messages" className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-link transition-colors">
           <ArrowLeft size={13} /> Back to Messages
         </Link>
         <div className="text-center py-12">
@@ -35,7 +35,7 @@ export default function MessageDetailContent({ id }: { id: string }) {
   if (error || !msg) {
     return (
       <div className="space-y-6">
-        <Link href="/messages" className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-[#02B2FF] transition-colors">
+        <Link href="/messages" className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-link transition-colors">
           <ArrowLeft size={13} /> Back to Messages
         </Link>
         <div className="text-center py-12">
@@ -54,7 +54,7 @@ export default function MessageDetailContent({ id }: { id: string }) {
 
   return (
     <div className="space-y-6 max-w-3xl">
-      <Link href="/messages" className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-[#02B2FF] transition-colors">
+      <Link href="/messages" className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-link transition-colors">
         <ArrowLeft size={13} /> Back to Messages
       </Link>
 
@@ -166,13 +166,13 @@ export default function MessageDetailContent({ id }: { id: string }) {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-0">
           <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b sm:border-r border-border">
             <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide mb-1">Created Date</div>
-            <div className="text-sm font-medium text-foreground font-['JetBrains_Mono',monospace]">
+            <div className="text-sm font-medium text-foreground tabular-nums">
               {msg.createdAt ? formatDateTime(msg.createdAt, timezone) : "—"}
             </div>
           </div>
           <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-border">
             <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide mb-1">MSISDN</div>
-            <div className="text-sm font-medium text-foreground font-['JetBrains_Mono',monospace]">{msg.msisdn || "—"}</div>
+            <div className="text-sm font-medium text-foreground tabular-nums">{msg.msisdn || "—"}</div>
           </div>
           <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b sm:border-r border-border">
             <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide mb-1">Station</div>

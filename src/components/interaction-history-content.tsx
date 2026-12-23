@@ -65,7 +65,7 @@ export default function InteractionHistoryContent({ listenerId }: { listenerId: 
   if (!listener) {
     return (
       <div className="space-y-6">
-        <Link href="/crm" className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-[#02B2FF] transition-colors">
+        <Link href="/crm" className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-link transition-colors">
           <ArrowLeft size={13} /> Back to CRM
         </Link>
         <div className="text-center py-12">
@@ -77,7 +77,7 @@ export default function InteractionHistoryContent({ listenerId }: { listenerId: 
 
   return (
     <div className="space-y-6">
-      <Link href={`/crm/${listenerId}`} className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-[#02B2FF] transition-colors">
+      <Link href={`/crm/${listenerId}`} className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-link transition-colors">
         <ArrowLeft size={13} /> Back to CRM
       </Link>
 
@@ -93,7 +93,7 @@ export default function InteractionHistoryContent({ listenerId }: { listenerId: 
               onClick={() => { setTab("all"); setPg(1); }}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                 tab === "all"
-                  ? "bg-[#02B2FF]/10 text-[#02B2FF]"
+                  ? "bg-tint text-link"
                   : "text-muted-foreground hover:bg-muted"
               }`}
             >
@@ -103,7 +103,7 @@ export default function InteractionHistoryContent({ listenerId }: { listenerId: 
               onClick={() => { setTab("messages"); setPg(1); }}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                 tab === "messages"
-                  ? "bg-[#02B2FF]/10 text-[#02B2FF]"
+                  ? "bg-tint text-link"
                   : "text-muted-foreground hover:bg-muted"
               }`}
             >
@@ -113,7 +113,7 @@ export default function InteractionHistoryContent({ listenerId }: { listenerId: 
               onClick={() => { setTab("calls"); setPg(1); }}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                 tab === "calls"
-                  ? "bg-[#02B2FF]/10 text-[#02B2FF]"
+                  ? "bg-tint text-link"
                   : "text-muted-foreground hover:bg-muted"
               }`}
             >
@@ -147,15 +147,15 @@ export default function InteractionHistoryContent({ listenerId }: { listenerId: 
                 paged.map((int, snIdx: number) => (
                   <tr key={int.id} className="border-b border-border last:border-0 hover:bg-muted/20 transition-colors">
                     <td className="px-5 py-3.5">
-                      <span className="text-xs text-muted-foreground font-['JetBrains_Mono',monospace]">{String((pg - 1) * PER_PAGE + snIdx + 1).padStart(2, "0")}</span>
+                      <span className="text-xs text-muted-foreground tabular-nums">{String((pg - 1) * PER_PAGE + snIdx + 1).padStart(2, "0")}</span>
                     </td>
                     <td className="px-5 py-3.5">
-                      <span className="text-xs text-muted-foreground font-['JetBrains_Mono',monospace]">{int.date}</span>
+                      <span className="text-xs text-muted-foreground tabular-nums">{int.date}</span>
                     </td>
                     <td className="px-5 py-3.5">
                       <div className="flex items-center gap-2">
-                        <div className="w-5 h-5 rounded bg-[#EFF8FF] flex items-center justify-center">
-                          <Radio size={10} className="text-[#02B2FF]" />
+                        <div className="w-5 h-5 rounded bg-tint flex items-center justify-center">
+                          <Radio size={10} className="text-link" />
                         </div>
                         <span className="text-xs font-medium text-foreground">{int.station}</span>
                       </div>

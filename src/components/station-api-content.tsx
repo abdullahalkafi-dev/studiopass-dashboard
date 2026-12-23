@@ -154,7 +154,7 @@ export default function StationApiContent() {
   if (statsLoading && keysLoading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <Loader2 size={20} className="animate-spin text-[#02B2FF]" />
+        <Loader2 size={20} className="animate-spin text-link" />
       </div>
     );
   }
@@ -164,7 +164,7 @@ export default function StationApiContent() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#EFF8FF] flex items-center justify-center text-[#02B2FF] shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-tint flex items-center justify-center text-link shrink-0">
             <Code size={18} />
           </div>
           <div>
@@ -184,7 +184,7 @@ export default function StationApiContent() {
           </button>
           <button
             onClick={() => setShowCreateModal(true)}
-            className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 bg-[#02B2FF] text-white rounded-lg text-sm font-semibold hover:bg-[#00A0E8] transition-colors shadow-sm"
+            className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 bg-primary text-white rounded-lg text-sm font-semibold hover:bg-primary-hover transition-colors shadow-sm"
           >
             <Plus size={14} /> Create API Key
           </button>
@@ -196,8 +196,8 @@ export default function StationApiContent() {
         <KpiCard
           label="Total API Hits"
           value={String(stats?.totalHits || 0)}
-          icon={<Activity size={16} className="text-[#02B2FF]" />}
-          iconBg="bg-[#EFF8FF]"
+          icon={<Activity size={16} className="text-link" />}
+          iconBg="bg-tint"
         />
         <KpiCard
           label="Avg Response Time"
@@ -224,7 +224,7 @@ export default function StationApiContent() {
         <div className="bg-card rounded-xl border border-border shadow-sm p-6">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
-              <Globe size={16} className="text-[#02B2FF]" />
+              <Globe size={16} className="text-link" />
               <h2 className="text-sm font-bold text-foreground">API Documentation</h2>
             </div>
             <button onClick={() => setShowDocs(false)} className="text-muted-foreground hover:text-foreground">
@@ -237,10 +237,10 @@ export default function StationApiContent() {
             <div>
               <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide mb-1">Endpoint</p>
               <div className="flex items-center gap-2">
-                <code className="px-3 py-1.5 bg-muted rounded-lg text-xs font-['JetBrains_Mono',monospace] text-foreground">
+                <code className="px-3 py-1.5 bg-muted rounded-lg text-xs tabular-nums text-foreground">
                   GET /api/v1/station-api/messages
                 </code>
-                <button onClick={() => copyToClipboard("GET /api/v1/station-api/messages")} className="text-muted-foreground hover:text-[#02B2FF]">
+                <button onClick={() => copyToClipboard("GET /api/v1/station-api/messages")} className="text-muted-foreground hover:text-link">
                   <Copy size={12} />
                 </button>
               </div>
@@ -261,25 +261,25 @@ export default function StationApiContent() {
                 </thead>
                 <tbody>
                   <tr className="border-b border-border/50">
-                    <td className="py-2 font-['JetBrains_Mono',monospace] text-foreground">apiKey</td>
+                    <td className="py-2 tabular-nums text-foreground">apiKey</td>
                     <td className="py-2 text-muted-foreground">string</td>
                     <td className="py-2"><span className="px-1.5 py-0.5 rounded bg-red-100 text-red-600 text-[10px] font-bold">Required</span></td>
                     <td className="py-2 text-muted-foreground">Your station API key</td>
                   </tr>
                   <tr className="border-b border-border/50">
-                    <td className="py-2 font-['JetBrains_Mono',monospace] text-foreground">limit</td>
+                    <td className="py-2 tabular-nums text-foreground">limit</td>
                     <td className="py-2 text-muted-foreground">number</td>
                     <td className="py-2"><span className="px-1.5 py-0.5 rounded bg-muted text-muted-foreground text-[10px] font-bold">Optional</span></td>
                     <td className="py-2 text-muted-foreground">Max messages to return (default: 20, max: 100)</td>
                   </tr>
                   <tr className="border-b border-border/50">
-                    <td className="py-2 font-['JetBrains_Mono',monospace] text-foreground">show</td>
+                    <td className="py-2 tabular-nums text-foreground">show</td>
                     <td className="py-2 text-muted-foreground">string</td>
                     <td className="py-2"><span className="px-1.5 py-0.5 rounded bg-muted text-muted-foreground text-[10px] font-bold">Optional</span></td>
                     <td className="py-2 text-muted-foreground">Filter by show name (exact match, case-insensitive)</td>
                   </tr>
                   <tr>
-                    <td className="py-2 font-['JetBrains_Mono',monospace] text-foreground">before</td>
+                    <td className="py-2 tabular-nums text-foreground">before</td>
                     <td className="py-2 text-muted-foreground">ISO date</td>
                     <td className="py-2"><span className="px-1.5 py-0.5 rounded bg-muted text-muted-foreground text-[10px] font-bold">Optional</span></td>
                     <td className="py-2 text-muted-foreground">Pagination — messages before this date</td>
@@ -325,7 +325,7 @@ export default function StationApiContent() {
                 >
                   <Copy size={12} />
                 </button>
-                <pre className="text-[11px] font-['JetBrains_Mono',monospace] text-foreground overflow-x-auto">
+                <pre className="text-[11px] tabular-nums text-foreground overflow-x-auto">
 {`{
   "success": true,
   "data": [
@@ -377,27 +377,27 @@ export default function StationApiContent() {
                 </thead>
                 <tbody>
                   <tr className="border-b border-border/50">
-                    <td className="py-2 font-['JetBrains_Mono',monospace] text-foreground">type</td>
+                    <td className="py-2 tabular-nums text-foreground">type</td>
                     <td className="py-2 text-muted-foreground">string</td>
                     <td className="py-2 text-muted-foreground"><code className="bg-muted px-1 rounded">&quot;text&quot;</code> or <code className="bg-muted px-1 rounded">&quot;image&quot;</code> — indicates message content type</td>
                   </tr>
                   <tr className="border-b border-border/50">
-                    <td className="py-2 font-['JetBrains_Mono',monospace] text-foreground">content</td>
+                    <td className="py-2 tabular-nums text-foreground">content</td>
                     <td className="py-2 text-muted-foreground">string</td>
                     <td className="py-2 text-muted-foreground">Text content for text messages, or full image URL for image messages</td>
                   </tr>
                   <tr className="border-b border-border/50">
-                    <td className="py-2 font-['JetBrains_Mono',monospace] text-foreground">imageUrl</td>
+                    <td className="py-2 tabular-nums text-foreground">imageUrl</td>
                     <td className="py-2 text-muted-foreground">string | null</td>
                     <td className="py-2 text-muted-foreground">Full public URL of attached image, or <code className="bg-muted px-1 rounded">null</code> if text message</td>
                   </tr>
                   <tr className="border-b border-border/50">
-                    <td className="py-2 font-['JetBrains_Mono',monospace] text-foreground">msisdn</td>
+                    <td className="py-2 tabular-nums text-foreground">msisdn</td>
                     <td className="py-2 text-muted-foreground">string</td>
                     <td className="py-2 text-muted-foreground">Masked listener phone number for privacy</td>
                   </tr>
                   <tr>
-                    <td className="py-2 font-['JetBrains_Mono',monospace] text-foreground">user</td>
+                    <td className="py-2 tabular-nums text-foreground">user</td>
                     <td className="py-2 text-muted-foreground">object | null</td>
                     <td className="py-2 text-muted-foreground">Listener details (<code className="bg-muted px-1 rounded">name</code> and full <code className="bg-muted px-1 rounded">avatar</code> URL)</td>
                   </tr>
@@ -416,7 +416,7 @@ export default function StationApiContent() {
                 >
                   <Copy size={12} />
                 </button>
-                <code className="text-[11px] font-['JetBrains_Mono',monospace] text-foreground break-all">
+                <code className="text-[11px] tabular-nums text-foreground break-all">
                   curl -H &quot;x-api-key: YOUR_API_KEY&quot; &quot;http://localhost:5000/api/v1/station-api/messages?limit=10&quot;
                 </code>
               </div>
@@ -455,7 +455,7 @@ export default function StationApiContent() {
               ) : keys.map((key, snIdx: number) => (
                 <tr key={key._id} className="border-b border-border last:border-0 hover:bg-muted/20 transition-colors">
                   <td className="px-5 py-3.5">
-                    <span className="text-xs text-muted-foreground font-['JetBrains_Mono',monospace]">{String(snIdx + 1).padStart(2, "0")}</span>
+                    <span className="text-xs text-muted-foreground tabular-nums">{String(snIdx + 1).padStart(2, "0")}</span>
                   </td>
                   <td className="px-5 py-3.5">
                     <span className="text-xs font-semibold text-foreground">{key.name}</span>
@@ -472,14 +472,14 @@ export default function StationApiContent() {
                   <td className="px-5 py-3.5">
                     <StatusBadge label={key.isActive ? "Active" : "Inactive"} variant={sv(key.isActive ? "Active" : "Inactive")} />
                   </td>
-                  <td className="px-5 py-3.5 text-xs font-['JetBrains_Mono',monospace] text-foreground">{key.totalHits.toLocaleString()}</td>
-                  <td className="px-5 py-3.5 text-xs font-['JetBrains_Mono',monospace] text-foreground">{key.avgResponseTimeMs ? `${key.avgResponseTimeMs}ms` : "—"}</td>
+                  <td className="px-5 py-3.5 text-xs tabular-nums text-foreground">{key.totalHits.toLocaleString()}</td>
+                  <td className="px-5 py-3.5 text-xs tabular-nums text-foreground">{key.avgResponseTimeMs ? `${key.avgResponseTimeMs}ms` : "—"}</td>
                   <td className="px-5 py-3.5">
                     <div className="flex items-center justify-center gap-1">
                       <button
                         onClick={() => { setRevealingKeyId(key._id); setRevealedKey(null); setRevealPassword(""); }}
                         disabled={!key.isActive}
-                        className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-[#EFF8FF] text-muted-foreground hover:text-[#02B2FF] transition-all disabled:opacity-30"
+                        className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-tint text-muted-foreground hover:text-link transition-all disabled:opacity-30"
                         title="View API Key"
                       >
                         <Eye size={14} />
@@ -512,7 +512,7 @@ export default function StationApiContent() {
       {/* API Playground */}
       <div className="bg-card rounded-xl border border-border shadow-sm p-6">
         <div className="flex items-center gap-2 mb-4">
-          <Send size={16} className="text-[#02B2FF]" />
+          <Send size={16} className="text-link" />
           <h2 className="text-sm font-bold text-foreground">API Playground</h2>
           <span className="text-[10px] text-muted-foreground ml-1">(Test your API endpoint)</span>
         </div>
@@ -527,7 +527,7 @@ export default function StationApiContent() {
                 value={playgroundApiKey}
                 onChange={(e) => setPlaygroundApiKey(e.target.value)}
                 placeholder="Paste your API key here (sp_xxxxx...)"
-                className="w-full px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground font-['JetBrains_Mono',monospace] placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all"
+                className="w-full px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground tabular-nums placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all"
               />
             </div>
 
@@ -540,7 +540,7 @@ export default function StationApiContent() {
                 onChange={(e) => setPlaygroundLimit(Number(e.target.value))}
                 min={1}
                 max={100}
-                className="w-full px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground font-['JetBrains_Mono',monospace] focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all"
+                className="w-full px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground tabular-nums focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all"
               />
             </div>
 
@@ -552,14 +552,14 @@ export default function StationApiContent() {
                 value={playgroundShow}
                 onChange={(e) => setPlaygroundShow(e.target.value)}
                 placeholder="e.g. Morning Drive"
-                className="w-full px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all"
+                className="w-full px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all"
               />
             </div>
 
             <button
               onClick={handlePlaygroundTest}
               disabled={playgroundLoading || !playgroundApiKey.trim()}
-              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-[#02B2FF] text-white rounded-lg text-sm font-semibold hover:bg-[#00A0E8] transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-primary text-white rounded-lg text-sm font-semibold hover:bg-primary-hover transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {playgroundLoading ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
               {playgroundLoading ? "Sending..." : "Send Request"}
@@ -577,7 +577,7 @@ export default function StationApiContent() {
                   >
                     <Copy size={12} />
                   </button>
-                  <pre className="text-[11px] font-['JetBrains_Mono',monospace] text-foreground whitespace-pre-wrap break-all">
+                  <pre className="text-[11px] tabular-nums text-foreground whitespace-pre-wrap break-all">
                     {JSON.stringify(playgroundResult, null, 2)}
                   </pre>
                 </>
@@ -622,12 +622,12 @@ export default function StationApiContent() {
               ) : logs.map((log, snIdx: number) => (
                 <tr key={log.id} className="border-b border-border last:border-0 hover:bg-muted/20 transition-colors">
                   <td className="px-5 py-3">
-                    <span className="text-xs text-muted-foreground font-['JetBrains_Mono',monospace]">{String((logPage - 1) * 15 + snIdx + 1).padStart(2, "0")}</span>
+                    <span className="text-xs text-muted-foreground tabular-nums">{String((logPage - 1) * 15 + snIdx + 1).padStart(2, "0")}</span>
                   </td>
-                  <td className="px-5 py-3 text-xs font-['JetBrains_Mono',monospace] text-muted-foreground">
+                  <td className="px-5 py-3 text-xs tabular-nums text-muted-foreground">
                     {log.hitAt ? formatDateTime(log.hitAt, timezone) : "—"}
                   </td>
-                  <td className="px-5 py-3 text-xs font-['JetBrains_Mono',monospace] text-foreground">{log.endpoint}</td>
+                  <td className="px-5 py-3 text-xs tabular-nums text-foreground">{log.endpoint}</td>
                   <td className="px-5 py-3 text-xs text-muted-foreground max-w-[200px] truncate">
                     {log.queryParams ? JSON.stringify(log.queryParams) : "—"}
                   </td>
@@ -642,11 +642,11 @@ export default function StationApiContent() {
                       {log.statusCode}
                     </span>
                   </td>
-                  <td className="px-5 py-3 text-xs font-['JetBrains_Mono',monospace] text-foreground">{log.responseTimeMs}ms</td>
-                  <td className="px-5 py-3 text-xs font-['JetBrains_Mono',monospace] text-muted-foreground">
+                  <td className="px-5 py-3 text-xs tabular-nums text-foreground">{log.responseTimeMs}ms</td>
+                  <td className="px-5 py-3 text-xs tabular-nums text-muted-foreground">
                     {log.responseSizeBytes ? `${(log.responseSizeBytes / 1024).toFixed(1)}KB` : "—"}
                   </td>
-                  <td className="px-5 py-3 text-xs font-['JetBrains_Mono',monospace] text-muted-foreground">{log.ipAddress || "—"}</td>
+                  <td className="px-5 py-3 text-xs tabular-nums text-muted-foreground">{log.ipAddress || "—"}</td>
                 </tr>
               ))}
             </tbody>
@@ -678,7 +678,7 @@ export default function StationApiContent() {
           <div className="bg-popover rounded-2xl shadow-2xl w-full max-w-md mx-4" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between px-6 py-4 border-b border-border">
               <div className="flex items-center gap-2">
-                <Key size={16} className="text-[#02B2FF]" />
+                <Key size={16} className="text-link" />
                 <span className="text-sm font-bold text-foreground">API Key Created</span>
               </div>
               <button onClick={() => setViewingKey(null)} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-muted transition-colors">
@@ -694,12 +694,12 @@ export default function StationApiContent() {
               <div>
                 <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide mb-1 block">Your API Key</label>
                 <div className="flex items-center gap-2">
-                  <code className="flex-1 px-3 py-2 bg-muted rounded-lg text-xs font-['JetBrains_Mono',monospace] text-foreground break-all">
+                  <code className="flex-1 px-3 py-2 bg-muted rounded-lg text-xs tabular-nums text-foreground break-all">
                     {viewingKey}
                   </code>
                   <button
                     onClick={() => copyToClipboard(viewingKey)}
-                    className="shrink-0 w-9 h-9 rounded-lg border border-border flex items-center justify-center hover:bg-[#EFF8FF] text-muted-foreground hover:text-[#02B2FF] transition-all"
+                    className="shrink-0 w-9 h-9 rounded-lg border border-border flex items-center justify-center hover:bg-tint text-muted-foreground hover:text-link transition-all"
                   >
                     <Copy size={14} />
                   </button>
@@ -724,7 +724,7 @@ export default function StationApiContent() {
           <div className="bg-popover rounded-2xl shadow-2xl w-full max-w-md mx-4" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between px-6 py-4 border-b border-border">
               <div className="flex items-center gap-2">
-                <Eye size={16} className="text-[#02B2FF]" />
+                <Eye size={16} className="text-link" />
                 <span className="text-sm font-bold text-foreground">Reveal API Key</span>
               </div>
               <button onClick={() => { setRevealingKeyId(null); setRevealedKey(null); setRevealPassword(""); }} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-muted transition-colors">
@@ -750,7 +750,7 @@ export default function StationApiContent() {
                     <button
                       onClick={() => handleRevealKey(revealingKeyId)}
                       disabled={!revealPassword.trim() || isRevealing}
-                      className="flex items-center gap-2 px-4 py-2.5 bg-[#02B2FF] text-white rounded-lg text-sm font-semibold hover:bg-[#00A0E8] transition-colors shadow-sm disabled:opacity-50"
+                      className="flex items-center gap-2 px-4 py-2.5 bg-primary text-white rounded-lg text-sm font-semibold hover:bg-primary-hover transition-colors shadow-sm disabled:opacity-50"
                     >
                       {isRevealing ? <Loader2 size={14} className="animate-spin" /> : <Eye size={14} />}
                       {isRevealing ? "Verifying..." : "Reveal Key"}
@@ -765,8 +765,8 @@ export default function StationApiContent() {
                   <div>
                     <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide mb-1 block">Your API Key</label>
                     <div className="flex items-center gap-2">
-                      <code className="flex-1 px-3 py-2 bg-muted rounded-lg text-xs font-['JetBrains_Mono',monospace] text-foreground break-all">{revealedKey}</code>
-                      <button onClick={() => copyToClipboard(revealedKey)} className="shrink-0 w-9 h-9 rounded-lg border border-border flex items-center justify-center hover:bg-[#EFF8FF] text-muted-foreground hover:text-[#02B2FF] transition-all">
+                      <code className="flex-1 px-3 py-2 bg-muted rounded-lg text-xs tabular-nums text-foreground break-all">{revealedKey}</code>
+                      <button onClick={() => copyToClipboard(revealedKey)} className="shrink-0 w-9 h-9 rounded-lg border border-border flex items-center justify-center hover:bg-tint text-muted-foreground hover:text-link transition-all">
                         <Copy size={14} />
                       </button>
                     </div>
@@ -809,7 +809,7 @@ function CreateKeyModal({
       <div className="bg-popover rounded-2xl shadow-2xl w-full max-w-md mx-4" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between px-6 py-4 border-b border-border">
           <div className="flex items-center gap-2">
-            <Plus size={16} className="text-[#02B2FF]" />
+            <Plus size={16} className="text-link" />
             <span className="text-sm font-bold text-foreground">Create API Key</span>
           </div>
           <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-muted transition-colors">
@@ -824,7 +824,7 @@ function CreateKeyModal({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Production API"
-              className="w-full px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all"
+              className="w-full px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all"
               autoFocus
             />
           </div>
@@ -862,7 +862,7 @@ function CreateKeyModal({
             <button
               type="submit"
               disabled={!name.trim() || isLoading}
-              className="flex items-center gap-2 px-4 py-2.5 bg-[#02B2FF] text-white rounded-lg text-sm font-semibold hover:bg-[#00A0E8] transition-colors shadow-sm disabled:opacity-50"
+              className="flex items-center gap-2 px-4 py-2.5 bg-primary text-white rounded-lg text-sm font-semibold hover:bg-primary-hover transition-colors shadow-sm disabled:opacity-50"
             >
               {isLoading ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
               {isLoading ? "Creating..." : "Create Key"}

@@ -30,7 +30,7 @@ export default function PollDetailPage() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <Loader2 size={20} className="animate-spin text-[#02B2FF]" />
+        <Loader2 size={20} className="animate-spin text-link" />
       </div>
     );
   }
@@ -39,7 +39,7 @@ export default function PollDetailPage() {
     return (
       <div className="text-center py-12">
         <p className="text-sm text-muted-foreground">Poll not found.</p>
-        <Link href="/channels/polls" className="text-sm text-[#02B2FF] hover:underline mt-2 inline-block">
+        <Link href="/channels/polls" className="text-sm text-link hover:underline mt-2 inline-block">
           Back to Polls
         </Link>
       </div>
@@ -87,8 +87,8 @@ export default function PollDetailPage() {
         <KpiCard
           label="Total Votes"
           value={String(poll.totalVotes || 0)}
-          icon={<BarChart3 size={16} className="text-[#02B2FF]" />}
-          iconBg="bg-[#EFF8FF]"
+          icon={<BarChart3 size={16} className="text-link" />}
+          iconBg="bg-tint"
         />
         <KpiCard
           label="Categories"
@@ -144,13 +144,13 @@ export default function PollDetailPage() {
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-xs text-muted-foreground">{nominee.voteCount} votes</span>
-                    <span className="text-xs font-bold text-[#02B2FF]">{nominee.percentage}%</span>
+                    <span className="text-xs font-bold text-link">{nominee.percentage}%</span>
                   </div>
                 </div>
                 {/* WhatsApp-style progress bar */}
                 <div className="w-full bg-muted rounded-full h-2">
                   <div
-                    className="bg-[#02B2FF] h-2 rounded-full transition-all duration-300"
+                    className="bg-primary h-2 rounded-full transition-all duration-300"
                     style={{ width: `${nominee.percentage}%` }}
                   />
                 </div>

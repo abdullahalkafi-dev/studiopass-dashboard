@@ -66,13 +66,13 @@ export default function TvStationsContent() {
     }
   };
 
-  if (isLoading) return <div className="flex items-center justify-center h-64"><Loader2 size={20} className="animate-spin text-[#02B2FF]" /></div>;
+  if (isLoading) return <div className="flex items-center justify-center h-64"><Loader2 size={20} className="animate-spin text-link" /></div>;
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#EFF8FF] flex items-center justify-center text-[#02B2FF] shrink-0"><Monitor size={18} /></div>
+          <div className="w-10 h-10 rounded-xl bg-tint flex items-center justify-center text-link shrink-0"><Monitor size={18} /></div>
           <div>
             <h1 className="text-xl font-bold text-foreground">TV Stations</h1>
             <p className="text-sm text-muted-foreground mt-0.5">Manage all TV stations on the platform.</p>
@@ -82,14 +82,14 @@ export default function TvStationsContent() {
           <button className="flex-1 sm:flex-initial justify-center flex items-center gap-2 px-4 py-2.5 border border-border rounded-lg text-sm font-semibold text-foreground bg-background hover:bg-muted transition-colors">
             <Download size={14} className="text-muted-foreground" /> Export
           </button>
-          <Link href="/station-management/tv/create" className="flex-1 sm:flex-initial justify-center flex items-center gap-2 px-4 py-2.5 bg-[#02B2FF] text-white rounded-lg text-sm font-semibold hover:bg-[#00A0E8] transition-colors shadow-sm">
+          <Link href="/station-management/tv/create" className="flex-1 sm:flex-initial justify-center flex items-center gap-2 px-4 py-2.5 bg-primary text-white rounded-lg text-sm font-semibold hover:bg-primary-hover transition-colors shadow-sm">
             <Plus size={14} /> Add TV Station
           </Link>
         </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <KpiCard label="Total Stations" value={String(total)} icon={<Monitor size={16} className="text-[#02B2FF]" />} iconBg="bg-[#EFF8FF]" />
+        <KpiCard label="Total Stations" value={String(total)} icon={<Monitor size={16} className="text-link" />} iconBg="bg-tint" />
         <KpiCard label="Active" value={String(rows.filter((r: any) => r.isActive).length)} icon={<CheckCircle2 size={16} className="text-emerald-500" />} iconBg="bg-emerald-50" />
         <KpiCard label="Inactive" value={String(rows.filter((r: any) => !r.isActive).length)} icon={<AlertCircle size={16} className="text-red-400" />} iconBg="bg-red-50" />
         <KpiCard label="Countries" value={String(new Set(rows.map((r: any) => typeof r.country === "object" ? r.country?.id : r.country)).size)} icon={<Monitor size={16} className="text-violet-500" />} iconBg="bg-violet-50" />
@@ -100,7 +100,7 @@ export default function TvStationsContent() {
           <div className="relative flex-1">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <input type="text" placeholder="Search by name or code..." value={search} onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-9 pr-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all" />
+              className="w-full pl-9 pr-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all" />
           </div>
           {isSuperAdmin && <FilterSelect value={countryFilter} onChange={(v) => { setCountryFilter(v); setPg(1); }} options={countries.map((c: any) => ({ value: c.id, label: `${c.name} (${c.code})` }))} placeholder="All Countries" className="w-full sm:w-44" />}
           {isSuperAdmin && <FilterSelect value={partnerFilter} onChange={(v) => { setPartnerFilter(v); setPg(1); }} options={partners.map((p: any) => ({ value: p.id, label: p.name }))} placeholder="All Partners" className="w-full sm:w-44" />}
@@ -133,7 +133,7 @@ export default function TvStationsContent() {
               ) : rows.map((row: any, snIdx: number) => (
                 <tr key={row.id} className="border-b border-border last:border-0 hover:bg-muted/20 transition-colors">
                   <td className="px-5 py-3.5">
-                    <span className="text-xs text-muted-foreground font-['JetBrains_Mono',monospace]">{String((pg - 1) * PER_PAGE + snIdx + 1).padStart(2, "0")}</span>
+                    <span className="text-xs text-muted-foreground tabular-nums">{String((pg - 1) * PER_PAGE + snIdx + 1).padStart(2, "0")}</span>
                   </td>
                   <td className="px-5 py-3.5">
                     <div className="flex items-center gap-2">
@@ -146,12 +146,12 @@ export default function TvStationsContent() {
                   </td>
                   {isSuperAdmin && <td className="px-5 py-3.5 text-xs font-medium text-foreground">{typeof row.country === "object" ? row.country?.name : "-"}</td>}
                   {isSuperAdmin && <td className="px-5 py-3.5 text-xs font-medium text-foreground">{typeof row.partner === "object" ? row.partner?.name : "-"}</td>}
-                  <td className="px-5 py-3.5 text-xs text-muted-foreground font-['JetBrains_Mono',monospace]">{row.stationCode}</td>
+                  <td className="px-5 py-3.5 text-xs text-muted-foreground tabular-nums">{row.stationCode}</td>
                   <td className="px-5 py-3.5"><StatusBadge label={row.isActive ? "Active" : "Inactive"} variant={sv(row.isActive ? "Active" : "Inactive")} /></td>
-                  <td className="px-5 py-3.5 text-xs text-muted-foreground font-['JetBrains_Mono',monospace]">{row.createdAt ? formatDate(row.createdAt, timezone) : "—"}</td>
+                  <td className="px-5 py-3.5 text-xs text-muted-foreground tabular-nums">{row.createdAt ? formatDate(row.createdAt, timezone) : "—"}</td>
                   <td className="px-5 py-3.5">
                     <div className="flex items-center justify-center gap-1">
-                      <button onClick={() => setViewing(row)} className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-[#EFF8FF] text-muted-foreground hover:text-[#02B2FF] transition-all" title="View"><Eye size={14} /></button>
+                      <button onClick={() => setViewing(row)} className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-tint text-muted-foreground hover:text-link transition-all" title="View"><Eye size={14} /></button>
                       <button
                         onClick={() => setEditingStation(row)}
                         className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-violet-50 text-muted-foreground hover:text-violet-500 transition-all"

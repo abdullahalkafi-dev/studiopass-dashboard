@@ -115,14 +115,14 @@ export default function StatusPostDetailContent({ id }: { id: string }) {
             <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">Total Views</div>
             <div className="flex items-center gap-2">
               <Eye size={14} className="text-muted-foreground" />
-              <span className="text-lg font-bold font-['JetBrains_Mono',monospace] text-foreground">{(post.viewCount || 0).toLocaleString()}</span>
+              <span className="text-lg font-bold tabular-nums text-foreground">{(post.viewCount || 0).toLocaleString()}</span>
             </div>
           </div>
           <div className="px-6 py-4 border-b border-border">
             <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">Total Likes</div>
             <div className="flex items-center gap-2">
               <Heart size={14} className="text-rose-500" />
-              <span className="text-lg font-bold font-['JetBrains_Mono',monospace] text-rose-500">{(post.likeCount || 0).toLocaleString()}</span>
+              <span className="text-lg font-bold tabular-nums text-rose-500">{(post.likeCount || 0).toLocaleString()}</span>
             </div>
           </div>
           <div className="px-6 py-4 col-span-1 sm:col-span-2">

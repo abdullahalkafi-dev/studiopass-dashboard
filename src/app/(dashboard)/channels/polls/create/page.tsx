@@ -174,7 +174,7 @@ function CategorySection({
     <Card className="p-5 space-y-4 border border-border shadow-sm">
       <div className="flex items-center justify-between border-b border-border pb-3">
         <div className="flex items-center gap-2">
-          <span className="w-6 h-6 rounded-full bg-[#02B2FF]/10 text-[#02B2FF] flex items-center justify-center font-bold text-xs">
+          <span className="w-6 h-6 rounded-full bg-tint text-link flex items-center justify-center font-bold text-xs">
             {catIdx + 1}
           </span>
           <span className="text-sm font-bold text-foreground">Category #{catIdx + 1}</span>
@@ -212,7 +212,7 @@ function CategorySection({
             variant="ghost"
             size="sm"
             onClick={() => appendNominee({ name: "", photo: "", description: "" })}
-            className="gap-1 text-xs text-[#02B2FF] hover:bg-[#EFF8FF] h-7 px-2"
+            className="gap-1 text-xs text-link hover:bg-tint h-7 px-2"
           >
             <Plus size={13} /> Add Nominee
           </Button>
@@ -273,7 +273,7 @@ function CategorySection({
                           </button>
                         </>
                       ) : isUploading ? (
-                        <Loader2 size={16} className="animate-spin text-[#02B2FF]" />
+                        <Loader2 size={16} className="animate-spin text-link" />
                       ) : (
                         <label className="w-full h-full flex flex-col items-center justify-center cursor-pointer hover:bg-muted/30 transition-colors">
                           <ImageIcon size={18} className="text-muted-foreground mb-0.5" />
@@ -442,7 +442,7 @@ export default function CreatePollPage() {
       <div className="flex items-center justify-between">
         <Link
           href="/channels/polls"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-[#02B2FF] transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-link transition-colors"
         >
           <ArrowLeft size={13} /> Back to Channel Polls
         </Link>
@@ -461,7 +461,7 @@ export default function CreatePollPage() {
           {/* Basic Info */}
           <Card className="p-6 space-y-4 border border-border shadow-sm">
             <div className="flex items-center gap-2 border-b border-border pb-3">
-              <span className="w-2 h-4 rounded bg-[#02B2FF]" />
+              <span className="w-2 h-4 rounded bg-primary" />
               <h3 className="text-xs font-bold text-foreground uppercase tracking-wide">
                 Basic Information
               </h3>
@@ -474,7 +474,7 @@ export default function CreatePollPage() {
                   </label>
                   <select
                     {...register("station")}
-                    className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]"
+                    className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                   >
                     <option value="">Select Channel</option>
                     {channels.map((ch: any) => (
@@ -503,7 +503,7 @@ export default function CreatePollPage() {
                   {...register("description")}
                   rows={2}
                   placeholder="Describe the voting event guidelines or details..."
-                  className="w-full px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all resize-none"
+                  className="w-full px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all resize-none"
                 />
               </div>
             </Card>
@@ -535,7 +535,7 @@ export default function CreatePollPage() {
                         const nowStr = getNowInTimezoneString(targetTimezone);
                         setValue("startDate", nowStr, { shouldValidate: true, shouldDirty: true });
                       }}
-                      className="text-[11px] font-medium text-[#02B2FF] hover:underline cursor-pointer"
+                      className="text-[11px] font-medium text-link hover:underline cursor-pointer"
                     >
                       Start Now
                     </button>
@@ -564,7 +564,7 @@ export default function CreatePollPage() {
                   <label className="block text-xs font-semibold text-foreground mb-1.5">Billing Mode</label>
                   <select
                     {...register("billingMode")}
-                    className="w-full px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF]"
+                    className="w-full px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring"
                   >
                     <option value="free">Free Voting</option>
                     <option value="credits">Credits Required (Paid Poll)</option>
@@ -604,7 +604,7 @@ export default function CreatePollPage() {
                       ],
                     })
                   }
-                  className="gap-1.5 text-xs text-[#02B2FF] border-[#02B2FF]/30 hover:bg-[#EFF8FF]"
+                  className="gap-1.5 text-xs text-link border-ring/30 hover:bg-tint"
                 >
                   <Plus size={14} /> Add Category
                 </Button>
@@ -640,7 +640,7 @@ export default function CreatePollPage() {
               <Button
                 type="submit"
                 disabled={isSubmitting}
-                className="bg-[#02B2FF] hover:bg-[#00A0E8] text-white text-xs font-semibold px-6 py-2.5 rounded-xl shadow-md"
+                className="bg-primary hover:bg-primary-hover text-white text-xs font-semibold px-6 py-2.5 rounded-xl shadow-md"
               >
                 {isSubmitting ? <Loader2 size={15} className="animate-spin" /> : "Publish Channel Poll"}
               </Button>

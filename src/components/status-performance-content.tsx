@@ -84,8 +84,8 @@ export default function StatusPerformanceContent() {
           label="Total Campaign Views"
           value={formatViews(totalViews)}
           sub="Across all campaigns"
-          icon={<Eye size={16} className="text-[#02B2FF]" />}
-          iconBg="bg-[#EFF8FF]"
+          icon={<Eye size={16} className="text-link" />}
+          iconBg="bg-tint"
         />
         <KpiCard
           label="Active Campaigns"
@@ -105,7 +105,7 @@ export default function StatusPerformanceContent() {
             <div className="text-sm font-bold text-foreground leading-tight line-clamp-1">{topCampaign?.content || "No campaigns yet"}</div>
             <div className="text-xs text-muted-foreground mt-0.5">{topCampaign?.type === "auto_weekly_top_fans" ? "Auto" : "Manual"}</div>
           </div>
-          <div className="text-lg font-bold text-foreground font-['JetBrains_Mono',monospace]">
+          <div className="text-lg font-bold text-foreground tabular-nums">
             {formatViews(topCampaign?.viewCount || 0)} <span className="text-xs font-normal text-muted-foreground">views</span>
           </div>
         </div>
@@ -127,13 +127,13 @@ export default function StatusPerformanceContent() {
               placeholder="Search campaigns..."
               value={search}
               onChange={(e) => { setSearch(e.target.value); setPg(1); }}
-              className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all"
+              className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all"
             />
           </div>
           <select
             value={statusFilter}
             onChange={(e) => { setStatusFilter(e.target.value as any); setPg(1); }}
-            className="w-full sm:w-40 px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all cursor-pointer"
+            className="w-full sm:w-40 px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all cursor-pointer"
           >
             <option value="All">All Status</option>
             <option value="Active">Active</option>
@@ -190,7 +190,7 @@ export default function StatusPerformanceContent() {
                   >
                     <td className="px-5 py-3.5 text-center">
                       <span className={`inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold ${
-                        rank <= 3 ? "bg-[#02B2FF] text-white" : "text-muted-foreground"
+                        rank <= 3 ? "bg-primary text-white" : "text-muted-foreground"
                       }`}>
                         {rank}
                       </span>
@@ -201,7 +201,7 @@ export default function StatusPerformanceContent() {
                     <td className="px-5 py-3.5">
                       <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold border ${
                         row.type === "manual"
-                          ? "bg-[#EFF8FF] text-[#02B2FF] border-[#02B2FF]/20"
+                          ? "bg-tint text-link border-ring/20"
                           : "bg-amber-50 text-amber-600 border-amber-200"
                       }`}>
                         {row.type === "manual" ? "Manual" : "Auto"}
@@ -210,15 +210,15 @@ export default function StatusPerformanceContent() {
                     <td className="px-5 py-3.5">
                       <div className="flex items-center gap-2">
                         <div className="flex-1 h-1.5 bg-muted rounded-full overflow-hidden">
-                          <div className="h-full bg-[#02B2FF] rounded-full" style={{ width: `${pct}%` }} />
+                          <div className="h-full bg-primary rounded-full" style={{ width: `${pct}%` }} />
                         </div>
-                        <span className="text-xs font-bold text-foreground font-['JetBrains_Mono',monospace] whitespace-nowrap">
+                        <span className="text-xs font-bold text-foreground tabular-nums whitespace-nowrap">
                           {formatViews(row.viewCount || 0)}
                         </span>
                       </div>
                     </td>
                     <td className="px-5 py-3.5">
-                      <div className="flex items-center gap-1.5 text-xs font-bold text-rose-500 font-['JetBrains_Mono',monospace]">
+                      <div className="flex items-center gap-1.5 text-xs font-bold text-rose-500 tabular-nums">
                         <Heart size={13} className="text-rose-500 fill-rose-500/20" />
                         {(row.likeCount || 0).toLocaleString()}
                       </div>
@@ -235,7 +235,7 @@ export default function StatusPerformanceContent() {
                       <div className="flex items-center justify-center">
                         <Link
                           href={`/campaigns/status-performance/${row._id}`}
-                          className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-[#EFF8FF] text-muted-foreground hover:text-[#02B2FF] transition-all"
+                          className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-tint text-muted-foreground hover:text-link transition-all"
                           title="View Details"
                         >
                           <Eye size={14} />

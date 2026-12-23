@@ -118,7 +118,7 @@ export function CreditPackagesPanel() {
               Deactivating a package hides it from the app but keeps the payment history.
             </p>
           </div>
-          <Button onClick={openCreate} className="bg-[#02B2FF] hover:bg-[#0295e0] text-white shrink-0">
+          <Button onClick={openCreate} className="bg-primary hover:bg-primary-hover text-white shrink-0">
             <Plus size={14} className="mr-1.5" /> Add package
           </Button>
         </div>
@@ -152,7 +152,7 @@ export function CreditPackagesPanel() {
               {isLoading ? (
                 <tr>
                   <td colSpan={7} className="px-5 py-12 text-center text-muted-foreground">
-                    <Loader2 size={20} className="animate-spin mx-auto mb-2 text-[#02B2FF]" /> Loading packages...
+                    <Loader2 size={20} className="animate-spin mx-auto mb-2 text-link" /> Loading packages...
                   </td>
                 </tr>
               ) : isError ? (
@@ -174,7 +174,7 @@ export function CreditPackagesPanel() {
                 packages.map((p, snIdx: number) => (
                   <tr key={p.id} className="border-b border-border last:border-0 hover:bg-muted/20 transition-colors">
                     <td className="px-5 py-3.5">
-                      <span className="text-xs text-muted-foreground font-['JetBrains_Mono',monospace]">{String(snIdx + 1).padStart(2, "0")}</span>
+                      <span className="text-xs text-muted-foreground tabular-nums">{String(snIdx + 1).padStart(2, "0")}</span>
                     </td>
                     <td className="px-5 py-3.5 text-xs font-bold text-foreground">{p.label}</td>
                     <td className="px-5 py-3.5 text-xs font-semibold text-foreground">{formatUgx(p.amountUgx)}</td>
@@ -296,7 +296,7 @@ export function CreditPackagesPanel() {
             <Button variant="outline" onClick={() => setDialogOpen(false)} disabled={saving}>
               Cancel
             </Button>
-            <Button onClick={handleSave} disabled={!formOk || saving} className="bg-[#02B2FF] hover:bg-[#0295e0] text-white">
+            <Button onClick={handleSave} disabled={!formOk || saving} className="bg-primary hover:bg-primary-hover text-white">
               {saving ? "Saving..." : editing ? "Save changes" : "Create package"}
             </Button>
           </DialogFooter>

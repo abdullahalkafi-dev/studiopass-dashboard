@@ -251,7 +251,7 @@ export default function ShowsContent() {
           {canCreate && (
             <Link
               href="/station-management/shows/create"
-              className="flex-1 sm:flex-initial justify-center flex items-center gap-2 px-4 py-2.5 bg-[#02B2FF] text-white rounded-lg text-sm font-semibold hover:bg-[#00A0E8] transition-colors shadow-sm"
+              className="flex-1 sm:flex-initial justify-center flex items-center gap-2 px-4 py-2.5 bg-primary text-white rounded-lg text-sm font-semibold hover:bg-primary-hover transition-colors shadow-sm"
             >
               <Plus size={14} /> Add Show
             </Link>
@@ -270,8 +270,8 @@ export default function ShowsContent() {
         <KpiCard
           label="Active Shows"
           value={String(active)}
-          icon={<CheckCircle2 size={16} className="text-[#02B2FF]" />}
-          iconBg="bg-[#EFF8FF]"
+          icon={<CheckCircle2 size={16} className="text-link" />}
+          iconBg="bg-tint"
           trend={total > 0 ? { val: `${Math.round((active / total) * 100)}% of total`, up: true } : undefined}
         />
         <KpiCard
@@ -298,7 +298,7 @@ export default function ShowsContent() {
               placeholder="Search show name or presenter..."
               value={search}
               onChange={(e) => { setSearch(e.target.value); setPg(1); }}
-              className="w-full pl-9 pr-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all"
+              className="w-full pl-9 pr-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all"
             />
           </div>
           {showStation && (
@@ -358,7 +358,7 @@ export default function ShowsContent() {
                 paged.map((row, idx) => (
                   <tr key={row.id} className="border-b border-border last:border-0 hover:bg-muted/20 transition-colors">
                     <td className="px-5 py-3.5">
-                      <span className="text-xs text-muted-foreground font-['JetBrains_Mono',monospace]">
+                      <span className="text-xs text-muted-foreground tabular-nums">
                         {String((pg - 1) * PER_PAGE + idx + 1).padStart(2, "0")}
                       </span>
                     </td>
@@ -377,10 +377,10 @@ export default function ShowsContent() {
                       <DayBadges days={row.days} />
                     </td>
                     <td className="px-5 py-3.5">
-                      <span className="text-xs font-['JetBrains_Mono',monospace] text-muted-foreground">{row.startTime}</span>
+                      <span className="text-xs tabular-nums text-muted-foreground">{row.startTime}</span>
                     </td>
                     <td className="px-5 py-3.5">
-                      <span className="text-xs font-['JetBrains_Mono',monospace] text-muted-foreground">{row.endTime}</span>
+                      <span className="text-xs tabular-nums text-muted-foreground">{row.endTime}</span>
                     </td>
                     <td className="px-5 py-3.5">
                       <StatusBadge label={row.status} variant={sv(row.status)} />
@@ -389,7 +389,7 @@ export default function ShowsContent() {
                       <div className="flex items-center justify-center gap-1">
                         <Link
                           href={`/station-management/shows/${row.id}`}
-                          className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-[#EFF8FF] text-muted-foreground hover:text-[#02B2FF] transition-all"
+                          className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-tint text-muted-foreground hover:text-link transition-all"
                           title="View"
                         >
                           <Eye size={14} />
@@ -405,7 +405,7 @@ export default function ShowsContent() {
                             </button>
                             <button
                               onClick={() => setAssigningShow(row)}
-                              className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-[#EFF8FF] text-muted-foreground hover:text-[#02B2FF] transition-all"
+                              className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-tint text-muted-foreground hover:text-link transition-all"
                               title="Assign Presenter"
                             >
                               <UserPlus size={14} />
@@ -520,7 +520,7 @@ function EditShowModal({ show, onClose }: { show: Show; onClose: () => void }) {
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF]"
+              className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring"
               placeholder="e.g. Morning Drive"
             />
           </div>
@@ -531,7 +531,7 @@ function EditShowModal({ show, onClose }: { show: Show; onClose: () => void }) {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={2}
-              className="w-full px-3.5 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] resize-none"
+              className="w-full px-3.5 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring resize-none"
               placeholder="Show description..."
             />
           </div>
@@ -548,7 +548,7 @@ function EditShowModal({ show, onClose }: { show: Show; onClose: () => void }) {
                     onClick={() => toggleDay(d.value)}
                     className={`px-3 py-1.5 text-xs font-semibold rounded-lg border transition-all ${
                       selected
-                        ? "bg-[#02B2FF] text-white border-[#02B2FF]"
+                        ? "bg-primary text-white border-ring"
                         : "bg-background text-muted-foreground border-border hover:bg-muted hover:text-foreground"
                     }`}
                   >
@@ -579,7 +579,7 @@ function EditShowModal({ show, onClose }: { show: Show; onClose: () => void }) {
             <select
               value={presenterId}
               onChange={(e) => setPresenterId(e.target.value)}
-              className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF]"
+              className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring"
             >
               <option value="">No Presenter (Unassigned)</option>
               {presenters.map((p: any) => (
@@ -595,7 +595,7 @@ function EditShowModal({ show, onClose }: { show: Show; onClose: () => void }) {
             <select
               value={status}
               onChange={(e) => setStatus(e.target.value as "Active" | "Inactive")}
-              className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF]"
+              className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring"
             >
               <option value="Active">Active</option>
               <option value="Inactive">Inactive</option>
@@ -613,7 +613,7 @@ function EditShowModal({ show, onClose }: { show: Show; onClose: () => void }) {
           <button
             onClick={handleSave}
             disabled={isLoading}
-            className="inline-flex items-center gap-2 px-5 py-2 text-sm font-semibold text-white bg-[#02B2FF] hover:bg-[#00A0E8] rounded-lg shadow-sm transition-colors disabled:opacity-50"
+            className="inline-flex items-center gap-2 px-5 py-2 text-sm font-semibold text-white bg-primary hover:bg-primary-hover rounded-lg shadow-sm transition-colors disabled:opacity-50"
           >
             {isLoading ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
             Save Changes
@@ -674,7 +674,7 @@ function AssignPresenterModal({ show, onClose }: { show: Show; onClose: () => vo
             <select
               value={selectedPresenterId}
               onChange={(e) => setSelectedPresenterId(e.target.value)}
-              className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF]"
+              className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring"
             >
               <option value="">No Presenter (Unassigned)</option>
               {presenters.map((p: any) => (
@@ -696,7 +696,7 @@ function AssignPresenterModal({ show, onClose }: { show: Show; onClose: () => vo
           <button
             onClick={handleSave}
             disabled={isLoading}
-            className="inline-flex items-center gap-2 px-5 py-2 text-sm font-semibold text-white bg-[#02B2FF] hover:bg-[#00A0E8] rounded-lg shadow-sm transition-colors disabled:opacity-50"
+            className="inline-flex items-center gap-2 px-5 py-2 text-sm font-semibold text-white bg-primary hover:bg-primary-hover rounded-lg shadow-sm transition-colors disabled:opacity-50"
           >
             {isLoading ? <Loader2 size={15} className="animate-spin" /> : <UserPlus size={15} />}
             Assign Presenter

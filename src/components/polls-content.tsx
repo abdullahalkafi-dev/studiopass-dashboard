@@ -147,7 +147,7 @@ function PollsContentInner() {
         {(mode === "channel" ? access.canCreateChannelPoll : access.canCreateQuickPoll) && (
           <Link
             href={createHref}
-            className="w-full sm:w-auto justify-center flex items-center gap-2 px-4 py-2.5 bg-[#02B2FF] text-white rounded-lg text-sm font-semibold hover:bg-[#00A0E8] transition-colors shadow-sm"
+            className="w-full sm:w-auto justify-center flex items-center gap-2 px-4 py-2.5 bg-primary text-white rounded-lg text-sm font-semibold hover:bg-primary-hover transition-colors shadow-sm"
           >
             <Plus size={14} />
             {mode === "channel" ? "Create Channel Poll" : "Create Poll"}
@@ -170,7 +170,7 @@ function PollsContentInner() {
               }}
               className={`px-4 py-2 text-xs font-bold rounded-lg transition-colors ${
                 mode === "station"
-                  ? "bg-[#02B2FF] text-white shadow-sm"
+                  ? "bg-primary text-white shadow-sm"
                   : "text-muted-foreground hover:text-foreground hover:bg-muted border border-border"
               }`}
             >
@@ -185,7 +185,7 @@ function PollsContentInner() {
               }}
               className={`px-4 py-2 text-xs font-bold rounded-lg transition-colors ${
                 mode === "channel"
-                  ? "bg-[#02B2FF] text-white shadow-sm"
+                  ? "bg-primary text-white shadow-sm"
                   : "text-muted-foreground hover:text-foreground hover:bg-muted border border-border"
               }`}
             >
@@ -224,14 +224,14 @@ function PollsContentInner() {
       {/* KPI — mode aware */}
       {mode === "station" ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          <KpiCard label="Total Polls" value={String(stationTotal)} icon={<Hash size={16} className="text-[#02B2FF]" />} iconBg="bg-[#EFF8FF]" />
+          <KpiCard label="Total Polls" value={String(stationTotal)} icon={<Hash size={16} className="text-link" />} iconBg="bg-tint" />
           <KpiCard label="Active Polls" value={String(stationActive)} icon={<Activity size={16} className="text-emerald-500" />} iconBg="bg-emerald-50" />
           <KpiCard label="Completed Polls" value={String(stationTotal - stationActive)} icon={<CheckCircle2 size={16} className="text-violet-500" />} iconBg="bg-violet-50" />
           <KpiCard label="Total Votes" value={formatVotes(stationVotes)} icon={<TrendingUp size={16} className="text-amber-500" />} iconBg="bg-amber-50" />
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          <KpiCard label="Channel Polls (page)" value={String(channelRows.length)} icon={<BarChart3 size={16} className="text-[#02B2FF]" />} iconBg="bg-[#EFF8FF]" />
+          <KpiCard label="Channel Polls (page)" value={String(channelRows.length)} icon={<BarChart3 size={16} className="text-link" />} iconBg="bg-tint" />
           <KpiCard label="Active (page)" value={String(channelActive)} icon={<CheckCircle2 size={16} className="text-emerald-500" />} iconBg="bg-emerald-50" />
           <KpiCard label="Total (API)" value={String(channelMeta.total || channelRows.length)} icon={<Users size={16} className="text-violet-500" />} iconBg="bg-violet-50" />
           <KpiCard label="Votes (page)" value={formatVotes(channelVotes)} icon={<TrendingUp size={16} className="text-amber-500" />} iconBg="bg-amber-50" />
@@ -284,7 +284,7 @@ function PollsContentInner() {
                     return (
                       <tr key={poll._id} className="border-b border-border last:border-0 hover:bg-muted/20 transition-colors">
                         <td className="px-5 py-3.5">
-                          <span className={`inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold ${rank <= 3 ? "bg-[#02B2FF] text-white" : "text-muted-foreground"}`}>
+                          <span className={`inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold ${rank <= 3 ? "bg-primary text-white" : "text-muted-foreground"}`}>
                             {rank}
                           </span>
                         </td>
@@ -301,12 +301,12 @@ function PollsContentInner() {
                           <StatusBadge label={poll.status} variant={sv(poll.status)} />
                         </td>
                         <td className="px-5 py-3.5">
-                          <span className="text-xs font-bold text-foreground font-['JetBrains_Mono',monospace]">
+                          <span className="text-xs font-bold text-foreground tabular-nums">
                             {formatVotes(poll.totalVotes || 0)}
                           </span>
                         </td>
                         <td className="px-5 py-3.5">
-                          <div className="text-[11px] text-muted-foreground font-['JetBrains_Mono',monospace]">
+                          <div className="text-[11px] text-muted-foreground tabular-nums">
                             <div>Created: {poll.createdAt ? formatDate(poll.createdAt, timezone) : "—"}</div>
                             <div>
                               Expires:{" "}
@@ -320,7 +320,7 @@ function PollsContentInner() {
                           <div className="flex items-center justify-center">
                             <Link
                               href={`/campaigns/polls/${poll._id}`}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#02B2FF] bg-[#EFF8FF] rounded-lg hover:bg-[#02B2FF]/10 transition-colors"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-link bg-tint rounded-lg hover:bg-tint transition-colors"
                             >
                               <Eye size={12} /> View
                             </Link>
@@ -374,7 +374,7 @@ function PollsContentInner() {
                     return (
                       <tr key={pollId} className="border-b border-border last:border-0 hover:bg-muted/20 transition-colors">
                         <td className="px-5 py-3.5">
-                          <span className="text-xs text-muted-foreground font-['JetBrains_Mono',monospace]">{String((pg - 1) * PER + snIdx + 1).padStart(2, "0")}</span>
+                          <span className="text-xs text-muted-foreground tabular-nums">{String((pg - 1) * PER + snIdx + 1).padStart(2, "0")}</span>
                         </td>
                         <td className="px-5 py-3.5">
                           <div className="text-xs font-semibold text-foreground">{row.title}</div>
@@ -394,7 +394,7 @@ function PollsContentInner() {
                           </span>
                         </td>
                         <td className="px-5 py-3.5 text-xs font-medium text-foreground">{row.totalVotes || 0}</td>
-                        <td className="px-5 py-3.5 text-[11px] text-muted-foreground font-['JetBrains_Mono',monospace]">
+                        <td className="px-5 py-3.5 text-[11px] text-muted-foreground tabular-nums">
                           <div>{row.startDate ? formatDateTime(row.startDate, timezone) : "—"}</div>
                           <div>{row.endDate ? formatDateTime(row.endDate, timezone) : "—"}</div>
                         </td>
@@ -408,7 +408,7 @@ function PollsContentInner() {
                           <div className="flex items-center justify-center">
                             <Link
                               href={`/channels/polls/${pollId}`}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#02B2FF] bg-[#EFF8FF] rounded-lg hover:bg-[#02B2FF]/10 transition-colors"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-link bg-tint rounded-lg hover:bg-tint transition-colors"
                             >
                               <Eye size={12} /> View
                             </Link>

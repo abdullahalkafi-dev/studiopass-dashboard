@@ -223,7 +223,7 @@ export default function PresenterMessagesContent() {
             placeholder="Search listener or station..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all"
+            className="w-full pl-9 pr-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all"
           />
         </div>
         <FilterSelect
@@ -280,7 +280,7 @@ export default function PresenterMessagesContent() {
                 filtered.map((msg, snIdx: number) => (
                   <tr key={msg.id} className="border-b border-border last:border-0 hover:bg-muted/20 transition-colors">
                     <td className="px-5 py-3.5">
-                      <span className="text-xs text-muted-foreground font-['JetBrains_Mono',monospace]">{String(snIdx + 1).padStart(2, "0")}</span>
+                      <span className="text-xs text-muted-foreground tabular-nums">{String(snIdx + 1).padStart(2, "0")}</span>
                     </td>
                     <td className="px-5 py-3.5">
                       <span className="text-xs font-semibold text-foreground">{msg.listenerName}</span>
@@ -289,10 +289,10 @@ export default function PresenterMessagesContent() {
                       <span className="text-xs text-muted-foreground truncate max-w-[200px] block">{msg.preview || "—"}</span>
                     </td>
                     <td className="px-5 py-3.5">
-                      <span className="inline-flex items-center rounded-full bg-[#EFF8FF] dark:bg-white/10 px-2.5 py-0.5 text-xs font-semibold text-[#02B2FF]">{msg.type}</span>
+                      <span className="inline-flex items-center rounded-full bg-tint dark:bg-white/10 px-2.5 py-0.5 text-xs font-semibold text-link">{msg.type}</span>
                     </td>
                     <td className="px-5 py-3.5">
-                      <span className="text-xs text-muted-foreground font-['JetBrains_Mono',monospace]">{msg.receivedTime}</span>
+                      <span className="text-xs text-muted-foreground tabular-nums">{msg.receivedTime}</span>
                     </td>
                     <td className="px-5 py-3.5">
                       <StatusBadge label={msg.status} variant={sv(msg.status === "New" ? "Pending" : "Active")} />
@@ -300,7 +300,7 @@ export default function PresenterMessagesContent() {
                     <td className="px-5 py-3.5 text-center">
                       <button
                         onClick={() => { setViewing(msg); setReplyText(""); setSelectedTemplate(""); }}
-                        className="inline-flex items-center rounded-lg border border-[#02B2FF] px-4 py-1.5 text-xs font-semibold text-[#02B2FF] hover:bg-[#EFF8FF] transition-colors"
+                        className="inline-flex items-center rounded-lg border border-ring px-4 py-1.5 text-xs font-semibold text-link hover:bg-tint transition-colors"
                       >
                         View
                       </button>
@@ -345,7 +345,7 @@ export default function PresenterMessagesContent() {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-xs text-muted-foreground">Received Time</span>
-                  <span className="text-xs font-semibold text-foreground font-['JetBrains_Mono',monospace]">{viewing.receivedTime}</span>
+                  <span className="text-xs font-semibold text-foreground tabular-nums">{viewing.receivedTime}</span>
                 </div>
               </div>
 
@@ -368,15 +368,15 @@ export default function PresenterMessagesContent() {
                               onClick={() => setViewerImage(msg.userAvatar)}
                             />
                           ) : (
-                            <div className="w-7 h-7 rounded-full bg-[#02B2FF]/10 flex items-center justify-center flex-shrink-0 mt-1">
-                              <User size={12} className="text-[#02B2FF]" />
+                            <div className="w-7 h-7 rounded-full bg-tint flex items-center justify-center flex-shrink-0 mt-1">
+                              <User size={12} className="text-link" />
                             </div>
                           )
                         )}
                         <div
                           className={`max-w-[80%] rounded-lg px-3 py-2 ${
                             msg.senderType === "station"
-                              ? "bg-[#02B2FF]/10 text-foreground"
+                              ? "bg-tint text-foreground"
                               : "bg-card border border-border text-foreground"
                           }`}
                         >
@@ -410,7 +410,7 @@ export default function PresenterMessagesContent() {
                   <select
                     value={selectedTemplate}
                     onChange={(e) => handleTemplateChange(e.target.value)}
-                    className="w-full px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all appearance-none cursor-pointer"
+                    className="w-full px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all appearance-none cursor-pointer"
                   >
                     <option value="">Select Template</option>
                     {templates.map((t: any) => (
@@ -426,7 +426,7 @@ export default function PresenterMessagesContent() {
               <button
                 onClick={handleSendReply}
                 disabled={isSending || templates.length === 0 || !selectedTemplate || !replyText.trim()}
-                className="w-full flex items-center justify-center gap-2 rounded-lg bg-[#02B2FF] px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#029de0] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full flex items-center justify-center gap-2 rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-primary-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {isSending ? (
                   <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />

@@ -80,7 +80,7 @@ export default function ChallengeDetailPage() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <Loader2 size={20} className="animate-spin text-[#02B2FF]" />
+        <Loader2 size={20} className="animate-spin text-link" />
       </div>
     );
   }
@@ -89,7 +89,7 @@ export default function ChallengeDetailPage() {
     return (
       <div className="text-center py-12">
         <p className="text-sm text-muted-foreground">Challenge not found.</p>
-        <Link href="/channels/challenges" className="text-sm text-[#02B2FF] hover:underline mt-2 inline-block">
+        <Link href="/channels/challenges" className="text-sm text-link hover:underline mt-2 inline-block">
           Back to Challenges
         </Link>
       </div>
@@ -125,7 +125,7 @@ export default function ChallengeDetailPage() {
               <span>{TYPE_LABELS[challenge.type] || challenge.type}</span>
               <span>•</span>
               <span className="flex items-center gap-1 font-medium text-foreground">
-                <Building2 size={13} className="text-[#02B2FF]" /> {stationName} ({countryCurrency})
+                <Building2 size={13} className="text-link" /> {stationName} ({countryCurrency})
               </span>
             </p>
           </div>
@@ -148,8 +148,8 @@ export default function ChallengeDetailPage() {
         <KpiCard
           label="Participants"
           value={String(challenge.totalParticipants || 0)}
-          icon={<Users size={16} className="text-[#02B2FF]" />}
-          iconBg="bg-[#EFF8FF]"
+          icon={<Users size={16} className="text-link" />}
+          iconBg="bg-tint"
         />
         <KpiCard
           label="Prize Value"
@@ -204,7 +204,7 @@ export default function ChallengeDetailPage() {
       <div className="bg-card rounded-xl border border-border p-5 space-y-4">
         <div className="flex items-center justify-between border-b border-border pb-2.5">
           <h2 className="text-sm font-bold text-foreground flex items-center gap-2">
-            <ListChecks size={16} className="text-[#02B2FF]" /> Questions
+            <ListChecks size={16} className="text-link" /> Questions
           </h2>
           <span className="text-xs text-muted-foreground">
             {questions.length} question{questions.length === 1 ? "" : "s"} · Max base score {questions.length}
@@ -274,7 +274,7 @@ export default function ChallengeDetailPage() {
               {isLeaderboardLoading ? (
                 <tr>
                   <td colSpan={7} className="px-5 py-8 text-center text-muted-foreground">
-                    <Loader2 size={20} className="animate-spin mx-auto mb-2 text-[#02B2FF]" /> Loading leaderboard...
+                    <Loader2 size={20} className="animate-spin mx-auto mb-2 text-link" /> Loading leaderboard...
                   </td>
                 </tr>
               ) : leaderboard.length === 0 ? (
@@ -302,17 +302,17 @@ export default function ChallengeDetailPage() {
                       <td className="px-5 py-3 text-xs font-semibold text-foreground">
                         {userObj.fullName || "User"}
                       </td>
-                      <td className="px-5 py-3 text-xs font-mono text-muted-foreground">
+                      <td className="px-5 py-3 text-xs tabular-nums text-muted-foreground">
                         <span className="inline-flex items-center gap-1">
                           <Phone size={12} className="text-muted-foreground" />{" "}
                           {userObj.phone || userObj.msisdn || "N/A"}
                         </span>
                       </td>
-                      <td className="px-5 py-3 text-center text-xs font-bold text-[#02B2FF]">
+                      <td className="px-5 py-3 text-center text-xs font-bold text-link">
                         {row.score ?? 0}
                         {maxScore > 0 ? ` / ${maxScore}` : ""} pts
                       </td>
-                      <td className="px-5 py-3 text-center text-xs font-mono">
+                      <td className="px-5 py-3 text-center text-xs tabular-nums">
                         {row.timeTaken ?? 0}s
                       </td>
                       <td className="px-5 py-3 text-center">
@@ -327,7 +327,7 @@ export default function ChallengeDetailPage() {
                           <button
                             type="button"
                             onClick={() => setAnswersRow(row)}
-                            className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold text-[#02B2FF] hover:bg-[#EFF8FF] border border-[#02B2FF]/20"
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold text-link hover:bg-tint border border-ring/20"
                             title="View submitted answers"
                           >
                             <Eye size={12} /> Answers
@@ -335,7 +335,7 @@ export default function ChallengeDetailPage() {
                           {isSuperOrPartner && crmUserId ? (
                             <Link
                               href={`/crm/${crmUserId}`}
-                              className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold text-muted-foreground hover:text-[#02B2FF] hover:bg-[#EFF8FF] border border-border"
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold text-muted-foreground hover:text-link hover:bg-tint border border-border"
                               title="Open listener CRM profile"
                             >
                               <Database size={12} /> CRM
@@ -425,7 +425,7 @@ export default function ChallengeDetailPage() {
               <div className="pt-1">
                 <Link
                   href={`/crm/${answersRow.user._id}`}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#02B2FF] hover:underline"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-link hover:underline"
                 >
                   <Database size={13} /> Open CRM profile
                 </Link>

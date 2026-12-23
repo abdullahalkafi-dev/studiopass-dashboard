@@ -34,10 +34,10 @@ export function TwoFactorVerifyModal({
     <div className="space-y-6">
       {/* Header */}
       <div className="text-center space-y-1">
-        <div className="mx-auto w-12 h-12 rounded-full bg-[#02B2FF]/10 text-[#02B2FF] flex items-center justify-center mb-3">
+        <div className="mx-auto w-12 h-12 rounded-full bg-tint text-link flex items-center justify-center mb-3">
           <ShieldCheck className="w-6 h-6" />
         </div>
-        <h2 className="text-xl font-bold text-foreground">
+        <h2 className="text-xl font-semibold tracking-[-0.3px] text-foreground">
           Two-Factor Authentication
         </h2>
         <p className="text-sm text-muted-foreground">
@@ -59,7 +59,7 @@ export function TwoFactorVerifyModal({
             value={code}
             onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
             placeholder="000000"
-            className="w-full text-center font-mono text-3xl tracking-[0.4em] font-bold px-4 py-3 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#02B2FF] focus:border-transparent bg-background"
+            className="w-full text-center font-mono text-3xl tracking-[0.4em] font-bold px-4 py-3 border border-border rounded-lg focus:outline-none focus:border-ring bg-card"
             autoFocus
             disabled={isLoading}
           />
@@ -70,7 +70,7 @@ export function TwoFactorVerifyModal({
           <button
             type="submit"
             disabled={isLoading || !code.trim()}
-            className="w-full bg-[#02B2FF] hover:bg-[#0290d6] text-white font-medium py-3 rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 text-sm shadow-md shadow-[#02B2FF]/20"
+            className="w-full bg-primary hover:bg-primary-hover text-white font-medium py-3 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 text-sm"
           >
             {isLoading ? (
               <>

@@ -40,7 +40,7 @@ interface ManageStudioDevicesModalProps {
 function getDeviceIcon(os?: string) {
   const lower = (os || "").toLowerCase();
   if (lower.includes("ios") || lower.includes("android")) {
-    return <Smartphone className="text-[#02B2FF]" size={18} />;
+    return <Smartphone className="text-link" size={18} />;
   }
   if (lower.includes("ipad") || lower.includes("tablet")) {
     return <Tablet className="text-violet-400" size={18} />;
@@ -48,7 +48,7 @@ function getDeviceIcon(os?: string) {
   if (lower.includes("mac") || lower.includes("laptop")) {
     return <Laptop className="text-emerald-400" size={18} />;
   }
-  return <Monitor className="text-[#02B2FF]" size={18} />;
+  return <Monitor className="text-link" size={18} />;
 }
 
 export function ManageStudioDevicesModal({
@@ -128,7 +128,7 @@ export function ManageStudioDevicesModal({
         {/* Modal Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-border bg-muted/20">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#02B2FF]/10 text-[#02B2FF] flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-tint text-link flex items-center justify-center">
               <Monitor size={20} />
             </div>
             <div>
@@ -175,7 +175,7 @@ export function ManageStudioDevicesModal({
         <div className="flex-1 overflow-y-auto p-6 space-y-3">
           {isLoading ? (
             <div className="py-12 flex flex-col items-center justify-center text-muted-foreground gap-2">
-              <Loader2 size={24} className="animate-spin text-[#02B2FF]" />
+              <Loader2 size={24} className="animate-spin text-link" />
               <span className="text-xs">Loading studio device records...</span>
             </div>
           ) : sessions.length === 0 ? (
@@ -197,7 +197,7 @@ export function ManageStudioDevicesModal({
                   key={session.sessionId || session._id}
                   className={`p-4 rounded-xl border transition-all ${
                     isActive
-                      ? "bg-card border-border hover:border-[#02B2FF]/40 shadow-sm"
+                      ? "bg-card border-border hover:border-ring/40 shadow-sm"
                       : "bg-muted/10 border-border/40 opacity-60"
                   }`}
                 >
@@ -225,7 +225,7 @@ export function ManageStudioDevicesModal({
 
                           {/* Approved Studio Device Badge */}
                           {session.isApprovedStudioDevice ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-medium rounded-full bg-[#02B2FF]/10 text-[#02B2FF] border border-[#02B2FF]/30">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-medium rounded-full bg-tint text-link border border-ring/30">
                               <ShieldCheck size={11} />
                               Approved Studio Terminal
                             </span>

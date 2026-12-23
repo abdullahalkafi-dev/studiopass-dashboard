@@ -256,7 +256,7 @@ export default function BillingPage() {
                     setCountryFilter(e.target.value);
                     setPage(1);
                   }}
-                  className="w-full h-9 rounded-lg border border-border bg-background px-3 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-[#02B2FF]"
+                  className="w-full h-9 rounded-lg border border-border bg-background px-3 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
                 >
                   <option value="all">All Countries</option>
                   {countries.map((c: any) => (
@@ -275,7 +275,7 @@ export default function BillingPage() {
                     setPartnerFilter(e.target.value);
                     setPage(1);
                   }}
-                  className="w-full h-9 rounded-lg border border-border bg-background px-3 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-[#02B2FF]"
+                  className="w-full h-9 rounded-lg border border-border bg-background px-3 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
                 >
                   <option value="all">All Partners</option>
                   {partners.map((p: any) => (
@@ -294,7 +294,7 @@ export default function BillingPage() {
                     setStatusFilter(e.target.value);
                     setPage(1);
                   }}
-                  className="w-full h-9 rounded-lg border border-border bg-background px-3 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-[#02B2FF]"
+                  className="w-full h-9 rounded-lg border border-border bg-background px-3 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
                 >
                   <option value="all">All Statuses</option>
                   <option value="completed">Completed</option>
@@ -315,7 +315,7 @@ export default function BillingPage() {
                     setDateFrom(e.target.value);
                     setPage(1);
                   }}
-                  className="flex-1 sm:flex-none h-9 rounded-lg border border-border bg-background px-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-[#02B2FF]"
+                  className="flex-1 sm:flex-none h-9 rounded-lg border border-border bg-background px-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
                 />
               </div>
 
@@ -329,7 +329,7 @@ export default function BillingPage() {
                     setDateTo(e.target.value);
                     setPage(1);
                   }}
-                  className="flex-1 sm:flex-none h-9 rounded-lg border border-border bg-background px-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-[#02B2FF]"
+                  className="flex-1 sm:flex-none h-9 rounded-lg border border-border bg-background px-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
                 />
               </div>
 
@@ -367,7 +367,7 @@ export default function BillingPage() {
                   {txLoading ? (
                     <tr>
                       <td colSpan={8} className="py-12 text-center text-muted-foreground">
-                        <Loader2 size={20} className="animate-spin mx-auto mb-2 text-[#02B2FF]" />
+                        <Loader2 size={20} className="animate-spin mx-auto mb-2 text-link" />
                         Loading transactions...
                       </td>
                     </tr>
@@ -385,9 +385,9 @@ export default function BillingPage() {
                       return (
                         <tr key={tx._id} className="hover:bg-muted/20 transition-colors">
                           <td className="px-4 py-3">
-                            <span className="text-xs text-muted-foreground font-['JetBrains_Mono',monospace]">{String((page - 1) * limit + snIdx + 1).padStart(2, "0")}</span>
+                            <span className="text-xs text-muted-foreground tabular-nums">{String((page - 1) * limit + snIdx + 1).padStart(2, "0")}</span>
                           </td>
-                          <td className="px-4 py-3 text-muted-foreground whitespace-nowrap font-mono">
+                          <td className="px-4 py-3 text-muted-foreground whitespace-nowrap tabular-nums">
                             {formatDate(tx.createdAt, timezone)}
                           </td>
                           <td className="px-4 py-3 font-medium text-foreground">
@@ -397,7 +397,7 @@ export default function BillingPage() {
                             <span className="mr-1.5">{FLAGS[tx.country?.code] || "🌐"}</span>
                             {tx.country?.name || tx.countryName || "—"}
                           </td>
-                          <td className="px-4 py-3 font-mono text-[11px] text-foreground">
+                          <td className="px-4 py-3 tabular-nums text-[11px] text-foreground">
                             {tx.paymentReference || tx.reference || "—"}
                           </td>
                           <td className="px-4 py-3 text-muted-foreground max-w-[200px] truncate">
@@ -406,7 +406,7 @@ export default function BillingPage() {
                             </span>
                             {tx.reason && <span className="text-[10px] text-muted-foreground italic">({tx.reason})</span>}
                           </td>
-                          <td className="px-4 py-3 text-right font-mono font-bold whitespace-nowrap">
+                          <td className="px-4 py-3 text-right tabular-nums font-bold whitespace-nowrap">
                             <span className={isDeduction ? "text-red-500" : "text-emerald-500"}>
                               {isDeduction ? `-${tx.amount}` : `+${tx.amount}`} Credits
                             </span>
@@ -457,7 +457,7 @@ export default function BillingPage() {
                 size="sm"
                 onClick={handleSavePricing}
                 disabled={isSaving}
-                className="flex-1 sm:flex-none bg-[#02B2FF] hover:bg-[#029BDC] text-white text-xs font-semibold gap-1 justify-center"
+                className="flex-1 sm:flex-none bg-primary hover:bg-primary-hover text-white text-xs font-semibold gap-1 justify-center"
               >
                 {isSaving ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />}
                 Save Pricing
@@ -468,7 +468,7 @@ export default function BillingPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {countriesLoading ? (
               <div className="col-span-full py-12 text-center text-muted-foreground">
-                <Loader2 size={24} className="animate-spin mx-auto mb-2 text-[#02B2FF]" />
+                <Loader2 size={24} className="animate-spin mx-auto mb-2 text-link" />
                 Loading pricing configurations...
               </div>
             ) : (
@@ -479,7 +479,7 @@ export default function BillingPage() {
                       <span className="text-2xl">{FLAGS[p.code] || "🌐"}</span>
                       <div>
                         <p className="text-sm font-bold text-foreground">{p.name}</p>
-                        <p className="text-[11px] text-muted-foreground font-mono">
+                        <p className="text-[11px] text-muted-foreground tabular-nums">
                           {p.code} · {p.currency}
                         </p>
                       </div>
@@ -496,7 +496,7 @@ export default function BillingPage() {
                         step="0.01"
                         value={p.msgRate}
                         onChange={(e) => updateRate(idx, "msgRate", e.target.value)}
-                        className="h-8 text-xs font-mono bg-background"
+                        className="h-8 text-xs tabular-nums bg-background"
                       />
                     </div>
                     <div className="space-y-1">
@@ -508,7 +508,7 @@ export default function BillingPage() {
                         step="0.01"
                         value={p.callRate}
                         onChange={(e) => updateRate(idx, "callRate", e.target.value)}
-                        className="h-8 text-xs font-mono bg-background"
+                        className="h-8 text-xs tabular-nums bg-background"
                       />
                     </div>
                   </div>

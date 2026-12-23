@@ -75,7 +75,7 @@ export default function CrmContent() {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#EFF8FF] flex items-center justify-center text-[#02B2FF] shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-tint flex items-center justify-center text-link shrink-0">
             <Database size={18} />
           </div>
           <div>
@@ -87,7 +87,7 @@ export default function CrmContent() {
             </p>
           </div>
         </div>
-        <button className="flex items-center justify-center gap-2 px-4 py-2.5 bg-[#02B2FF] text-white rounded-lg text-sm font-semibold hover:bg-[#00A0E8] transition-colors shadow-sm w-full sm:w-auto">
+        <button className="flex items-center justify-center gap-2 px-4 py-2.5 bg-primary text-white rounded-lg text-sm font-semibold hover:bg-primary-hover transition-colors shadow-sm w-full sm:w-auto">
           <Download size={14} /> Export CRM Data
         </button>
       </div>
@@ -98,8 +98,8 @@ export default function CrmContent() {
           label={isPollChannel ? "Total Voters" : "Total Listeners"}
           value={String(total)}
           sub={isPollChannel ? "Channel poll voters" : "All registered listeners"}
-          icon={<Users size={16} className="text-[#02B2FF]" />}
-          iconBg="bg-[#EFF8FF]"
+          icon={<Users size={16} className="text-link" />}
+          iconBg="bg-tint"
         />
         <KpiCard
           label={isPollChannel ? "Active Voters" : "Active Listeners"}
@@ -149,7 +149,7 @@ export default function CrmContent() {
                 clearTimeout((window as any).__crmSearchTimer);
                 (window as any).__crmSearchTimer = setTimeout(() => setDebouncedSearch(e.target.value), 300);
               }}
-              className="w-full pl-9 pr-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all"
+              className="w-full pl-9 pr-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all"
             />
           </div>
           {showCountry && (
@@ -225,7 +225,7 @@ export default function CrmContent() {
                 listeners.map((row: any, snIdx: number) => (
                   <tr key={row.id} className="border-b border-border last:border-0 hover:bg-muted/20 transition-colors">
                     <td className="px-5 py-3.5">
-                      <span className="text-xs text-muted-foreground font-['JetBrains_Mono',monospace]">{String((pg - 1) * PER_PAGE + snIdx + 1).padStart(2, "0")}</span>
+                      <span className="text-xs text-muted-foreground tabular-nums">{String((pg - 1) * PER_PAGE + snIdx + 1).padStart(2, "0")}</span>
                     </td>
                     <td className="px-5 py-3.5">
                       <div className="flex items-center gap-2.5">
@@ -239,7 +239,7 @@ export default function CrmContent() {
                       </div>
                     </td>
                     <td className="px-5 py-3.5">
-                      <span className="text-xs font-medium text-foreground font-['JetBrains_Mono',monospace]">{row.phone || "—"}</span>
+                      <span className="text-xs font-medium text-foreground tabular-nums">{row.phone || "—"}</span>
                     </td>
                     {showCountry && (
                       <td className="px-5 py-3.5">
@@ -279,7 +279,7 @@ export default function CrmContent() {
                       />
                     </td>
                     <td className="px-5 py-3.5">
-                      <span className="text-xs text-muted-foreground font-['JetBrains_Mono',monospace]">
+                      <span className="text-xs text-muted-foreground tabular-nums">
                         {row.createdAt ? formatDate(row.createdAt, timezone) : "—"}
                       </span>
                     </td>
@@ -287,7 +287,7 @@ export default function CrmContent() {
                       <div className="flex items-center justify-center">
                         <Link
                           href={`/crm/${row.id}`}
-                          className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-[#EFF8FF] text-muted-foreground hover:text-[#02B2FF] transition-all"
+                          className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-tint text-muted-foreground hover:text-link transition-all"
                           title="View"
                         >
                           <Eye size={14} />

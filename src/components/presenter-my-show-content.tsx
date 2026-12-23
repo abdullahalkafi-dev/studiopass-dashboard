@@ -89,7 +89,7 @@ function AssignedShowRow({ show }: { show: MyShowItem }) {
           </p>
         </div>
         <div className="text-left sm:text-right shrink-0 space-y-1">
-          <p className="text-sm font-semibold text-foreground font-['JetBrains_Mono',monospace]">
+          <p className="text-sm font-semibold text-foreground tabular-nums">
             {formatSchedule(show)}
           </p>
           <p className="text-[11px] text-muted-foreground flex items-center gap-1 sm:justify-end">
@@ -225,7 +225,7 @@ export default function PresenterMyShowContent() {
       {featured ? (
         <div className="rounded-xl border bg-card p-6 shadow-sm">
           <div className="flex flex-wrap items-center gap-2.5 mb-5">
-            <Radio size={18} className="text-[#02B2FF]" />
+            <Radio size={18} className="text-link" />
             <h2 className="text-lg font-semibold text-foreground">
               {isOnAir ? "Current Show" : "Your Show"}
             </h2>
@@ -266,7 +266,7 @@ export default function PresenterMyShowContent() {
       <div className="rounded-xl border bg-card p-6 shadow-sm">
         <div className="flex items-center justify-between gap-2 mb-4">
           <div className="flex items-center gap-2.5">
-            <Calendar size={18} className="text-[#02B2FF]" />
+            <Calendar size={18} className="text-link" />
             <h2 className="text-lg font-semibold text-foreground">Assigned Shows</h2>
           </div>
           <span className="text-xs text-muted-foreground">
@@ -289,8 +289,8 @@ export default function PresenterMyShowContent() {
         <h2 className="text-lg font-semibold text-foreground mb-3">Quick Stats</h2>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="rounded-xl border bg-card p-6 shadow-sm flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-[#EFF8FF] dark:bg-white/10 flex items-center justify-center">
-              <MessageSquare size={20} className="text-[#02B2FF]" />
+            <div className="w-12 h-12 rounded-xl bg-tint dark:bg-white/10 flex items-center justify-center">
+              <MessageSquare size={20} className="text-link" />
             </div>
             <div>
               <p className="text-3xl font-bold text-foreground">{totalMessages}</p>
@@ -324,7 +324,7 @@ export default function PresenterMyShowContent() {
       {featured && (
         <div className="rounded-xl border bg-card p-6 shadow-sm">
           <div className="flex items-center gap-2.5 mb-5">
-            <Clock size={18} className="text-[#02B2FF]" />
+            <Clock size={18} className="text-link" />
             <h2 className="text-lg font-semibold text-foreground">Show Information</h2>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">

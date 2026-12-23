@@ -71,7 +71,7 @@ export default function ChallengesPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#EFF8FF] flex items-center justify-center text-[#02B2FF] shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-tint flex items-center justify-center text-link shrink-0">
             <Trophy size={18} />
           </div>
           <div>
@@ -82,7 +82,7 @@ export default function ChallengesPage() {
         {isSuperOrPartner && (
           <Link
             href="/channels/challenges/create"
-            className="flex items-center justify-center gap-2 px-4 py-2.5 bg-[#02B2FF] text-white rounded-lg text-sm font-semibold hover:bg-[#00A0E8] transition-colors shadow-sm w-full sm:w-auto"
+            className="flex items-center justify-center gap-2 px-4 py-2.5 bg-primary text-white rounded-lg text-sm font-semibold hover:bg-primary-hover transition-colors shadow-sm w-full sm:w-auto"
           >
             <Plus size={14} /> Create Challenge
           </Link>
@@ -101,7 +101,7 @@ export default function ChallengesPage() {
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <KpiCard label="Total Challenges" value={String(stats.total ?? meta.total)} icon={<Trophy size={16} className="text-[#02B2FF]" />} iconBg="bg-[#EFF8FF]" />
+        <KpiCard label="Total Challenges" value={String(stats.total ?? meta.total)} icon={<Trophy size={16} className="text-link" />} iconBg="bg-tint" />
         <KpiCard label="Active" value={String(stats.active ?? 0)} icon={<CheckCircle2 size={16} className="text-emerald-500" />} iconBg="bg-emerald-50" />
         <KpiCard label="Completed" value={String(stats.completed ?? 0)} icon={<Clock size={16} className="text-amber-500" />} iconBg="bg-amber-50" />
         <KpiCard label="Total Participants" value={String(stats.totalParticipants ?? 0)} icon={<AlertCircle size={16} className="text-violet-500" />} iconBg="bg-violet-50" />
@@ -117,7 +117,7 @@ export default function ChallengesPage() {
               placeholder="Search challenges..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-9 pr-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all"
+              className="w-full pl-9 pr-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all"
             />
           </div>
           <FilterSelect
@@ -160,7 +160,7 @@ export default function ChallengesPage() {
               {isLoading ? (
                 <tr>
                   <td colSpan={8} className="px-5 py-12 text-center text-muted-foreground">
-                    <Loader2 size={24} className="animate-spin mx-auto mb-2 text-[#02B2FF]" /> Loading challenges...
+                    <Loader2 size={24} className="animate-spin mx-auto mb-2 text-link" /> Loading challenges...
                   </td>
                 </tr>
               ) : challenges.length === 0 ? (
@@ -176,7 +176,7 @@ export default function ChallengesPage() {
                   return (
                     <tr key={row._id || row.id} className="border-b border-border last:border-0 hover:bg-muted/20 transition-colors">
                       <td className="px-5 py-3.5">
-                        <span className="text-xs text-muted-foreground font-['JetBrains_Mono',monospace]">{String((pg - 1) * PER_PAGE + snIdx + 1).padStart(2, "0")}</span>
+                        <span className="text-xs text-muted-foreground tabular-nums">{String((pg - 1) * PER_PAGE + snIdx + 1).padStart(2, "0")}</span>
                       </td>
                       <td className="px-5 py-3.5">
                         <span className="text-xs font-semibold text-foreground">{row.title}</span>
@@ -188,7 +188,7 @@ export default function ChallengesPage() {
                         {prizeStr}
                       </td>
                       <td className="px-5 py-3.5 text-xs font-medium text-foreground">{row.totalParticipants || 0}</td>
-                      <td className="px-5 py-3.5 text-xs text-muted-foreground font-['JetBrains_Mono',monospace]">
+                      <td className="px-5 py-3.5 text-xs text-muted-foreground tabular-nums">
                         {formatDate(row.startDate, timezone, "MMM d")}{row.startTime ? `, ${formatTime12hRaw(row.startTime)}` : ""}
                       </td>
                       <td className="px-5 py-3.5">
@@ -201,7 +201,7 @@ export default function ChallengesPage() {
                         <div className="flex items-center justify-center gap-1">
                           <Link
                             href={`/channels/challenges/${row._id || row.id}`}
-                            className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-[#EFF8FF] text-muted-foreground hover:text-[#02B2FF] transition-all"
+                            className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-tint text-muted-foreground hover:text-link transition-all"
                             title="View"
                           >
                             <Eye size={14} />

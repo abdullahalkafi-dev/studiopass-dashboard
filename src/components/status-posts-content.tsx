@@ -74,8 +74,8 @@ export default function StatusPostsContent() {
     return (
       <div className="space-y-6">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#EFF8FF] flex items-center justify-center">
-            <Megaphone size={18} className="text-[#02B2FF]" />
+          <div className="w-10 h-10 rounded-xl bg-tint flex items-center justify-center">
+            <Megaphone size={18} className="text-link" />
           </div>
           <div>
             <h1 className="text-xl font-bold text-foreground">Status Posts</h1>
@@ -91,8 +91,8 @@ export default function StatusPostsContent() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#EFF8FF] flex items-center justify-center shrink-0">
-            <Megaphone size={18} className="text-[#02B2FF]" />
+          <div className="w-10 h-10 rounded-xl bg-tint flex items-center justify-center shrink-0">
+            <Megaphone size={18} className="text-link" />
           </div>
           <div>
             <h1 className="text-xl font-bold text-foreground">Status Posts</h1>
@@ -100,7 +100,7 @@ export default function StatusPostsContent() {
           </div>
         </div>
         {(isSuperAdmin || isPartnerAdmin || isStationAdmin) && (
-          <Link href="/campaigns/status-posts/create" className="w-full sm:w-auto justify-center flex items-center gap-2 px-4 py-2.5 bg-[#02B2FF] text-white rounded-lg text-sm font-semibold hover:bg-[#00A0E8] transition-colors shadow-sm">
+          <Link href="/campaigns/status-posts/create" className="w-full sm:w-auto justify-center flex items-center gap-2 px-4 py-2.5 bg-primary text-white rounded-lg text-sm font-semibold hover:bg-primary-hover transition-colors shadow-sm">
             + Create Status Post
           </Link>
         )}
@@ -112,8 +112,8 @@ export default function StatusPostsContent() {
           label="Total Posts"
           value={String(meta.total || 0)}
           sub="All status posts"
-          icon={<Megaphone size={16} className="text-[#02B2FF]" />}
-          iconBg="bg-[#EFF8FF]"
+          icon={<Megaphone size={16} className="text-link" />}
+          iconBg="bg-tint"
         />
         <KpiCard
           label="Active Posts"
@@ -155,7 +155,7 @@ export default function StatusPostsContent() {
               placeholder="Search by content..."
               value={search}
               onChange={(e) => { setSearch(e.target.value); setPg(1); }}
-              className="w-full pl-9 pr-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all"
+              className="w-full pl-9 pr-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all"
             />
           </div>
           <FilterSelect value={statusFilter} onChange={(v) => { setStatusFilter(v); setPg(1); }}
@@ -221,7 +221,7 @@ export default function StatusPostsContent() {
                 return (
                   <tr key={s._id} className="border-b border-border last:border-0 hover:bg-muted/20 transition-colors">
                     <td className="px-4 py-3.5">
-                      <span className="text-xs text-muted-foreground font-['JetBrains_Mono',monospace]">{String((pg - 1) * PER + snIdx + 1).padStart(2, "0")}</span>
+                      <span className="text-xs text-muted-foreground tabular-nums">{String((pg - 1) * PER + snIdx + 1).padStart(2, "0")}</span>
                     </td>
                     <td className="px-4 py-3.5">
                       <span className="text-sm font-semibold text-foreground line-clamp-1">{s.content}</span>
@@ -241,10 +241,10 @@ export default function StatusPostsContent() {
                       </span>
                     </td>
                     <td className="px-4 py-3.5 text-right">
-                      <span className="text-xs font-bold font-['JetBrains_Mono',monospace] text-foreground">{(s.viewCount || 0).toLocaleString()}</span>
+                      <span className="text-xs font-bold tabular-nums text-foreground">{(s.viewCount || 0).toLocaleString()}</span>
                     </td>
                     <td className="px-4 py-3.5 text-right">
-                      <span className="text-xs font-bold font-['JetBrains_Mono',monospace] text-rose-500">{(s.likeCount || 0).toLocaleString()}</span>
+                      <span className="text-xs font-bold tabular-nums text-rose-500">{(s.likeCount || 0).toLocaleString()}</span>
                     </td>
                     <td className="px-4 py-3.5">
                       <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold ${
@@ -256,12 +256,12 @@ export default function StatusPostsContent() {
                         {isActive ? "Active" : "Expired"}
                       </span>
                     </td>
-                    <td className="px-4 py-3.5 text-xs font-['JetBrains_Mono',monospace] text-muted-foreground whitespace-nowrap">
+                    <td className="px-4 py-3.5 text-xs tabular-nums text-muted-foreground whitespace-nowrap">
                       {s.expiresAt ? formatDate(s.expiresAt, timezone) : "—"}
                     </td>
                     <td className="px-4 py-3.5 text-center">
                       <div className="flex items-center justify-center gap-1">
-                        <Link href={`/campaigns/status-posts/${s._id}`} className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-[#EFF8FF] text-muted-foreground hover:text-[#02B2FF] transition-all" title="View">
+                        <Link href={`/campaigns/status-posts/${s._id}`} className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-tint text-muted-foreground hover:text-link transition-all" title="View">
                           <Eye size={14} />
                         </Link>
                         <button

@@ -191,7 +191,7 @@ export default function MediaStationsContent() {
           </button>
           <Link
             href="/users/media-stations/create"
-            className="flex-1 sm:flex-initial justify-center flex items-center gap-2 px-4 py-2.5 bg-[#02B2FF] text-white rounded-lg text-sm font-semibold hover:bg-[#00A0E8] transition-colors shadow-sm"
+            className="flex-1 sm:flex-initial justify-center flex items-center gap-2 px-4 py-2.5 bg-primary text-white rounded-lg text-sm font-semibold hover:bg-primary-hover transition-colors shadow-sm"
           >
             <Plus size={14} /> Add Media Station
           </Link>
@@ -221,8 +221,8 @@ export default function MediaStationsContent() {
         <KpiCard
           label="New This Month"
           value="—"
-          icon={<UserPlus size={16} className="text-[#02B2FF]" />}
-          iconBg="bg-[#EFF8FF]"
+          icon={<UserPlus size={16} className="text-link" />}
+          iconBg="bg-tint"
         />
       </div>
 
@@ -242,7 +242,7 @@ export default function MediaStationsContent() {
                 setSearch(e.target.value);
                 setPg(1);
               }}
-              className="w-full pl-9 pr-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all"
+              className="w-full pl-9 pr-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all"
             />
           </div>
           <FilterSelect value={statusFilter} onChange={(v) => { setStatusFilter(v); setPg(1); }}
@@ -314,7 +314,7 @@ export default function MediaStationsContent() {
                     className="border-b border-border last:border-0 hover:bg-muted/20 transition-colors"
                   >
                     <td className="px-5 py-3.5">
-                      <span className="text-xs text-muted-foreground font-['JetBrains_Mono',monospace]">{String((pg - 1) * PER_PAGE + snIdx + 1).padStart(2, "0")}</span>
+                      <span className="text-xs text-muted-foreground tabular-nums">{String((pg - 1) * PER_PAGE + snIdx + 1).padStart(2, "0")}</span>
                     </td>
                     {/* Name */}
                     <td className="px-5 py-3.5">
@@ -354,7 +354,7 @@ export default function MediaStationsContent() {
                     </td>
                     {/* Created Date */}
                     <td className="px-5 py-3.5">
-                      <span className="text-xs text-muted-foreground font-['JetBrains_Mono',monospace]">
+                      <span className="text-xs text-muted-foreground tabular-nums">
                         {row.createdAt ? formatDate(row.createdAt, timezone) : "—"}
                       </span>
                     </td>
@@ -363,7 +363,7 @@ export default function MediaStationsContent() {
                       <div className="flex items-center justify-center gap-1">
                         <button
                           onClick={() => setViewing(row)}
-                          className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-[#EFF8FF] text-muted-foreground hover:text-[#02B2FF] transition-all"
+                          className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-tint text-muted-foreground hover:text-link transition-all"
                           title="View"
                         >
                           <Eye size={14} />
@@ -456,7 +456,7 @@ export default function MediaStationsContent() {
           >
             <div className="flex items-center justify-between px-6 py-4 border-b border-border shrink-0">
               <div className="flex items-center gap-2 font-bold text-foreground text-sm">
-                <Edit2 size={16} className="text-[#02B2FF]" />
+                <Edit2 size={16} className="text-link" />
                 Edit Media Station
               </div>
               <button
@@ -477,7 +477,7 @@ export default function MediaStationsContent() {
                   required
                   value={editFullName}
                   onChange={(e) => setEditFullName(e.target.value)}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF]"
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring"
                 />
               </div>
 
@@ -487,7 +487,7 @@ export default function MediaStationsContent() {
                   type="email"
                   value={editEmail}
                   onChange={(e) => setEditEmail(e.target.value)}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF]"
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring"
                 />
               </div>
 
@@ -497,7 +497,7 @@ export default function MediaStationsContent() {
                   type="text"
                   value={editPhone}
                   onChange={(e) => setEditPhone(e.target.value)}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF]"
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring"
                 />
               </div>
 
@@ -507,7 +507,7 @@ export default function MediaStationsContent() {
                   <select
                     value={editStationId}
                     onChange={(e) => setEditStationId(e.target.value)}
-                    className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF]"
+                    className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring"
                   >
                     <option value="">Select Station</option>
                     {stationsList.map((s: any) => (
@@ -542,7 +542,7 @@ export default function MediaStationsContent() {
                 <button
                   type="submit"
                   disabled={isUpdating}
-                  className="px-4 py-2 text-sm font-semibold text-white bg-[#02B2FF] hover:bg-[#00A0E8] rounded-lg transition-colors flex items-center gap-2 disabled:opacity-50"
+                  className="px-4 py-2 text-sm font-semibold text-white bg-primary hover:bg-primary-hover rounded-lg transition-colors flex items-center gap-2 disabled:opacity-50"
                 >
                   {isUpdating && <Loader2 size={14} className="animate-spin" />}
                   {isUpdating ? "Saving..." : "Save Changes"}

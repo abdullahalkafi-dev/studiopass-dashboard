@@ -46,7 +46,7 @@ export default function PollsDetails({ id }: { id: string }) {
   if (isLoading) {
     return (
       <div className="space-y-6">
-        <Link href="/campaigns/polls" className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-[#02B2FF] transition-colors">
+        <Link href="/campaigns/polls" className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-link transition-colors">
           <ArrowLeft size={13} /> Back to Polls
         </Link>
         <div className="flex items-center justify-center py-12 text-muted-foreground text-sm">Loading poll details...</div>
@@ -57,7 +57,7 @@ export default function PollsDetails({ id }: { id: string }) {
   if (!poll) {
     return (
       <div className="space-y-6">
-        <Link href="/campaigns/polls" className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-[#02B2FF] transition-colors">
+        <Link href="/campaigns/polls" className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-link transition-colors">
           <ArrowLeft size={13} /> Back to Polls
         </Link>
         <div className="text-center py-12 text-muted-foreground text-sm">Poll not found.</div>
@@ -86,7 +86,7 @@ export default function PollsDetails({ id }: { id: string }) {
       {/* Back Link */}
       <Link
         href="/campaigns/polls"
-        className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-[#02B2FF] transition-colors"
+        className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-link transition-colors"
       >
         <ArrowLeft size={13} /> Back to Polls
       </Link>
@@ -115,7 +115,7 @@ export default function PollsDetails({ id }: { id: string }) {
             </div>
           </div>
           <div className="text-left sm:text-right">
-            <div className="text-2xl font-bold text-foreground font-['JetBrains_Mono',monospace]">
+            <div className="text-2xl font-bold text-foreground tabular-nums">
               {formatVotes(poll.totalVotes)}
             </div>
             <div className="text-xs text-muted-foreground">Total Votes</div>
@@ -132,8 +132,8 @@ export default function PollsDetails({ id }: { id: string }) {
           label="Total Votes"
           value={formatVotes(poll.totalVotes)}
           sub="All poll votes"
-          icon={<Eye size={16} className="text-[#02B2FF]" />}
-          iconBg="bg-[#EFF8FF]"
+          icon={<Eye size={16} className="text-link" />}
+          iconBg="bg-tint"
         />
         <KpiCard
           label="Leading Option"
@@ -171,11 +171,11 @@ export default function PollsDetails({ id }: { id: string }) {
           </div>
           <div className="px-5 py-4 border-b border-border">
             <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">Total Votes</div>
-            <div className="text-sm font-bold text-foreground font-['JetBrains_Mono',monospace]">{formatVotes(poll.totalVotes)}</div>
+            <div className="text-sm font-bold text-foreground tabular-nums">{formatVotes(poll.totalVotes)}</div>
           </div>
           <div className="px-5 py-4 border-b border-r border-border">
             <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">Created Time</div>
-            <div className="text-sm font-medium text-foreground font-['JetBrains_Mono',monospace]">
+            <div className="text-sm font-medium text-foreground tabular-nums">
               {poll.createdAt ? formatDateTime(poll.createdAt, timezone) : "—"}
             </div>
             <div className="text-[11px] text-muted-foreground mt-0.5">
@@ -245,7 +245,7 @@ export default function PollsDetails({ id }: { id: string }) {
                   <tr key={i} className="border-b border-border last:border-0 hover:bg-muted/20 transition-colors">
                     <td className="px-5 py-3.5">
                       <div className="flex items-center gap-3">
-                        <span className="w-6 h-6 rounded-full bg-[#EFF8FF] text-[#02B2FF] text-xs font-bold flex items-center justify-center shrink-0">
+                        <span className="w-6 h-6 rounded-full bg-tint text-link text-xs font-bold flex items-center justify-center shrink-0">
                           {String.fromCharCode(65 + i)}
                         </span>
                         {optImage && (
@@ -264,18 +264,18 @@ export default function PollsDetails({ id }: { id: string }) {
                     <td className="px-5 py-3.5">
                       <div className="h-2 bg-muted rounded-full overflow-hidden">
                         <div
-                          className="h-full bg-[#02B2FF] rounded-full transition-all"
+                          className="h-full bg-primary rounded-full transition-all"
                           style={{ width: `${pct}%` }}
                         />
                       </div>
                     </td>
                     <td className="px-5 py-3.5 text-right">
-                      <span className="text-xs font-bold text-foreground font-['JetBrains_Mono',monospace]">
+                      <span className="text-xs font-bold text-foreground tabular-nums">
                         {formatVotes(opt.votes)}
                       </span>
                     </td>
                     <td className="px-5 py-3.5 text-right">
-                      <span className="text-xs font-bold text-[#02B2FF] font-['JetBrains_Mono',monospace]">
+                      <span className="text-xs font-bold text-link tabular-nums">
                         {pct}%
                       </span>
                     </td>
@@ -295,15 +295,15 @@ export default function PollsDetails({ id }: { id: string }) {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
           <div className="px-5 py-4 border-b border-r border-border">
             <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">Total Votes</div>
-            <div className="text-sm font-bold text-foreground font-['JetBrains_Mono',monospace]">{formatVotes(poll.totalVotes)}</div>
+            <div className="text-sm font-bold text-foreground tabular-nums">{formatVotes(poll.totalVotes)}</div>
           </div>
           <div className="px-5 py-4 border-b border-r border-border">
             <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">Leading Option</div>
-            <div className="text-sm font-bold text-[#02B2FF]">{leadingLabel}</div>
+            <div className="text-sm font-bold text-link">{leadingLabel}</div>
           </div>
           <div className="px-5 py-4 border-b border-r border-border">
             <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">Winning Percentage</div>
-            <div className="text-sm font-bold text-foreground font-['JetBrains_Mono',monospace]">{leadingPct}%</div>
+            <div className="text-sm font-bold text-foreground tabular-nums">{leadingPct}%</div>
           </div>
           <div className="px-5 py-4 border-b border-border">
             <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">Poll Status</div>

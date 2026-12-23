@@ -38,8 +38,8 @@ export default function AnalyticsPage() {
         <KpiCard
           label="Total Participants"
           value={String(MOCK_ANALYTICS.totalParticipants)}
-          icon={<Users size={16} className="text-[#02B2FF]" />}
-          iconBg="bg-[#EFF8FF]"
+          icon={<Users size={16} className="text-link" />}
+          iconBg="bg-tint"
           trend={`${MOCK_ANALYTICS.participantsTrend > 0 ? "+" : ""}${MOCK_ANALYTICS.participantsTrend}%`}
           trendUp={MOCK_ANALYTICS.participantsTrend > 0}
         />
@@ -93,7 +93,7 @@ export default function AnalyticsPage() {
             <div key={activity.id} className="flex items-center gap-3 p-3 rounded-lg hover:bg-muted/50 transition-colors">
               <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${
                 activity.type === "challenge" ? "bg-violet-100 text-violet-600" :
-                activity.type === "poll" ? "bg-[#EFF8FF] text-[#02B2FF]" :
+                activity.type === "poll" ? "bg-tint text-link" :
                 "bg-emerald-100 text-emerald-600"
               }`}>
                 {activity.type === "challenge" ? <Trophy size={14} /> :

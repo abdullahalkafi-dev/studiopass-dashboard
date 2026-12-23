@@ -101,10 +101,10 @@ const CASH_FLOW_CARDS: {
 ];
 
 const allQuickActions = [
-  { label: "Add Partner", href: "/users/partner-admins/create", icon: <Building2 size={18} />, color: "text-[#02B2FF]", bg: "bg-[#EFF8FF] hover:bg-[#02B2FF]/10 dark:bg-[#02B2FF]/10 dark:hover:bg-[#02B2FF]/20", minRole: "super_admin" as const },
+  { label: "Add Partner", href: "/users/partner-admins/create", icon: <Building2 size={18} />, color: "text-link", bg: "bg-tint hover:bg-tint dark:bg-tint dark:hover:bg-tint", minRole: "super_admin" as const },
   { label: "Add Station", href: "/station-management/create", icon: <Radio size={18} />, color: "text-violet-500", bg: "bg-violet-50 hover:bg-violet-100 dark:bg-violet-950/30 dark:hover:bg-violet-950/50", minRole: "partner_admin" as const },
   { label: "Add Presenter", href: "/users/presenters/create", icon: <Mic size={18} />, color: "text-emerald-500", bg: "bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/30 dark:hover:bg-emerald-950/50", minRole: "station_admin" as const },
-  { label: "Add Shows", href: "/station-management/shows/create", icon: <Mic size={18} />, color: "text-[#02B2FF]", bg: "bg-[#EFF8FF] hover:bg-[#02B2FF]/10 dark:bg-[#02B2FF]/10 dark:hover:bg-[#02B2FF]/20", minRole: "station_admin" as const },
+  { label: "Add Shows", href: "/station-management/shows/create", icon: <Mic size={18} />, color: "text-link", bg: "bg-tint hover:bg-tint dark:bg-tint dark:hover:bg-tint", minRole: "station_admin" as const },
   { label: "View Reports", href: "/reports", icon: <BarChart3 size={18} />, color: "text-rose-500", bg: "bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/30 dark:hover:bg-rose-950/50", minRole: "station_admin" as const },
   { label: "Manage Billing", href: "/billing", icon: <CreditCard size={18} />, color: "text-teal-500", bg: "bg-teal-50 hover:bg-teal-100 dark:bg-teal-950/30 dark:hover:bg-teal-950/50", minRole: "super_admin" as const },
 ];
@@ -257,7 +257,7 @@ export default function DashboardPage() {
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-2xl font-bold text-foreground">Executive Control Center</h1>
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#02B2FF]/10 text-[#02B2FF] uppercase tracking-wider">
+            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-tint text-link uppercase tracking-wider">
               {isSuperAdmin ? "Global Operations" : isPartnerAdmin ? "Regional Portfolio" : "Station Executive"}
             </span>
           </div>
@@ -280,7 +280,7 @@ export default function DashboardPage() {
                 onFocus={() => setSearchOpen(true)}
                 onChange={(e) => { setSearchQuery(e.target.value); setSearchOpen(true); }}
                 placeholder="Search users, stations, txns..."
-                className="w-full pl-9 pr-8 py-2 rounded-xl border border-border bg-card text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF] shadow-sm transition-all"
+                className="w-full pl-9 pr-8 py-2 rounded-xl border border-border bg-card text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring shadow-sm transition-all"
               />
               {searchQuery && (
                 <button onClick={() => { setSearchQuery(""); setSearchOpen(false); }} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
@@ -292,7 +292,7 @@ export default function DashboardPage() {
               <div className="absolute top-full left-0 right-0 mt-2 z-50 rounded-2xl border border-border bg-card shadow-2xl overflow-hidden max-h-[380px] overflow-y-auto">
                 {isSearching ? (
                   <div className="p-4 text-center text-xs text-muted-foreground">
-                    <Loader2 size={16} className="animate-spin mx-auto mb-1 text-[#02B2FF]" />Searching records...
+                    <Loader2 size={16} className="animate-spin mx-auto mb-1 text-link" />Searching records...
                   </div>
                 ) : !hasSearchResults ? (
                   <div className="p-4 text-center text-xs text-muted-foreground">No results found for &ldquo;{debouncedSearch}&rdquo;</div>
@@ -307,7 +307,7 @@ export default function DashboardPage() {
                               <p className="font-semibold text-foreground truncate">{u.fullName || u.phone || u.email}</p>
                               <p className="text-[10px] text-muted-foreground truncate">{u.email || u.phone}</p>
                             </div>
-                            <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-[#02B2FF]/10 text-[#02B2FF] uppercase font-mono shrink-0">{u.role ? u.role.replace(/_/g, " ") : "User"}</span>
+                            <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-tint text-link uppercase tabular-nums shrink-0">{u.role ? u.role.replace(/_/g, " ") : "User"}</span>
                           </div>
                         ))}
                       </div>
@@ -328,7 +328,7 @@ export default function DashboardPage() {
                         <div className="px-2 py-1 text-[10px] font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1"><CreditCard size={11} /> Credit Transactions</div>
                         {txList.slice(0, 3).map((t: any) => (
                           <div key={t._id} onClick={() => { setSelectedEntity({ ...t, entityType: "transaction" }); setSearchOpen(false); }} className="px-3 py-2 rounded-lg hover:bg-muted/40 cursor-pointer flex items-center justify-between">
-                            <span className="font-mono text-foreground truncate">{t.paymentReference || t._id}</span>
+                            <span className="tabular-nums text-foreground truncate">{t.paymentReference || t._id}</span>
                             <span className="text-[10px] font-bold text-emerald-500">+{t.amount}</span>
                           </div>
                         ))}
@@ -339,7 +339,7 @@ export default function DashboardPage() {
                         <div className="px-2 py-1 text-[10px] font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1"><FileText size={11} /> Statements</div>
                         {stmtList.slice(0, 3).map((s: any) => (
                           <div key={s._id} onClick={() => { setSelectedEntity({ ...s, entityType: "statement" }); setSearchOpen(false); }} className="px-3 py-2 rounded-lg hover:bg-muted/40 cursor-pointer flex items-center justify-between">
-                            <span className="font-mono text-foreground truncate">{s.ticket || s.msisdn}</span>
+                            <span className="tabular-nums text-foreground truncate">{s.ticket || s.msisdn}</span>
                             <span className="text-[10px] text-muted-foreground capitalize">{s.type}</span>
                           </div>
                         ))}
@@ -353,10 +353,10 @@ export default function DashboardPage() {
           {!isStationAdmin && (
             <button
               onClick={() => setFilterModalOpen(true)}
-              className={`px-3.5 py-2 rounded-xl border text-xs font-semibold flex items-center gap-2 transition-all shadow-sm ${hasActiveFilters ? "border-[#02B2FF] bg-[#02B2FF]/10 text-[#02B2FF]" : "border-border bg-card text-foreground hover:bg-muted"}`}
+              className={`px-3.5 py-2 rounded-xl border text-xs font-semibold flex items-center gap-2 transition-all shadow-sm ${hasActiveFilters ? "border-ring bg-tint text-link" : "border-border bg-card text-foreground hover:bg-muted"}`}
             >
               <Filter size={14} /><span>Filter</span>
-              {activeFilterCount > 0 && <span className="w-4 h-4 rounded-full bg-[#02B2FF] text-white text-[9px] flex items-center justify-center font-bold">{activeFilterCount}</span>}
+              {activeFilterCount > 0 && <span className="w-4 h-4 rounded-full bg-primary text-white text-[9px] flex items-center justify-center font-bold">{activeFilterCount}</span>}
             </button>
           )}
         </div>
@@ -366,7 +366,7 @@ export default function DashboardPage() {
       {hasActiveFilters && (
         <div className="flex items-center gap-2 flex-wrap text-xs bg-muted/40 p-2.5 rounded-xl border border-border">
           <span className="text-muted-foreground font-semibold text-[11px] mr-1">Active Filters:</span>
-          {filters.country && <span className="px-2 py-0.5 rounded-lg bg-card border border-border text-foreground font-medium flex items-center gap-1 text-[11px]"><Globe size={11} className="text-[#02B2FF]" /> Country: {activeCountryName || filters.country}</span>}
+          {filters.country && <span className="px-2 py-0.5 rounded-lg bg-card border border-border text-foreground font-medium flex items-center gap-1 text-[11px]"><Globe size={11} className="text-link" /> Country: {activeCountryName || filters.country}</span>}
           {filters.partnerId && <span className="px-2 py-0.5 rounded-lg bg-card border border-border text-foreground font-medium flex items-center gap-1 text-[11px]"><Building2 size={11} className="text-violet-500" /> Partner: {activePartnerName || filters.partnerId}</span>}
           {filters.stationId && <span className="px-2 py-0.5 rounded-lg bg-card border border-border text-foreground font-medium flex items-center gap-1 text-[11px]"><Radio size={11} className="text-emerald-500" /> Station: {activeStationName || filters.stationId}</span>}
           {(filters.dateRange || filters.startDate) && <span className="px-2 py-0.5 rounded-lg bg-card border border-border text-foreground font-medium flex items-center gap-1 text-[11px]"><Clock size={11} className="text-amber-500" /> Range: {filters.dateRange || `${filters.startDate} to ${filters.endDate}`}</span>}
@@ -382,8 +382,8 @@ export default function DashboardPage() {
             value={safeNumber(stats?.totalMessages).toLocaleString()}
             sub={isStationAdmin ? "At this station" : "All listener SMS"}
             trend={isStationAdmin ? undefined : { val: "vs last week", up: true }}
-            icon={<MessageSquare size={16} className="text-[#02B2FF]" />}
-            iconBg="bg-[#EFF8FF] dark:bg-[#02B2FF]/10"
+            icon={<MessageSquare size={16} className="text-link" />}
+            iconBg="bg-tint dark:bg-tint"
           />
           <KpiCard
             label="Total Calls"
@@ -427,7 +427,7 @@ export default function DashboardPage() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-border gap-2">
             <div>
               <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
-                <Activity size={15} className="text-[#02B2FF]" />
+                <Activity size={15} className="text-link" />
                 Hourly Transactions
               </h3>
               <p className="text-[11px] text-muted-foreground mt-0.5">Collections vs credit usage (messages, calls, votes) through the day</p>
@@ -443,7 +443,7 @@ export default function DashboardPage() {
           <div className="h-[280px] w-full pt-4">
             {hourlyData.length === 0 ? (
               <div className="h-full w-full flex flex-col items-center justify-center text-center p-6 bg-muted/10 rounded-xl border border-dashed border-border/80">
-                <div className="w-10 h-10 rounded-xl bg-[#02B2FF]/10 text-[#02B2FF] flex items-center justify-center mb-2"><Activity size={20} /></div>
+                <div className="w-10 h-10 rounded-xl bg-tint text-link flex items-center justify-center mb-2"><Activity size={20} /></div>
                 <p className="text-xs font-semibold text-foreground">No Transactions Today</p>
                 <p className="text-[11px] text-muted-foreground mt-0.5 max-w-xs">No credit transactions recorded for today yet.</p>
               </div>
@@ -492,20 +492,20 @@ export default function DashboardPage() {
                   </div>
                 </div>
                 <div className="text-right">
-                  <span className="text-base font-bold font-mono text-emerald-600">{answeredCalls.toLocaleString()}</span>
+                  <span className="text-base font-bold tabular-nums text-emerald-600">{answeredCalls.toLocaleString()}</span>
                   <p className="text-[10px] text-muted-foreground">{callSuccessPct}%</p>
                 </div>
               </div>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#02B2FF]" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-primary" />
                   <div>
                     <p className="text-xs font-semibold text-foreground">In Queue / Active</p>
                     <p className="text-[10px] text-muted-foreground">Listeners on waiting line</p>
                   </div>
                 </div>
                 <div className="text-right">
-                  <span className="text-base font-bold font-mono text-[#02B2FF]">{queuedCalls.toLocaleString()}</span>
+                  <span className="text-base font-bold tabular-nums text-link">{queuedCalls.toLocaleString()}</span>
                   <p className="text-[10px] text-muted-foreground">{queuedPct}%</p>
                 </div>
               </div>
@@ -518,7 +518,7 @@ export default function DashboardPage() {
                   </div>
                 </div>
                 <div className="text-right">
-                  <span className="text-base font-bold font-mono text-red-600">{rejectedCalls.toLocaleString()}</span>
+                  <span className="text-base font-bold tabular-nums text-red-600">{rejectedCalls.toLocaleString()}</span>
                   <p className="text-[10px] text-muted-foreground">{rejectedPct}%</p>
                 </div>
               </div>
@@ -542,7 +542,7 @@ export default function DashboardPage() {
             return (
               <div key={card.key} className={`bg-gradient-to-br ${card.gradient} rounded-xl p-4 text-white shadow-sm`}>
                 <p className="text-[11px] font-medium opacity-80">{card.label}</p>
-                <p className="text-xl sm:text-2xl font-bold font-mono mt-1">{Number(periodData.amount).toLocaleString()}</p>
+                <p className="text-xl sm:text-2xl font-bold tabular-nums mt-1">{Number(periodData.amount).toLocaleString()}</p>
                 <div className="flex items-center gap-1 mt-1.5 text-[11px]">
                   <TrendingUp size={11} className={periodData.percentChange >= 0 ? "text-white" : "text-red-300"} />
                   <span className="font-semibold">{periodData.percentChange >= 0 ? "↑" : "↓"} {Math.abs(periodData.percentChange)}%</span>
@@ -561,7 +561,7 @@ export default function DashboardPage() {
           <div className="flex items-center justify-between pb-4 border-b border-border">
             <div>
               <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
-                <ArrowDownToLine size={15} className="text-[#02B2FF]" />
+                <ArrowDownToLine size={15} className="text-link" />
                 Daily Collections
               </h3>
               <p className="text-[11px] text-muted-foreground mt-0.5">Daily collection totals for the selected period</p>
@@ -593,7 +593,7 @@ export default function DashboardPage() {
                     <div className="flex-1 h-3 rounded-full bg-muted/30 overflow-hidden">
                       <div className="h-full rounded-full transition-all duration-500" style={{ width: `${Math.max(2, pct)}%`, backgroundColor: DAY_COLORS[idx % DAY_COLORS.length] }} />
                     </div>
-                    <span className="text-xs font-mono font-semibold text-foreground w-24 text-right shrink-0">{safeNumber(item.amount).toLocaleString()}</span>
+                    <span className="text-xs tabular-nums font-semibold text-foreground w-24 text-right shrink-0">{safeNumber(item.amount).toLocaleString()}</span>
                   </div>
                 );
               })
@@ -638,7 +638,7 @@ export default function DashboardPage() {
                     <div className="flex-1 h-3 rounded-full bg-muted/30 overflow-hidden">
                       <div className="h-full rounded-full transition-all duration-500" style={{ width: `${Math.max(2, pct)}%`, backgroundColor: DAY_COLORS[idx % DAY_COLORS.length] }} />
                     </div>
-                    <span className="text-xs font-mono font-semibold text-foreground w-24 text-right shrink-0">{safeNumber(item.amount).toLocaleString()}</span>
+                    <span className="text-xs tabular-nums font-semibold text-foreground w-24 text-right shrink-0">{safeNumber(item.amount).toLocaleString()}</span>
                   </div>
                 );
               })

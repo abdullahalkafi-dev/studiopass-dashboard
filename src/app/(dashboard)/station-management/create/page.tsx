@@ -270,7 +270,7 @@ export default function CreateStationPage() {
 
   return (
     <div className="max-w-2xl space-y-6">
-      <Link href="/" className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-[#02B2FF] transition-colors">
+      <Link href="/" className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-link transition-colors">
         <ArrowLeft size={13} /> Back to Dashboard
       </Link>
 
@@ -289,7 +289,7 @@ export default function CreateStationPage() {
             </div>
             <div>
               <label className="block text-xs font-semibold text-foreground mb-1.5">Station Type<span className="text-red-500 ml-0.5">*</span></label>
-              <select {...register("category")} className="w-full px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all appearance-none cursor-pointer">
+              <select {...register("category")} className="w-full px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all appearance-none cursor-pointer">
                 <option value="">Select Type</option>
                 {TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
               </select>
@@ -301,7 +301,7 @@ export default function CreateStationPage() {
           {watchedCategory === "channel" && (
             <div>
               <label className="block text-xs font-semibold text-foreground mb-1.5">Channel Type<span className="text-red-500 ml-0.5">*</span></label>
-              <select {...register("channelType")} className="w-full px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all appearance-none cursor-pointer">
+              <select {...register("channelType")} className="w-full px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all appearance-none cursor-pointer">
                 <option value="">Select Channel Type</option>
                 {CHANNEL_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
               </select>
@@ -316,7 +316,7 @@ export default function CreateStationPage() {
                 <select
                   {...register("countryId")}
                   disabled={countriesLoading}
-                  className="w-full px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all appearance-none cursor-pointer disabled:bg-muted"
+                  className="w-full px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all appearance-none cursor-pointer disabled:bg-muted"
                 >
                   <option value="">{countriesLoading ? "Loading..." : "All Countries"}</option>
                   {countries.map((c: any) => (
@@ -329,7 +329,7 @@ export default function CreateStationPage() {
                 <select
                   {...register("partnerId")}
                   disabled={partnersLoading}
-                  className="w-full px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all appearance-none cursor-pointer disabled:bg-muted"
+                  className="w-full px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all appearance-none cursor-pointer disabled:bg-muted"
                 >
                   <option value="">{partnersLoading ? "Loading..." : "Select Partner"}</option>
                   {partners.map((p: any) => (
@@ -364,7 +364,7 @@ export default function CreateStationPage() {
             ) : (
               <div
                 onClick={() => logoInputRef.current?.click()}
-                className="border-2 border-dashed border-border rounded-xl p-6 text-center hover:border-[#02B2FF]/50 transition-colors cursor-pointer"
+                className="border-2 border-dashed border-border rounded-xl p-6 text-center hover:border-ring/50 transition-colors cursor-pointer"
               >
                 <Image size={24} className="mx-auto text-muted-foreground mb-2" />
                 <p className="text-sm font-semibold text-foreground">Click to upload logo</p>
@@ -398,7 +398,7 @@ export default function CreateStationPage() {
             ) : (
               <div
                 onClick={() => coverInputRef.current?.click()}
-                className="w-full aspect-[16/9] max-w-xl border-2 border-dashed border-border rounded-xl flex flex-col items-center justify-center p-6 text-center hover:border-[#02B2FF]/50 transition-colors cursor-pointer"
+                className="w-full aspect-[16/9] max-w-xl border-2 border-dashed border-border rounded-xl flex flex-col items-center justify-center p-6 text-center hover:border-ring/50 transition-colors cursor-pointer"
               >
                 <Image size={24} className="mx-auto text-muted-foreground mb-2" />
                 <p className="text-sm font-semibold text-foreground">Click to upload cover photo</p>
@@ -444,7 +444,7 @@ export default function CreateStationPage() {
           </div>
 
           <div className="flex items-center gap-3 pt-2">
-            <Button type="submit" disabled={isLoading} className="bg-[#02B2FF] hover:bg-[#0190D0] text-white">
+            <Button type="submit" disabled={isLoading} className="bg-primary hover:bg-primary-hover text-white">
               {isLoading ? <Loader2 size={15} className="mr-2 animate-spin" /> : <Plus size={15} className="mr-2" />}
               {isLoading ? "Creating..." : "Create Station"}
             </Button>

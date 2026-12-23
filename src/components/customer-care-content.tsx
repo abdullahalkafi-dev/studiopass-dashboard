@@ -225,7 +225,7 @@ export default function CustomerCareContent() {
           </button>
           <button
             onClick={() => setCreateModalOpen(true)}
-            className="flex-1 sm:flex-initial justify-center flex items-center gap-2 px-4 py-2.5 bg-[#02B2FF] text-white rounded-lg text-sm font-semibold hover:bg-[#00A0E8] transition-colors shadow-sm"
+            className="flex-1 sm:flex-initial justify-center flex items-center gap-2 px-4 py-2.5 bg-primary text-white rounded-lg text-sm font-semibold hover:bg-primary-hover transition-colors shadow-sm"
           >
             <Plus size={14} /> Add Customer Care
           </button>
@@ -256,8 +256,8 @@ export default function CustomerCareContent() {
         <KpiCard
           label="New This Month"
           value="1"
-          icon={<UserPlus size={16} className="text-[#02B2FF]" />}
-          iconBg="bg-[#EFF8FF]"
+          icon={<UserPlus size={16} className="text-link" />}
+          iconBg="bg-tint"
         />
       </div>
 
@@ -277,7 +277,7 @@ export default function CustomerCareContent() {
                 setSearch(e.target.value);
                 setPg(1);
               }}
-              className="w-full pl-9 pr-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all"
+              className="w-full pl-9 pr-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all"
             />
           </div>
           {showCountry && (
@@ -288,7 +288,7 @@ export default function CustomerCareContent() {
                   setCountryFilter(e.target.value);
                   setPg(1);
                 }}
-                className="w-full px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all appearance-none cursor-pointer"
+                className="w-full px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all appearance-none cursor-pointer"
               >
                 <option value="">All Countries</option>
                 {COUNTRIES.map((c) => (
@@ -304,7 +304,7 @@ export default function CustomerCareContent() {
                 setStatusFilter(e.target.value);
                 setPg(1);
               }}
-              className="w-full px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all appearance-none cursor-pointer"
+              className="w-full px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all appearance-none cursor-pointer"
             >
               <option value="">All Status</option>
               <option value="Active">Active</option>
@@ -371,7 +371,7 @@ export default function CustomerCareContent() {
                     className="border-b border-border last:border-0 hover:bg-muted/20 transition-colors"
                   >
                     <td className="px-5 py-3.5">
-                      <span className="text-xs text-muted-foreground font-['JetBrains_Mono',monospace]">{String((pg - 1) * PER_PAGE + snIdx + 1).padStart(2, "0")}</span>
+                      <span className="text-xs text-muted-foreground tabular-nums">{String((pg - 1) * PER_PAGE + snIdx + 1).padStart(2, "0")}</span>
                     </td>
                     {/* Name */}
                     <td className="px-5 py-3.5">
@@ -410,7 +410,7 @@ export default function CustomerCareContent() {
                     </td>
                     {/* Created Date */}
                     <td className="px-5 py-3.5">
-                      <span className="text-xs text-muted-foreground font-['JetBrains_Mono',monospace]">
+                      <span className="text-xs text-muted-foreground tabular-nums">
                         {row.created}
                       </span>
                     </td>
@@ -419,7 +419,7 @@ export default function CustomerCareContent() {
                       <div className="flex items-center justify-center gap-1">
                         <button
                           onClick={() => setViewing(row)}
-                          className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-[#EFF8FF] text-muted-foreground hover:text-[#02B2FF] transition-all"
+                          className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-tint text-muted-foreground hover:text-link transition-all"
                           title="View"
                         >
                           <Eye size={14} />
@@ -484,7 +484,7 @@ export default function CustomerCareContent() {
                   onClick={() => setPg(n)}
                   className={`w-8 h-8 text-xs font-semibold rounded-lg transition-colors ${
                     pg === n
-                      ? "bg-[#02B2FF] text-white"
+                      ? "bg-primary text-white"
                       : "border border-border bg-background text-foreground hover:bg-muted"
                   }`}
                 >
@@ -522,7 +522,7 @@ export default function CustomerCareContent() {
           >
             <div className="flex items-center justify-between px-6 py-4 border-b border-border shrink-0">
               <div className="flex items-center gap-2 font-bold text-foreground text-sm">
-                <Edit2 size={16} className="text-[#02B2FF]" />
+                <Edit2 size={16} className="text-link" />
                 Edit Customer Care Agent
               </div>
               <button
@@ -543,7 +543,7 @@ export default function CustomerCareContent() {
                   required
                   value={editFullName}
                   onChange={(e) => setEditFullName(e.target.value)}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF]"
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring"
                 />
               </div>
 
@@ -553,7 +553,7 @@ export default function CustomerCareContent() {
                   type="email"
                   value={editEmail}
                   onChange={(e) => setEditEmail(e.target.value)}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF]"
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring"
                 />
               </div>
 
@@ -563,7 +563,7 @@ export default function CustomerCareContent() {
                   type="text"
                   value={editPhone}
                   onChange={(e) => setEditPhone(e.target.value)}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF]"
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring"
                 />
               </div>
 
@@ -590,7 +590,7 @@ export default function CustomerCareContent() {
                 <button
                   type="submit"
                   disabled={isUpdating}
-                  className="px-4 py-2 text-sm font-semibold text-white bg-[#02B2FF] hover:bg-[#00A0E8] rounded-lg transition-colors flex items-center gap-2 disabled:opacity-50"
+                  className="px-4 py-2 text-sm font-semibold text-white bg-primary hover:bg-primary-hover rounded-lg transition-colors flex items-center gap-2 disabled:opacity-50"
                 >
                   {isUpdating && <Loader2 size={14} className="animate-spin" />}
                   {isUpdating ? "Saving..." : "Save Changes"}
@@ -613,7 +613,7 @@ export default function CustomerCareContent() {
           >
             <div className="flex items-center justify-between px-6 py-4 border-b border-border bg-muted/20">
               <div className="flex items-center gap-2 font-bold text-foreground text-sm">
-                <UserPlus size={16} className="text-[#02B2FF]" />
+                <UserPlus size={16} className="text-link" />
                 Add Customer Care Agent
               </div>
               <button
@@ -635,7 +635,7 @@ export default function CustomerCareContent() {
                   placeholder="e.g. Sarah Jenkins"
                   value={createFullName}
                   onChange={(e) => setCreateFullName(e.target.value)}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF]"
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring"
                 />
               </div>
 
@@ -649,7 +649,7 @@ export default function CustomerCareContent() {
                   placeholder="e.g. sarah_cc"
                   value={createUsername}
                   onChange={(e) => setCreateUsername(e.target.value)}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF]"
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring"
                 />
               </div>
 
@@ -660,7 +660,7 @@ export default function CustomerCareContent() {
                   placeholder="sarah@studiopass.com"
                   value={createEmail}
                   onChange={(e) => setCreateEmail(e.target.value)}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF]"
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring"
                 />
               </div>
 
@@ -671,7 +671,7 @@ export default function CustomerCareContent() {
                   placeholder="+254 712345678"
                   value={createPhone}
                   onChange={(e) => setCreatePhone(e.target.value)}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF]"
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring"
                 />
               </div>
 
@@ -697,7 +697,7 @@ export default function CustomerCareContent() {
                     onClick={() => setCreateScopeType("global")}
                     className={`p-3 rounded-xl border text-xs font-semibold cursor-pointer flex flex-col gap-1 transition-all ${
                       createScopeType === "global"
-                        ? "border-[#02B2FF] bg-[#02B2FF]/10 text-foreground"
+                        ? "border-ring bg-tint text-foreground"
                         : "border-border bg-card text-muted-foreground"
                     }`}
                   >
@@ -709,7 +709,7 @@ export default function CustomerCareContent() {
                     onClick={() => setCreateScopeType("country")}
                     className={`p-3 rounded-xl border text-xs font-semibold cursor-pointer flex flex-col gap-1 transition-all ${
                       createScopeType === "country"
-                        ? "border-[#02B2FF] bg-[#02B2FF]/10 text-foreground"
+                        ? "border-ring bg-tint text-foreground"
                         : "border-border bg-card text-muted-foreground"
                     }`}
                   >
@@ -727,7 +727,7 @@ export default function CustomerCareContent() {
                       value={createCountryId}
                       onChange={(e) => setCreateCountryId(e.target.value)}
                       required
-                      className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF]"
+                      className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring"
                     >
                       <option value="">Select country...</option>
                       {(countriesData?.data || countriesData || []).map((c: any) => (
@@ -751,7 +751,7 @@ export default function CustomerCareContent() {
                 <button
                   type="submit"
                   disabled={isCreating}
-                  className="px-4 py-2 text-sm font-semibold text-white bg-[#02B2FF] hover:bg-[#00A0E8] rounded-lg transition-colors flex items-center gap-2 disabled:opacity-50"
+                  className="px-4 py-2 text-sm font-semibold text-white bg-primary hover:bg-primary-hover rounded-lg transition-colors flex items-center gap-2 disabled:opacity-50"
                 >
                   {isCreating && <Loader2 size={14} className="animate-spin" />}
                   {isCreating ? "Creating..." : "Create Agent"}

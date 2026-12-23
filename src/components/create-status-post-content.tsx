@@ -481,7 +481,7 @@ export default function CreateStatusPostContent() {
                     setStationId("");
                   }}
                   disabled={countriesLoading}
-                  className="w-full px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all cursor-pointer"
+                  className="w-full px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all cursor-pointer"
                 >
                   <option value="">{countriesLoading ? "Loading..." : "All Countries"}</option>
                   {countries.map((c: any) => (
@@ -498,7 +498,7 @@ export default function CreateStatusPostContent() {
                     setStationId("");
                   }}
                   disabled={partnersLoading}
-                  className="w-full px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all cursor-pointer"
+                  className="w-full px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all cursor-pointer"
                 >
                   <option value="">{partnersLoading ? "Loading..." : "All Partners"}</option>
                   {partners.map((p: any) => (
@@ -519,7 +519,7 @@ export default function CreateStatusPostContent() {
                 value={stationId}
                 onChange={(e) => setStationId(e.target.value)}
                 disabled={stationsLoading}
-                className="w-full px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all cursor-pointer"
+                className="w-full px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all cursor-pointer"
               >
                 <option value="">{stationsLoading ? "Loading..." : "Select Station"}</option>
                 {stations.map((s: any) => (
@@ -540,7 +540,7 @@ export default function CreateStatusPostContent() {
                 onClick={() => { setContentType("Text"); removeImage(); removeVideo(); setStickerUrl(null); }}
                 className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg border text-sm font-semibold transition-all ${
                   contentType === "Text"
-                    ? "bg-[#02B2FF] text-white border-[#02B2FF] shadow-sm"
+                    ? "bg-primary text-white border-ring shadow-sm"
                     : "border-border text-foreground hover:bg-muted"
                 }`}
               >
@@ -551,7 +551,7 @@ export default function CreateStatusPostContent() {
                 onClick={() => { setContentType("Image"); removeVideo(); setStickerUrl(null); }}
                 className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg border text-sm font-semibold transition-all ${
                   contentType === "Image"
-                    ? "bg-[#02B2FF] text-white border-[#02B2FF] shadow-sm"
+                    ? "bg-primary text-white border-ring shadow-sm"
                     : "border-border text-foreground hover:bg-muted"
                 }`}
               >
@@ -562,7 +562,7 @@ export default function CreateStatusPostContent() {
                 onClick={() => { setContentType("Video"); removeImage(); setStickerUrl(null); }}
                 className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg border text-sm font-semibold transition-all ${
                   contentType === "Video"
-                    ? "bg-[#02B2FF] text-white border-[#02B2FF] shadow-sm"
+                    ? "bg-primary text-white border-ring shadow-sm"
                     : "border-border text-foreground hover:bg-muted"
                 }`}
               >
@@ -573,7 +573,7 @@ export default function CreateStatusPostContent() {
                 onClick={() => { setContentType("Sticker"); removeImage(); removeVideo(); }}
                 className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg border text-sm font-semibold transition-all ${
                   contentType === "Sticker"
-                    ? "bg-[#02B2FF] text-white border-[#02B2FF] shadow-sm"
+                    ? "bg-primary text-white border-ring shadow-sm"
                     : "border-border text-foreground hover:bg-muted"
                 }`}
               >
@@ -596,7 +596,7 @@ export default function CreateStatusPostContent() {
                     onClick={() => setStickerUrl(s.url)}
                     className={`aspect-square rounded-xl border p-2 transition-all ${
                       stickerUrl === s.url
-                        ? "border-[#02B2FF] bg-[#02B2FF]/10 ring-2 ring-[#02B2FF]/40"
+                        ? "border-ring bg-tint ring-2 ring-ring/40"
                         : "border-border hover:bg-muted"
                     }`}
                     title={s.name}
@@ -634,7 +634,7 @@ export default function CreateStatusPostContent() {
                 onClick={() => setShowEmojiPicker((v) => !v)}
                 className={`flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-semibold transition-all ${
                   showEmojiPicker
-                    ? "border-[#02B2FF] bg-[#02B2FF]/10 text-[#02B2FF]"
+                    ? "border-ring bg-tint text-link"
                     : "border-border text-muted-foreground hover:text-foreground hover:bg-muted"
                 }`}
                 title="Insert emoji"
@@ -656,7 +656,7 @@ export default function CreateStatusPostContent() {
                   : "Enter your status post text content..."
               }
               rows={4}
-              className="w-full px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all resize-none"
+              className="w-full px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all resize-none"
             />
             {showEmojiPicker && (
               <div className="mt-2 p-2 rounded-xl border border-border bg-muted/20 grid grid-cols-8 sm:grid-cols-10 gap-1">
@@ -665,7 +665,7 @@ export default function CreateStatusPostContent() {
                     key={`${emoji}-${i}`}
                     type="button"
                     onClick={() => setContent((c) => c + emoji)}
-                    className="h-9 w-9 rounded-lg hover:bg-[#02B2FF]/15 text-xl leading-none flex items-center justify-center transition-colors"
+                    className="h-9 w-9 rounded-lg hover:bg-tint text-xl leading-none flex items-center justify-center transition-colors"
                   >
                     {emoji}
                   </button>
@@ -694,7 +694,7 @@ export default function CreateStatusPostContent() {
               ) : (
                 <div
                   onClick={() => fileInputRef.current?.click()}
-                  className="border-2 border-dashed border-border rounded-xl p-8 text-center hover:border-[#02B2FF]/50 transition-colors cursor-pointer"
+                  className="border-2 border-dashed border-border rounded-xl p-8 text-center hover:border-ring/50 transition-colors cursor-pointer"
                 >
                   <Upload size={28} className="mx-auto text-muted-foreground mb-2" />
                   <p className="text-sm font-semibold text-foreground">Click to upload image</p>
@@ -738,7 +738,7 @@ export default function CreateStatusPostContent() {
                 ) : (
                   <div
                     onClick={() => videoInputRef.current?.click()}
-                    className="border-2 border-dashed border-border rounded-xl p-8 text-center hover:border-[#02B2FF]/50 transition-colors cursor-pointer"
+                    className="border-2 border-dashed border-border rounded-xl p-8 text-center hover:border-ring/50 transition-colors cursor-pointer"
                   >
                     <Upload size={28} className="mx-auto text-muted-foreground mb-2" />
                     <p className="text-sm font-semibold text-foreground">Click to upload video</p>
@@ -764,7 +764,7 @@ export default function CreateStatusPostContent() {
                     <span className="text-xs font-semibold text-foreground">
                       Trim — keep {STATUS_MAX_VIDEO_SECONDS}s
                     </span>
-                    <span className="text-[11px] text-muted-foreground font-mono">
+                    <span className="text-[11px] text-muted-foreground tabular-nums">
                       {Math.round(trimStartSec)}s → {Math.round(Math.min(sourceDurationSec, trimStartSec + STATUS_MAX_VIDEO_SECONDS))}s
                       {" "}(source {Math.round(sourceDurationSec)}s)
                     </span>
@@ -795,13 +795,13 @@ export default function CreateStatusPostContent() {
                 <div className="p-3 bg-muted/40 rounded-lg border border-border space-y-1.5">
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-semibold text-foreground flex items-center gap-1.5">
-                      <Loader2 size={13} className="text-[#02B2FF] animate-spin" /> Uploading — server will compress…
+                      <Loader2 size={13} className="text-link animate-spin" /> Uploading — server will compress…
                     </span>
-                    <span className="text-muted-foreground font-mono">{compressionProgress}%</span>
+                    <span className="text-muted-foreground tabular-nums">{compressionProgress}%</span>
                   </div>
                   <div className="w-full bg-muted rounded-full h-1.5 overflow-hidden">
                     <div
-                      className="bg-[#02B2FF] h-1.5 transition-all duration-300 rounded-full"
+                      className="bg-primary h-1.5 transition-all duration-300 rounded-full"
                       style={{ width: `${compressionProgress}%` }}
                     />
                   </div>
@@ -819,7 +819,7 @@ export default function CreateStatusPostContent() {
                     <button
                       type="button"
                       onClick={() => thumbInputRef.current?.click()}
-                      className="text-xs font-semibold text-[#02B2FF] hover:underline"
+                      className="text-xs font-semibold text-link hover:underline"
                     >
                       Upload Custom
                     </button>
@@ -860,7 +860,7 @@ export default function CreateStatusPostContent() {
                   onClick={() => setDuration(d)}
                   className={`py-2.5 rounded-lg border text-sm font-semibold transition-all ${
                     duration.hours === d.hours
-                      ? "bg-[#02B2FF] text-white border-[#02B2FF] shadow-sm"
+                      ? "bg-primary text-white border-ring shadow-sm"
                       : "border-border text-foreground hover:bg-muted"
                   }`}
                 >
@@ -889,7 +889,7 @@ export default function CreateStatusPostContent() {
               (contentType === "Video" && !videoFile) ||
               (contentType === "Sticker" && !stickerUrl)
             }
-            className="flex-1 sm:flex-initial justify-center flex items-center gap-2 px-5 py-2.5 bg-[#02B2FF] text-white rounded-lg text-sm font-semibold hover:bg-[#00A0E8] transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex-1 sm:flex-initial justify-center flex items-center gap-2 px-5 py-2.5 bg-primary text-white rounded-lg text-sm font-semibold hover:bg-primary-hover transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isSubmitting ? (
               <>

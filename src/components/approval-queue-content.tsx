@@ -125,7 +125,7 @@ export default function ApprovalQueueContent() {
             </p>
             <Link
               href="/messages"
-              className="mt-2 px-4 py-2 text-xs font-semibold text-white bg-[#02B2FF] rounded-lg hover:bg-[#02B2FF]/90 transition-colors"
+              className="mt-2 px-4 py-2 text-xs font-semibold text-white bg-primary rounded-lg hover:bg-primary/90 transition-colors"
             >
               Go to Messages
             </Link>
@@ -144,8 +144,8 @@ export default function ApprovalQueueContent() {
         <KpiCard
           label="Station"
           value={resolvedStationId ? "Filtered" : "All Stations"}
-          icon={<MessageSquare size={16} className="text-[#02B2FF]" />}
-          iconBg="bg-[#EFF8FF]"
+          icon={<MessageSquare size={16} className="text-link" />}
+          iconBg="bg-tint"
         />
         <KpiCard
           label="Queue Status"
@@ -166,7 +166,7 @@ export default function ApprovalQueueContent() {
               placeholder="Search text or MSISDN..."
               value={search}
               onChange={(e) => { setSearch(e.target.value); setPg(1); }}
-              className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-[#02B2FF]"
+              className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
             />
           </div>
 
@@ -243,7 +243,7 @@ export default function ApprovalQueueContent() {
                 </tr>
               ) : messages.map((msg: any, i: number) => (
                 <tr key={msg.id} className="border-b border-border last:border-0 hover:bg-muted/20 transition-colors">
-                  <td className="px-5 py-3.5 text-xs font-['JetBrains_Mono',monospace] text-muted-foreground">
+                  <td className="px-5 py-3.5 text-xs tabular-nums text-muted-foreground">
                     {(pg - 1) * PER + i + 1}
                   </td>
                   <td className="px-5 py-3.5">
@@ -292,9 +292,9 @@ export default function ApprovalQueueContent() {
                       )}
                     </div>
                   </td>
-                  <td className="px-5 py-3.5 text-xs font-['JetBrains_Mono',monospace] text-foreground">{msg.msisdn}</td>
+                  <td className="px-5 py-3.5 text-xs tabular-nums text-foreground">{msg.msisdn}</td>
                   <td className="px-5 py-3.5 text-xs text-foreground">{msg.showName || "—"}</td>
-                  <td className="px-5 py-3.5 text-xs text-muted-foreground font-['JetBrains_Mono',monospace]">
+                  <td className="px-5 py-3.5 text-xs text-muted-foreground tabular-nums">
                     {msg.createdAt ? formatDateTime(msg.createdAt, timezone) : "—"}
                   </td>
                   <td className="px-5 py-3.5">
@@ -321,7 +321,7 @@ export default function ApprovalQueueContent() {
                         <button
                           onClick={() => handleSendToOutput(msg.id)}
                           disabled={isSending}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[#02B2FF] bg-[#EFF8FF] border border-[#02B2FF]/20 rounded-lg hover:bg-[#02B2FF]/10 transition-colors disabled:opacity-50"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-link bg-tint border border-ring/20 rounded-lg hover:bg-tint transition-colors disabled:opacity-50"
                           title="Send to Output"
                         >
                           <Send size={12} /> Send to TV

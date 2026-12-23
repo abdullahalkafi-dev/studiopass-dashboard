@@ -42,10 +42,10 @@ export function TwoFactorSetupModal({
     <div className="space-y-6">
       {/* Header */}
       <div className="text-center space-y-1">
-        <div className="mx-auto w-12 h-12 rounded-full bg-[#02B2FF]/10 text-[#02B2FF] flex items-center justify-center mb-3">
+        <div className="mx-auto w-12 h-12 rounded-full bg-tint text-link flex items-center justify-center mb-3">
           <ShieldCheck className="w-6 h-6" />
         </div>
-        <h2 className="text-xl font-bold text-foreground">
+        <h2 className="text-xl font-semibold tracking-[-0.3px] text-foreground">
           {isSettingsMode ? "Set Up Two-Factor Authentication" : "Secure Your Account"}
         </h2>
         <p className="text-sm text-muted-foreground">
@@ -54,7 +54,7 @@ export function TwoFactorSetupModal({
       </div>
 
       {/* QR Code & Secret */}
-      <div className="flex flex-col sm:flex-row items-center justify-center gap-6 p-4 rounded-xl bg-muted/40 border border-border">
+      <div className="flex flex-col sm:flex-row items-center justify-center gap-6 p-4 rounded-lg bg-muted/40 border border-border">
         {qrCode && (
           <div className="bg-white p-2.5 rounded-lg border border-border shadow-sm shrink-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -67,7 +67,7 @@ export function TwoFactorSetupModal({
         )}
 
         <div className="flex-1 space-y-2 text-center sm:text-left">
-          <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <span className="text-xs font-semibold text-muted-foreground">
             Manual Entry Secret Key
           </span>
           <div className="flex items-center gap-2 bg-background p-2 rounded-lg border border-border">
@@ -104,7 +104,7 @@ export function TwoFactorSetupModal({
             value={code}
             onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
             placeholder="000000"
-            className="w-full text-center tracking-[0.5em] font-mono text-2xl font-bold px-4 py-3 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#02B2FF] focus:border-transparent bg-background"
+            className="w-full text-center tracking-[0.5em] font-mono text-2xl font-bold px-4 py-3 border border-border rounded-lg focus:outline-none focus:border-ring bg-card"
             autoFocus
             disabled={isLoading}
           />
@@ -113,7 +113,7 @@ export function TwoFactorSetupModal({
         <button
           type="submit"
           disabled={isLoading || code.trim().length !== 6}
-          className="w-full bg-[#02B2FF] hover:bg-[#0290d6] text-white font-medium py-2.5 px-4 rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 text-sm shadow-md shadow-[#02B2FF]/20"
+          className="w-full bg-primary hover:bg-primary-hover text-white font-medium py-2.5 px-4 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 text-sm"
         >
           {isLoading ? (
             <>

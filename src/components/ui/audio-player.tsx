@@ -79,7 +79,7 @@ export default function AudioPlayer({ src, duration, waveform }: AudioPlayerProp
       {/* Play/Pause Button */}
       <button
         onClick={togglePlay}
-        className="w-8 h-8 rounded-full bg-[#02B2FF] flex items-center justify-center shrink-0 hover:bg-[#02B2FF]/80 transition-colors"
+        className="w-8 h-8 rounded-full bg-primary flex items-center justify-center shrink-0 hover:bg-primary/80 transition-colors"
       >
         {isPlaying ? (
           <Pause size={14} className="text-white" fill="white" />
@@ -102,7 +102,7 @@ export default function AudioPlayer({ src, duration, waveform }: AudioPlayerProp
                 <div
                   key={i}
                   className={`flex-1 rounded-full min-w-[2px] transition-colors duration-150 ${
-                    isActive ? "bg-[#02B2FF]" : "bg-muted-foreground/30"
+                    isActive ? "bg-primary" : "bg-muted-foreground/30"
                   }`}
                   style={{ height: `${Math.max(amp * 100, 15)}%` }}
                 />
@@ -115,16 +115,16 @@ export default function AudioPlayer({ src, duration, waveform }: AudioPlayerProp
             onClick={handleSeek}
           >
             <div
-              className="h-full bg-[#02B2FF] rounded-full transition-all duration-100"
+              className="h-full bg-primary rounded-full transition-all duration-100"
               style={{ width: `${progress}%` }}
             />
           </div>
         )}
         <div className="flex justify-between mt-1">
-          <span className="text-[10px] text-muted-foreground font-mono">
+          <span className="text-[10px] text-muted-foreground tabular-nums">
             {formatTime(currentTime)}
           </span>
-          <span className="text-[10px] text-muted-foreground font-mono">
+          <span className="text-[10px] text-muted-foreground tabular-nums">
             {formatTime(totalDuration)}
           </span>
         </div>

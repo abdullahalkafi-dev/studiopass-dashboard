@@ -166,7 +166,7 @@ export default function ListenerProfileContent({ id }: { id: string }) {
   if (isLoading) {
     return (
       <div className="space-y-6">
-        <Link href="/crm" className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-[#02B2FF] transition-colors">
+        <Link href="/crm" className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-link transition-colors">
           <ArrowLeft size={13} /> Back to CRM
         </Link>
         <div className="text-center py-12">
@@ -179,7 +179,7 @@ export default function ListenerProfileContent({ id }: { id: string }) {
   if (!listener) {
     return (
       <div className="space-y-6">
-        <Link href="/crm" className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-[#02B2FF] transition-colors">
+        <Link href="/crm" className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-link transition-colors">
           <ArrowLeft size={13} /> Back to CRM
         </Link>
         <div className="text-center py-12">
@@ -195,7 +195,7 @@ export default function ListenerProfileContent({ id }: { id: string }) {
 
   return (
     <div className="space-y-6">
-      <Link href="/crm" className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-[#02B2FF] transition-colors">
+      <Link href="/crm" className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-link transition-colors">
         <ArrowLeft size={13} /> Back to CRM
       </Link>
 
@@ -229,7 +229,7 @@ export default function ListenerProfileContent({ id }: { id: string }) {
                 <Button
                   size="sm"
                   onClick={() => setCreditDialogOpen(true)}
-                  className="gap-1.5 bg-[#02B2FF] hover:bg-[#0295e0] text-white shadow-xs"
+                  className="gap-1.5 bg-primary hover:bg-primary-hover text-white shadow-xs"
                 >
                   <Plus size={14} />
                   Add Credits
@@ -260,8 +260,8 @@ export default function ListenerProfileContent({ id }: { id: string }) {
             label="Credit Balance"
             value={String(currentBalance)}
             sub={currentBalance > 0 ? "Available credits" : "No credits"}
-            icon={<Coins size={16} className="text-[#02B2FF]" />}
-            iconBg="bg-[#EFF8FF]"
+            icon={<Coins size={16} className="text-link" />}
+            iconBg="bg-tint"
           />
         )}
         {isPollChannel ? (
@@ -277,8 +277,8 @@ export default function ListenerProfileContent({ id }: { id: string }) {
             label="Total Messages"
             value={String(listener.totalMessages ?? 0)}
             sub={listener.totalMessages ? "Total sent" : "No messages"}
-            icon={<MessageSquare size={16} className="text-[#02B2FF]" />}
-            iconBg="bg-[#EFF8FF]"
+            icon={<MessageSquare size={16} className="text-link" />}
+            iconBg="bg-tint"
           />
         )}
         <KpiCard
@@ -312,7 +312,7 @@ export default function ListenerProfileContent({ id }: { id: string }) {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-0">
           <div className="px-6 py-4 border-b sm:border-r border-border">
             <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide mb-1">Listener ID</div>
-            <div className="text-sm font-mono font-medium text-foreground break-all">{listener.id || listener._id}</div>
+            <div className="text-sm tabular-nums font-medium text-foreground break-all">{listener.id || listener._id}</div>
           </div>
           <div className="px-6 py-4 border-b border-border">
             <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide mb-1">Full Name</div>
@@ -320,7 +320,7 @@ export default function ListenerProfileContent({ id }: { id: string }) {
           </div>
           <div className="px-6 py-4 border-b sm:border-r border-border">
             <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide mb-1">Phone Number</div>
-            <div className="text-sm font-mono font-medium text-foreground">
+            <div className="text-sm tabular-nums font-medium text-foreground">
               {listener.phone || "—"}
               {listener.operator && (
                 <span className="ml-2 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300">
@@ -374,14 +374,14 @@ export default function ListenerProfileContent({ id }: { id: string }) {
                 <tbody className="divide-y divide-border">
                   {pollVotes.map((v: any, i: number) => (
                     <tr key={v.id || i} className="hover:bg-muted/30 transition-colors">
-                      <td className="px-6 py-3 text-muted-foreground font-mono">{i + 1}</td>
-                      <td className="px-6 py-3 text-foreground font-mono">{v.createdAt ? formatDateTime(v.createdAt, timezone) : "—"}</td>
+                      <td className="px-6 py-3 text-muted-foreground tabular-nums">{i + 1}</td>
+                      <td className="px-6 py-3 text-foreground tabular-nums">{v.createdAt ? formatDateTime(v.createdAt, timezone) : "—"}</td>
                       <td className="px-6 py-3 font-medium text-foreground">{v.pollTitle || "—"}</td>
                       <td className="px-6 py-3 text-foreground">{v.categoryName || "—"}</td>
                       <td className="px-6 py-3 font-semibold text-foreground">{v.nomineeName || "—"}</td>
-                      <td className="px-6 py-3 font-mono font-semibold text-foreground">
+                      <td className="px-6 py-3 tabular-nums font-semibold text-foreground">
                         {v.creditCost > 0 ? (
-                          <span className="text-[#02B2FF]">{v.creditCost} credits</span>
+                          <span className="text-link">{v.creditCost} credits</span>
                         ) : (
                           <span className="text-emerald-600 font-normal">Free</span>
                         )}
@@ -424,8 +424,8 @@ export default function ListenerProfileContent({ id }: { id: string }) {
                 <tbody className="divide-y divide-border">
                   {statements.map((s: any, i: number) => (
                     <tr key={s._id || i} className="hover:bg-muted/30 transition-colors">
-                      <td className="px-6 py-3 text-muted-foreground font-mono">{i + 1}</td>
-                      <td className="px-6 py-3 text-foreground font-mono">{s.createdAt ? formatDateTime(s.createdAt, timezone) : "—"}</td>
+                      <td className="px-6 py-3 text-muted-foreground tabular-nums">{i + 1}</td>
+                      <td className="px-6 py-3 text-foreground tabular-nums">{s.createdAt ? formatDateTime(s.createdAt, timezone) : "—"}</td>
                       <td className="px-6 py-3">
                         <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium ${s.type === "Call" ? "bg-emerald-50 text-emerald-600 border border-emerald-200" : "bg-blue-50 text-blue-600 border border-blue-200"}`}>
                           {s.type}
@@ -433,14 +433,14 @@ export default function ListenerProfileContent({ id }: { id: string }) {
                       </td>
                       <td className="px-6 py-3 font-medium text-foreground">{s.mediaStation || "—"}</td>
                       <td className="px-6 py-3 text-muted-foreground">{s.showName || "—"}</td>
-                      <td className="px-6 py-3 font-mono font-semibold text-foreground">
+                      <td className="px-6 py-3 tabular-nums font-semibold text-foreground">
                         {s.isFree ? (
                           <span className="text-emerald-600 font-normal">Free</span>
                         ) : (
                           `${s.currencySymbol || "UGX "}${s.amount}`
                         )}
                       </td>
-                      <td className="px-6 py-3 font-mono text-[#02B2FF] font-medium">{s.ticket || "—"}</td>
+                      <td className="px-6 py-3 tabular-nums text-link font-medium">{s.ticket || "—"}</td>
                       <td className="px-6 py-3">
                         <StatusBadge label={s.status || "Successful"} variant={sv(s.status || "Successful")} />
                       </td>
@@ -528,13 +528,13 @@ export default function ListenerProfileContent({ id }: { id: string }) {
 
                     return (
                       <tr key={t._id || i} className="hover:bg-muted/30 transition-colors">
-                        <td className="px-6 py-3 text-muted-foreground font-mono">{i + 1}</td>
-                        <td className="px-6 py-3 text-foreground font-mono">{t.createdAt ? formatDateTime(t.createdAt, timezone) : "—"}</td>
+                        <td className="px-6 py-3 text-muted-foreground tabular-nums">{i + 1}</td>
+                        <td className="px-6 py-3 text-foreground tabular-nums">{t.createdAt ? formatDateTime(t.createdAt, timezone) : "—"}</td>
                         <td className="px-6 py-3">{typeBadge}</td>
-                        <td className={`px-6 py-3 font-mono font-bold ${isGrant ? "text-emerald-600" : isDeduction ? "text-rose-600" : "text-foreground"}`}>
+                        <td className={`px-6 py-3 tabular-nums font-bold ${isGrant ? "text-emerald-600" : isDeduction ? "text-rose-600" : "text-foreground"}`}>
                           {isGrant ? `+${creditVal}` : `-${creditVal}`} Credits
                         </td>
-                        <td className="px-6 py-3 font-mono text-xs text-muted-foreground">
+                        <td className="px-6 py-3 tabular-nums text-xs text-muted-foreground">
                           {t.previousBalance !== undefined && t.newBalance !== undefined ? (
                             <span className="inline-flex items-center gap-1 font-semibold text-foreground">
                               <span>{t.previousBalance}</span>
@@ -581,7 +581,7 @@ export default function ListenerProfileContent({ id }: { id: string }) {
         <DialogContent>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-foreground">
-              <Coins size={18} className="text-[#02B2FF]" />
+              <Coins size={18} className="text-link" />
               Add Free Credits
             </DialogTitle>
             <DialogDescription>
@@ -637,7 +637,7 @@ export default function ListenerProfileContent({ id }: { id: string }) {
             <Button
               onClick={handleAddCredits}
               disabled={isAddingCredits || !creditAmount || parseInt(creditAmount, 10) <= 0}
-              className="bg-[#02B2FF] hover:bg-[#0295e0] text-white"
+              className="bg-primary hover:bg-primary-hover text-white"
             >
               {isAddingCredits ? "Adding..." : "Add Credits"}
             </Button>

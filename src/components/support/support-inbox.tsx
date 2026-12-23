@@ -195,7 +195,7 @@ export default function SupportInbox() {
       {/* Top Header & Special Search Bar */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-card p-5 rounded-2xl border border-border shadow-xs">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#02B2FF]/10 text-[#02B2FF] flex items-center justify-center font-bold">
+          <div className="w-10 h-10 rounded-xl bg-tint text-link flex items-center justify-center font-bold">
             <Headphones size={20} />
           </div>
           <div>
@@ -214,7 +214,7 @@ export default function SupportInbox() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onFocus={() => setIsSearchFocused(true)}
-              className="w-full pl-10 pr-9 py-2 rounded-xl text-xs bg-muted/50 border border-border focus:outline-none focus:ring-2 focus:ring-[#02B2FF] text-foreground"
+              className="w-full pl-10 pr-9 py-2 rounded-xl text-xs bg-muted/50 border border-border focus:outline-none focus:ring-2 focus:ring-ring text-foreground"
             />
             {searchQuery && (
               <button
@@ -231,7 +231,7 @@ export default function SupportInbox() {
             <div className="absolute left-0 right-0 top-full mt-2 z-40 max-h-96 overflow-y-auto rounded-2xl border border-border bg-card shadow-2xl p-3 space-y-3">
               <div className="flex items-center justify-between px-2 text-xs font-semibold text-muted-foreground border-b border-border pb-2">
                 <span>Special DB Search Results</span>
-                {isSearching && <Loader2 size={12} className="animate-spin text-[#02B2FF]" />}
+                {isSearching && <Loader2 size={12} className="animate-spin text-link" />}
               </div>
 
               {!hasSearchResults && !isSearching && (
@@ -241,7 +241,7 @@ export default function SupportInbox() {
               {/* Users */}
               {searchResults.users.length > 0 && (
                 <div className="space-y-1">
-                  <span className="text-[11px] font-bold text-[#02B2FF] uppercase px-2">Users / Listeners</span>
+                  <span className="text-[11px] font-bold text-link uppercase px-2">Users / Listeners</span>
                   {searchResults.users.map((u: any) => (
                     <button
                       key={u._id}
@@ -329,7 +329,7 @@ export default function SupportInbox() {
             <button
               onClick={() => setActiveTab("unassigned")}
               className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${activeTab === "unassigned"
-                ? "bg-[#02B2FF] text-white shadow-md font-extrabold"
+                ? "bg-primary text-white shadow-md font-extrabold"
                 : "text-muted-foreground hover:text-foreground hover:bg-muted"
                 }`}
             >
@@ -345,7 +345,7 @@ export default function SupportInbox() {
             <button
               onClick={() => setActiveTab("my-tickets")}
               className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${activeTab === "my-tickets"
-                ? "bg-[#02B2FF] text-white shadow-md font-extrabold"
+                ? "bg-primary text-white shadow-md font-extrabold"
                 : "text-muted-foreground hover:text-foreground hover:bg-muted"
                 }`}
             >
@@ -361,7 +361,7 @@ export default function SupportInbox() {
             <button
               onClick={() => setActiveTab("closed")}
               className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${activeTab === "closed"
-                ? "bg-[#02B2FF] text-white shadow-md font-extrabold"
+                ? "bg-primary text-white shadow-md font-extrabold"
                 : "text-muted-foreground hover:text-foreground hover:bg-muted"
                 }`}
             >
@@ -374,7 +374,7 @@ export default function SupportInbox() {
           <div className="flex-1 overflow-y-auto p-3 space-y-2">
             {(isUnassignedLoading || isMyTicketsLoading || isClosedLoading) && (
               <div className="flex items-center justify-center py-12">
-                <Loader2 className="animate-spin text-[#02B2FF]" size={24} />
+                <Loader2 className="animate-spin text-link" size={24} />
               </div>
             )}
 
@@ -396,12 +396,12 @@ export default function SupportInbox() {
                   key={ticket._id}
                   onClick={() => setSelectedTicketId(ticket._id)}
                   className={`p-3.5 rounded-xl border transition-all cursor-pointer ${isSelected
-                    ? "border-[#02B2FF] bg-[#02B2FF]/10 dark:bg-[#02B2FF]/20 shadow-xs"
+                    ? "border-ring bg-tint dark:bg-tint shadow-xs"
                     : "border-border hover:border-border/80 bg-card"
                     }`}
                 >
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-bold font-mono text-[#02B2FF]">{ticket.ticketId}</span>
+                    <span className="text-xs font-bold tabular-nums text-link">{ticket.ticketId}</span>
                     <span className="text-[10px] text-muted-foreground">
                       {ticket.updatedAt ? new Date(ticket.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ""}
                     </span>
@@ -428,7 +428,7 @@ export default function SupportInbox() {
                           handleClaim(ticket._id);
                         }}
                         disabled={isClaiming}
-                        className="px-2.5 py-1 rounded-lg bg-[#02B2FF] text-white font-bold hover:bg-[#02B2FF]/90 transition-colors"
+                        className="px-2.5 py-1 rounded-lg bg-primary text-white font-bold hover:bg-primary/90 transition-colors"
                       >
                         Claim Ticket
                       </button>
@@ -464,12 +464,12 @@ export default function SupportInbox() {
                       </h2>
                       <button
                         onClick={() => setInspectEntity(selectedConversation.userId)}
-                        className="text-[10px] text-[#02B2FF] font-semibold hover:underline"
+                        className="text-[10px] text-link font-semibold hover:underline"
                       >
                         View Profile
                       </button>
                     </div>
-                    <p className="text-xs text-muted-foreground font-mono">
+                    <p className="text-xs text-muted-foreground tabular-nums">
                       Ticket: {selectedConversation.ticketId} • {selectedConversation.countryId?.name || "Global"}
                     </p>
                   </div>
@@ -480,7 +480,7 @@ export default function SupportInbox() {
                     <button
                       onClick={() => handleClaim(selectedConversation._id)}
                       disabled={isClaiming}
-                      className="px-3 py-1.5 rounded-xl bg-[#02B2FF] text-white text-xs font-bold hover:bg-[#02B2FF]/90 transition-colors flex items-center gap-1.5"
+                      className="px-3 py-1.5 rounded-xl bg-primary text-white text-xs font-bold hover:bg-primary/90 transition-colors flex items-center gap-1.5"
                     >
                       <UserCheck size={14} />
                       Take Ticket
@@ -510,7 +510,7 @@ export default function SupportInbox() {
               <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-muted/10">
                 {isMessagesLoading && (
                   <div className="flex items-center justify-center py-12">
-                    <Loader2 className="animate-spin text-[#02B2FF]" size={24} />
+                    <Loader2 className="animate-spin text-link" size={24} />
                   </div>
                 )}
 
@@ -541,7 +541,7 @@ export default function SupportInbox() {
 
                         <div
                           className={`px-4 py-2.5 rounded-2xl text-xs leading-relaxed ${isAgent
-                            ? "bg-[#02B2FF] text-white rounded-tr-none shadow-xs"
+                            ? "bg-primary text-white rounded-tr-none shadow-xs"
                             : "bg-card border border-border text-foreground rounded-tl-none shadow-xs"
                             }`}
                         >
@@ -607,13 +607,13 @@ export default function SupportInbox() {
                       placeholder="Type your response to the listener..."
                       value={messageInput}
                       onChange={(e) => setMessageInput(e.target.value)}
-                      className="flex-1 px-4 py-2.5 rounded-xl bg-muted/40 border border-border text-xs focus:outline-none focus:ring-2 focus:ring-[#02B2FF] text-foreground"
+                      className="flex-1 px-4 py-2.5 rounded-xl bg-muted/40 border border-border text-xs focus:outline-none focus:ring-2 focus:ring-ring text-foreground"
                     />
 
                     <button
                       type="submit"
                       disabled={isSending || (!messageInput.trim() && !selectedImage)}
-                      className="px-4 py-2.5 rounded-xl bg-[#02B2FF] text-white text-xs font-bold hover:bg-[#02B2FF]/90 transition-colors flex items-center gap-1.5 disabled:opacity-50"
+                      className="px-4 py-2.5 rounded-xl bg-primary text-white text-xs font-bold hover:bg-primary/90 transition-colors flex items-center gap-1.5 disabled:opacity-50"
                     >
                       {isSending ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
                       Reply

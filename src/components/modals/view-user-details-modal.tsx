@@ -84,7 +84,7 @@ export function ViewUserDetailsModal({ isOpen, onClose, data, title }: ViewUserD
                 />
               </div>
               {username && (
-                <div className="text-xs font-mono text-sky-200 mt-0.5">{username}</div>
+                <div className="text-xs tabular-nums text-sky-200 mt-0.5">{username}</div>
               )}
               <span className="inline-block mt-1 px-2 py-0.5 rounded bg-white/15 text-white/90 text-[10px] font-semibold tracking-wider uppercase">
                 {roleLabel}
@@ -98,7 +98,7 @@ export function ViewUserDetailsModal({ isOpen, onClose, data, title }: ViewUserD
           {/* Contact Details Card */}
           <div className="space-y-2">
             <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide flex items-center gap-1.5">
-              <UserIcon size={14} className="text-[#02B2FF]" />
+              <UserIcon size={14} className="text-link" />
               Contact Information
             </span>
 
@@ -126,7 +126,7 @@ export function ViewUserDetailsModal({ isOpen, onClose, data, title }: ViewUserD
           {(station || partnerName) && (
             <div className="space-y-2">
               <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide flex items-center gap-1.5">
-                <Building2 size={14} className="text-[#02B2FF]" />
+                <Building2 size={14} className="text-link" />
                 Assigned Organization
               </span>
 
@@ -137,13 +137,13 @@ export function ViewUserDetailsModal({ isOpen, onClose, data, title }: ViewUserD
                       {stationLogoUrl ? (
                         <img src={stationLogoUrl} alt={station.name} className="w-full h-full object-cover" />
                       ) : (
-                        <Radio size={18} className="text-[#02B2FF]" />
+                        <Radio size={18} className="text-link" />
                       )}
                     </div>
                     <div>
                       <div className="text-xs font-bold text-foreground">{station.name}</div>
                       {station.stationCode && (
-                        <div className="text-[11px] text-muted-foreground font-mono">Code: {station.stationCode}</div>
+                        <div className="text-[11px] text-muted-foreground tabular-nums">Code: {station.stationCode}</div>
                       )}
                     </div>
                   </div>
@@ -162,7 +162,7 @@ export function ViewUserDetailsModal({ isOpen, onClose, data, title }: ViewUserD
           {/* Account Metadata */}
           <div className="space-y-2">
             <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide flex items-center gap-1.5">
-              <ShieldCheck size={14} className="text-[#02B2FF]" />
+              <ShieldCheck size={14} className="text-link" />
               Account Status & Security
             </span>
 
@@ -175,7 +175,7 @@ export function ViewUserDetailsModal({ isOpen, onClose, data, title }: ViewUserD
 
                 <div>
                   <div className="text-[11px] text-muted-foreground font-medium">Joined Date</div>
-                  <div className="font-mono text-foreground mt-0.5">
+                  <div className="tabular-nums text-foreground mt-0.5">
                     {createdAt ? formatDate(createdAt, timezone) : "—"}
                   </div>
                 </div>

@@ -150,7 +150,7 @@ export default function DisbursementsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#EFF8FF] flex items-center justify-center text-[#02B2FF] shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-tint flex items-center justify-center text-link shrink-0">
             <CreditCard size={18} />
           </div>
           <div>
@@ -166,7 +166,7 @@ export default function DisbursementsPage() {
           disabled={isFetching}
           className="flex items-center justify-center gap-2 px-3.5 py-2 bg-card border border-border text-xs font-semibold rounded-lg hover:bg-muted transition-colors w-full sm:w-auto"
         >
-          <RefreshCw size={14} className={isFetching ? "animate-spin text-[#02B2FF]" : ""} />
+          <RefreshCw size={14} className={isFetching ? "animate-spin text-link" : ""} />
           Refresh
         </button>
       </div>
@@ -180,7 +180,7 @@ export default function DisbursementsPage() {
               onClick={() => { setActiveTab(tab.key); setPg(1); setRetryError(null); }}
               className={`flex-1 sm:flex-none text-center px-4 py-2 text-xs font-bold rounded-lg transition-colors whitespace-nowrap ${
                 activeTab === tab.key
-                  ? "bg-[#02B2FF] text-white"
+                  ? "bg-primary text-white"
                   : "text-muted-foreground hover:bg-muted"
               }`}
             >
@@ -201,7 +201,7 @@ export default function DisbursementsPage() {
               clearTimeout((window as any).__disbSearchTimer);
               (window as any).__disbSearchTimer = setTimeout(() => setDebouncedSearch(e.target.value), 300);
             }}
-            className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all"
+            className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all"
           />
         </div>
       </div>
@@ -247,7 +247,7 @@ export default function DisbursementsPage() {
             value={dateFrom}
             max={dateTo || undefined}
             onChange={(e) => { setDateFrom(e.target.value); setPg(1); }}
-            className="flex-1 sm:flex-none h-9 rounded-lg border border-border bg-background px-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-[#02B2FF]"
+            className="flex-1 sm:flex-none h-9 rounded-lg border border-border bg-background px-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
           />
         </div>
         <div className="flex items-center justify-between sm:justify-start gap-1.5 text-xs text-muted-foreground w-full sm:w-auto">
@@ -257,7 +257,7 @@ export default function DisbursementsPage() {
             value={dateTo}
             min={dateFrom || undefined}
             onChange={(e) => { setDateTo(e.target.value); setPg(1); }}
-            className="flex-1 sm:flex-none h-9 rounded-lg border border-border bg-background px-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-[#02B2FF]"
+            className="flex-1 sm:flex-none h-9 rounded-lg border border-border bg-background px-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
           />
         </div>
         {hasFilters && (
@@ -305,7 +305,7 @@ export default function DisbursementsPage() {
               {isLoading ? (
                 <tr>
                   <td colSpan={10} className="px-5 py-12 text-center text-muted-foreground">
-                    <Loader2 size={20} className="animate-spin mx-auto mb-2 text-[#02B2FF]" /> Loading disbursements...
+                    <Loader2 size={20} className="animate-spin mx-auto mb-2 text-link" /> Loading disbursements...
                   </td>
                 </tr>
               ) : disbursements.length === 0 ? (
@@ -322,15 +322,15 @@ export default function DisbursementsPage() {
                   return (
                     <tr key={row._id} className="border-b border-border last:border-0 hover:bg-muted/20 transition-colors">
                       <td className="px-5 py-3.5">
-                        <span className="text-xs text-muted-foreground font-['JetBrains_Mono',monospace]">{String((pg - 1) * PER_PAGE + snIdx + 1).padStart(2, "0")}</span>
+                        <span className="text-xs text-muted-foreground tabular-nums">{String((pg - 1) * PER_PAGE + snIdx + 1).padStart(2, "0")}</span>
                       </td>
-                      <td className="px-5 py-3.5 text-xs text-muted-foreground font-['JetBrains_Mono',monospace]">
+                      <td className="px-5 py-3.5 text-xs text-muted-foreground tabular-nums">
                         {formatDate(row.createdAt, timezone, "MMM d, HH:mm")}
                       </td>
                       <td className="px-5 py-3.5 text-xs font-bold text-foreground">
                         {row.winnerName}
                       </td>
-                      <td className="px-5 py-3.5 text-xs font-mono text-foreground">
+                      <td className="px-5 py-3.5 text-xs tabular-nums text-foreground">
                         {row.phone}
                       </td>
                       <td className="px-5 py-3.5 text-xs text-muted-foreground">
@@ -339,10 +339,10 @@ export default function DisbursementsPage() {
                       <td className="px-5 py-3.5 text-xs font-medium text-foreground">
                         {challengeObj?.title || challengeObj?.name || "Challenge"}
                       </td>
-                      <td className="px-5 py-3.5 text-xs font-bold text-[#02B2FF]">
+                      <td className="px-5 py-3.5 text-xs font-bold text-link">
                         {row.prizeValue}
                       </td>
-                      <td className="px-5 py-3.5 text-xs font-mono text-muted-foreground">
+                      <td className="px-5 py-3.5 text-xs tabular-nums text-muted-foreground">
                         {row.txRef || "N/A"}
                       </td>
                       <td className="px-5 py-3.5 text-center">
@@ -405,9 +405,9 @@ export default function DisbursementsPage() {
                 <span className="text-muted-foreground">Winner</span>
                 <span className="font-semibold text-foreground text-right">{markRow.winnerName}</span>
                 <span className="text-muted-foreground">Phone</span>
-                <span className="font-mono text-foreground text-right">{markRow.phone}</span>
+                <span className="tabular-nums text-foreground text-right">{markRow.phone}</span>
                 <span className="text-muted-foreground">Prize</span>
-                <span className="font-bold text-[#02B2FF] text-right">{markRow.prizeValue}</span>
+                <span className="font-bold text-link text-right">{markRow.prizeValue}</span>
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="mark-reference">Payment reference <span className="text-rose-500">*</span></Label>
@@ -439,7 +439,7 @@ export default function DisbursementsPage() {
             <Button
               onClick={handleMarkPaid}
               disabled={isMarking || markReference.trim().length < 3}
-              className="bg-[#02B2FF] hover:bg-[#0295e0] text-white"
+              className="bg-primary hover:bg-primary-hover text-white"
             >
               {isMarking ? "Saving..." : "Mark as paid"}
             </Button>

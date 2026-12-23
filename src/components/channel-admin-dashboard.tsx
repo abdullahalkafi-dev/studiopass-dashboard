@@ -82,7 +82,7 @@ export default function ChannelAdminDashboard() {
   const getQuickActions = () => {
     if (channelType === "polls") {
       return [
-        { label: "Create Poll", href: "/channels/polls/create", icon: <BarChart3 size={20} />, color: "text-[#02B2FF]", bg: "bg-[#EFF8FF] hover:bg-[#02B2FF]/10 dark:bg-[#02B2FF]/10 dark:hover:bg-[#02B2FF]/20" },
+        { label: "Create Poll", href: "/channels/polls/create", icon: <BarChart3 size={20} />, color: "text-link", bg: "bg-tint hover:bg-tint dark:bg-tint dark:hover:bg-tint" },
         { label: "Status Posts", href: "/campaigns/status-posts", icon: <Megaphone size={20} />, color: "text-amber-500", bg: "bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/30 dark:hover:bg-amber-950/50" },
         { label: "View Reports", href: "/reports", icon: <FileText size={20} />, color: "text-rose-500", bg: "bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/30 dark:hover:bg-rose-950/50" },
       ];
@@ -96,7 +96,7 @@ export default function ChannelAdminDashboard() {
     }
     // Default & message_chat
     return [
-      { label: "View Messages", href: "/messages", icon: <MessageSquare size={20} />, color: "text-[#02B2FF]", bg: "bg-[#EFF8FF] hover:bg-[#02B2FF]/10 dark:bg-[#02B2FF]/10 dark:hover:bg-[#02B2FF]/20" },
+      { label: "View Messages", href: "/messages", icon: <MessageSquare size={20} />, color: "text-link", bg: "bg-tint hover:bg-tint dark:bg-tint dark:hover:bg-tint" },
       { label: "Status Posts", href: "/campaigns/status-posts", icon: <Megaphone size={20} />, color: "text-amber-500", bg: "bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/30 dark:hover:bg-amber-950/50" },
       { label: "View Reports", href: "/reports", icon: <FileText size={20} />, color: "text-rose-500", bg: "bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/30 dark:hover:bg-rose-950/50" },
     ];
@@ -117,8 +117,8 @@ export default function ChannelAdminDashboard() {
             label="Total Users"
             value={statsData?.data?.totalUsers ?? "0"}
             sub="Subscribers / Listeners"
-            icon={<Users size={16} className="text-[#02B2FF]" />}
-            iconBg="bg-[#EFF8FF]"
+            icon={<Users size={16} className="text-link" />}
+            iconBg="bg-tint"
           />
           {channelType === "message_chat" && (
             <>
@@ -201,7 +201,7 @@ export default function ChannelAdminDashboard() {
                 <h3 className="text-sm font-bold text-foreground">Active Channel Polls</h3>
                 <p className="text-xs text-muted-foreground mt-0.5">Overview of active voting events and participation counts</p>
               </div>
-              <Link href="/channels/polls/create" className="px-3 py-1.5 bg-[#02B2FF] hover:bg-[#00A0E8] text-white text-xs font-semibold rounded-lg transition-colors flex items-center gap-1">
+              <Link href="/channels/polls/create" className="px-3 py-1.5 bg-primary hover:bg-primary-hover text-white text-xs font-semibold rounded-lg transition-colors flex items-center gap-1">
                 <Plus size={13} /> Create Poll
               </Link>
             </div>
@@ -211,7 +211,7 @@ export default function ChannelAdminDashboard() {
                 <BarChart3 size={32} className="mx-auto text-muted-foreground mb-2 opacity-50" />
                 <p className="text-xs font-semibold text-foreground">No channel polls created yet</p>
                 <p className="text-[11px] text-muted-foreground mt-1 mb-4">Create your first poll to start engaging your audience.</p>
-                <Link href="/channels/polls/create" className="px-4 py-2 bg-[#02B2FF] text-white text-xs font-semibold rounded-lg hover:bg-[#00A0E8]">
+                <Link href="/channels/polls/create" className="px-4 py-2 bg-primary text-white text-xs font-semibold rounded-lg hover:bg-primary-hover">
                   Create Poll
                 </Link>
               </div>
@@ -242,7 +242,7 @@ export default function ChannelAdminDashboard() {
                       </div>
 
                       <div className="flex items-center gap-3">
-                        <Link href={`/channels/polls/${poll._id || poll.id}`} className="text-xs font-semibold text-[#02B2FF] hover:underline flex items-center gap-1">
+                        <Link href={`/channels/polls/${poll._id || poll.id}`} className="text-xs font-semibold text-link hover:underline flex items-center gap-1">
                           View Results <ArrowUpRight size={12} />
                         </Link>
                       </div>
@@ -295,7 +295,7 @@ export default function ChannelAdminDashboard() {
                       key={thread.msisdn || i}
                       onClick={() => setSelectedMsg(i)}
                       className={`w-full text-left px-4 py-3 flex items-start gap-3 hover:bg-muted/30 transition-colors ${
-                        selectedMsg === i ? "bg-[#EFF8FF]/50 dark:bg-[#02B2FF]/15 border-l-2 border-l-[#02B2FF]" : ""
+                        selectedMsg === i ? "bg-tint dark:bg-tint border-l-2 border-l-[#02B2FF]" : ""
                       }`}
                     >
                       <div className="relative shrink-0 mt-0.5">
@@ -306,7 +306,7 @@ export default function ChannelAdminDashboard() {
                             className="w-8 h-8 rounded-full object-cover border border-border"
                           />
                         ) : (
-                          <div className="w-8 h-8 rounded-full bg-[#02B2FF]/10 text-[#02B2FF] flex items-center justify-center font-bold text-xs border border-[#02B2FF]/20">
+                          <div className="w-8 h-8 rounded-full bg-tint text-link flex items-center justify-center font-bold text-xs border border-ring/20">
                             {listenerName.slice(0, 2).toUpperCase()}
                           </div>
                         )}
@@ -320,9 +320,9 @@ export default function ChannelAdminDashboard() {
                             </span>
                           )}
                         </div>
-                        <p className="text-[10px] text-muted-foreground font-mono">{thread.msisdn}</p>
+                        <p className="text-[10px] text-muted-foreground tabular-nums">{thread.msisdn}</p>
                         <p className="text-[11px] text-muted-foreground truncate mt-0.5 flex items-center gap-1">
-                          <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${(thread.unrepliedCount || 0) > 0 ? "bg-[#02B2FF]" : "bg-emerald-400"}`} />
+                          <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${(thread.unrepliedCount || 0) > 0 ? "bg-primary" : "bg-emerald-400"}`} />
                           {thread.lastMessage || (thread.lastImageUrl ? "📷 Photo" : "No messages yet")}
                         </p>
                       </div>
@@ -346,7 +346,7 @@ export default function ChannelAdminDashboard() {
                         className="w-7 h-7 rounded-full object-cover border border-border shrink-0"
                       />
                     ) : (
-                      <div className="w-7 h-7 rounded-full bg-[#02B2FF]/10 text-[#02B2FF] flex items-center justify-center font-bold text-xs border border-[#02B2FF]/20 shrink-0">
+                      <div className="w-7 h-7 rounded-full bg-tint text-link flex items-center justify-center font-bold text-xs border border-ring/20 shrink-0">
                         {(selectedThread.listenerName || selectedThread.user?.name || selectedThread.msisdn).slice(0, 2).toUpperCase()}
                       </div>
                     )}
@@ -354,10 +354,10 @@ export default function ChannelAdminDashboard() {
                       <h3 className="text-xs font-bold text-foreground">
                         {selectedThread.listenerName || selectedThread.user?.name || selectedThread.msisdn}
                       </h3>
-                      <p className="text-[10px] text-muted-foreground font-mono">{selectedThread.msisdn}</p>
+                      <p className="text-[10px] text-muted-foreground tabular-nums">{selectedThread.msisdn}</p>
                     </div>
                   </div>
-                  <Link href="/messages" className="text-xs text-[#02B2FF] hover:underline flex items-center gap-1 font-medium">
+                  <Link href="/messages" className="text-xs text-link hover:underline flex items-center gap-1 font-medium">
                     Full Chat <ArrowUpRight size={12} />
                   </Link>
                 </div>
@@ -384,7 +384,7 @@ export default function ChannelAdminDashboard() {
                                 className="w-5 h-5 rounded-full object-cover border border-border shrink-0 mb-1"
                               />
                             ) : (
-                              <div className="w-5 h-5 rounded-full bg-[#02B2FF]/10 text-[#02B2FF] flex items-center justify-center text-[9px] font-bold shrink-0 mb-1">
+                              <div className="w-5 h-5 rounded-full bg-tint text-link flex items-center justify-center text-[9px] font-bold shrink-0 mb-1">
                                 {(msg.senderName || selectedThread.listenerName || "U")[0].toUpperCase()}
                               </div>
                             )
@@ -392,7 +392,7 @@ export default function ChannelAdminDashboard() {
                           <div
                             className={`max-w-[75%] rounded-2xl p-2.5 text-xs shadow-sm ${
                               isStation
-                                ? "bg-[#02B2FF] text-white rounded-br-none"
+                                ? "bg-primary text-white rounded-br-none"
                                 : "bg-card border border-border text-foreground rounded-bl-none"
                             }`}
                           >
@@ -442,12 +442,12 @@ export default function ChannelAdminDashboard() {
                         handleSendReply();
                       }
                     }}
-                    className="flex-1 px-3 py-2 text-xs rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-[#02B2FF]"
+                    className="flex-1 px-3 py-2 text-xs rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
                   />
                   <button
                     onClick={handleSendReply}
                     disabled={isSending || !replyText.trim()}
-                    className="px-3 py-2 rounded-lg bg-[#02B2FF] text-white text-xs font-semibold hover:bg-[#02B2FF]/90 transition-colors flex items-center gap-1 disabled:opacity-50"
+                    className="px-3 py-2 rounded-lg bg-primary text-white text-xs font-semibold hover:bg-primary/90 transition-colors flex items-center gap-1 disabled:opacity-50"
                   >
                     <Send size={12} /> Reply
                   </button>

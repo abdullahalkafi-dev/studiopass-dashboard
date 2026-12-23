@@ -236,7 +236,7 @@ export function EditStationModal({ isOpen, onClose, stationData }: EditStationMo
       >
         <div className="flex items-center justify-between px-6 py-4 border-b border-border bg-muted/20">
           <div className="flex items-center gap-2 font-bold text-foreground text-sm">
-            <Edit2 size={16} className="text-[#02B2FF]" />
+            <Edit2 size={16} className="text-link" />
             Edit Station & Station Admin
           </div>
           <button
@@ -304,7 +304,7 @@ export function EditStationModal({ isOpen, onClose, stationData }: EditStationMo
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF]"
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring"
                 />
               </div>
               <div>
@@ -327,7 +327,7 @@ export function EditStationModal({ isOpen, onClose, stationData }: EditStationMo
                 placeholder="https://..."
                 value={website}
                 onChange={(e) => setWebsite(e.target.value)}
-                className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF]"
+                className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring"
               />
             </div>
 
@@ -338,7 +338,7 @@ export function EditStationModal({ isOpen, onClose, stationData }: EditStationMo
                 placeholder="Station description..."
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] resize-none"
+                className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring resize-none"
               />
             </div>
           </div>
@@ -356,7 +356,7 @@ export function EditStationModal({ isOpen, onClose, stationData }: EditStationMo
                   placeholder="Admin Name"
                   value={adminFullName}
                   onChange={(e) => setAdminFullName(e.target.value)}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF]"
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring"
                 />
               </div>
               <div>
@@ -366,7 +366,7 @@ export function EditStationModal({ isOpen, onClose, stationData }: EditStationMo
                   placeholder="admin@station.com"
                   value={adminEmail}
                   onChange={(e) => setAdminEmail(e.target.value)}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF]"
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring"
                 />
               </div>
             </div>
@@ -379,7 +379,7 @@ export function EditStationModal({ isOpen, onClose, stationData }: EditStationMo
                   placeholder="+254 700 000000"
                   value={adminPhone}
                   onChange={(e) => setAdminPhone(e.target.value)}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF]"
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring"
                 />
               </div>
               <div>
@@ -407,7 +407,7 @@ export function EditStationModal({ isOpen, onClose, stationData }: EditStationMo
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full sm:w-auto px-4 py-2 text-sm font-semibold text-white bg-[#02B2FF] hover:bg-[#00A0E8] rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-50 shadow-sm"
+              className="w-full sm:w-auto px-4 py-2 text-sm font-semibold text-white bg-primary hover:bg-primary-hover rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-50 shadow-sm"
             >
               {isSubmitting && <Loader2 size={14} className="animate-spin" />}
               {isSubmitting ? "Saving Changes..." : "Save Changes"}

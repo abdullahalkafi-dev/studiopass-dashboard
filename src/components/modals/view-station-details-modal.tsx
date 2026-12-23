@@ -111,13 +111,13 @@ export function ViewStationDetailsModal({ isOpen, onClose, data }: ViewStationDe
               <div className="text-white pb-0.5">
                 <div className="flex items-center gap-2">
                   <h2 className="text-lg font-bold drop-shadow-sm">{name}</h2>
-                  <span className="px-2 py-0.5 rounded-md bg-white/20 text-white text-[11px] font-mono font-medium backdrop-blur-md uppercase">
+                  <span className="px-2 py-0.5 rounded-md bg-white/20 text-white text-[11px] tabular-nums font-medium backdrop-blur-md uppercase">
                     {stationCode}
                   </span>
                 </div>
                 <div className="flex items-center gap-2 mt-1 text-xs text-white/80">
                   <span className="capitalize flex items-center gap-1">
-                    <CategoryIcon size={13} className="text-[#02B2FF]" />
+                    <CategoryIcon size={13} className="text-link" />
                     {category} Station
                   </span>
                 </div>
@@ -137,7 +137,7 @@ export function ViewStationDetailsModal({ isOpen, onClose, data }: ViewStationDe
           {/* Overview Section */}
           <div className="space-y-3">
             <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide flex items-center gap-1.5">
-              <Building2 size={14} className="text-[#02B2FF]" />
+              <Building2 size={14} className="text-link" />
               Station Information
             </div>
 
@@ -167,14 +167,14 @@ export function ViewStationDetailsModal({ isOpen, onClose, data }: ViewStationDe
               {website && (
                 <div className="sm:col-span-2 flex items-center justify-between p-3 rounded-xl border border-border bg-muted/20">
                   <div className="flex items-center gap-2.5">
-                    <Globe size={16} className="text-[#02B2FF] shrink-0" />
+                    <Globe size={16} className="text-link shrink-0" />
                     <div>
                       <div className="text-[11px] text-muted-foreground font-medium">Official Website</div>
                       <a
                         href={website.startsWith("http") ? website : `https://${website}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-xs font-semibold text-[#02B2FF] hover:underline flex items-center gap-1 mt-0.5"
+                        className="text-xs font-semibold text-link hover:underline flex items-center gap-1 mt-0.5"
                       >
                         {website}
                         <ExternalLink size={11} />
@@ -190,7 +190,7 @@ export function ViewStationDetailsModal({ isOpen, onClose, data }: ViewStationDe
           {adminObj && (
             <div className="border-t border-border pt-5 space-y-3">
               <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide flex items-center gap-1.5">
-                <ShieldCheck size={14} className="text-[#02B2FF]" />
+                <ShieldCheck size={14} className="text-link" />
                 Station Admin Contact Account
               </div>
 
@@ -200,7 +200,7 @@ export function ViewStationDetailsModal({ isOpen, onClose, data }: ViewStationDe
                     <Avatar initials={adminObj.fullName?.charAt(0) || "A"} size="md" />
                     <div>
                       <div className="text-sm font-bold text-foreground">{adminObj.fullName || "Admin"}</div>
-                      <div className="text-xs text-muted-foreground font-mono">Role: Station Admin</div>
+                      <div className="text-xs text-muted-foreground tabular-nums">Role: Station Admin</div>
                     </div>
                   </div>
                   <StatusBadge
@@ -223,7 +223,7 @@ export function ViewStationDetailsModal({ isOpen, onClose, data }: ViewStationDe
                     </div>
                   )}
                   {adminObj.createdAt && (
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground font-mono sm:col-span-2">
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground tabular-nums sm:col-span-2">
                       <Calendar size={13} className="text-muted-foreground flex-shrink-0" />
                       <span>Created {formatDate(adminObj.createdAt, timezone)}</span>
                     </div>

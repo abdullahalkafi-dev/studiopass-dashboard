@@ -146,7 +146,7 @@ export default function PresenterDashboard() {
               <p className="text-sm opacity-80">{currentShow.station?.name}</p>
             </div>
             <div className="text-left sm:text-right">
-              <p className="text-3xl sm:text-5xl font-bold font-mono">
+              <p className="text-3xl sm:text-5xl font-bold tabular-nums">
                 {formatClock12h(now, timezone)}
               </p>
               {currentShow.timeRemainingMinutes > 0 && (
@@ -184,8 +184,8 @@ export default function PresenterDashboard() {
           label="Messages"
           value={String(totalMessages)}
           sub="Total messages received"
-          icon={<MessageSquare size={16} className="text-[#02B2FF]" />}
-          iconBg="bg-[#EFF8FF] dark:bg-white/10"
+          icon={<MessageSquare size={16} className="text-link" />}
+          iconBg="bg-tint dark:bg-white/10"
         />
         <KpiCard
           label="Unreplied"
@@ -248,17 +248,17 @@ export default function PresenterDashboard() {
                   key={thread.msisdn || idx}
                   onClick={() => setSelectedThreadIdx(idx)}
                   className={`w-full text-left px-4 py-3 border-b border-border hover:bg-muted/30 transition-colors ${
-                    selectedThreadIdx === idx ? "bg-[#EFF8FF]/50 border-l-2 border-l-[#02B2FF]" : ""
+                    selectedThreadIdx === idx ? "bg-tint border-l-2 border-l-[#02B2FF]" : ""
                   }`}
                 >
                   <div className="flex items-center justify-between mb-1">
                     <span className="text-xs font-semibold text-foreground">{thread.msisdn || "Unknown"}</span>
-                    <span className="text-[10px] text-muted-foreground font-['JetBrains_Mono',monospace]">
+                    <span className="text-[10px] text-muted-foreground tabular-nums">
                       {thread.showName || currentShow?.name || ""}
                     </span>
                   </div>
                   <p className="text-[11px] text-muted-foreground truncate flex items-center gap-1">
-                    <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${(thread.unrepliedCount || 0) > 0 ? "bg-[#02B2FF]" : "bg-emerald-400"}`} />
+                    <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${(thread.unrepliedCount || 0) > 0 ? "bg-primary" : "bg-emerald-400"}`} />
                     {thread.lastMessage || "No messages"}
                   </p>
                 </button>
@@ -288,7 +288,7 @@ export default function PresenterDashboard() {
                     <p className="text-xs text-muted-foreground">{selectedThread.showName || currentShow?.name || "Show"} · {selectedThread.count || 0} messages</p>
                   </div>
                   <span className={`px-2 py-1 rounded-full text-[10px] font-semibold ${
-                    (selectedThread.unrepliedCount || 0) > 0 ? "bg-[#02B2FF]/10 text-[#02B2FF]" : "bg-emerald-100 text-emerald-600"
+                    (selectedThread.unrepliedCount || 0) > 0 ? "bg-tint text-link" : "bg-emerald-100 text-emerald-600"
                   }`}>
                     {(selectedThread.unrepliedCount || 0) > 0 ? "Needs Reply" : "Replied"}
                   </span>
@@ -309,7 +309,7 @@ export default function PresenterDashboard() {
                           <div
                             className={`max-w-[85%] rounded-lg px-3 py-2 ${
                               msg.senderType === "station"
-                                ? "bg-[#02B2FF]/10 text-foreground"
+                                ? "bg-tint text-foreground"
                                 : "bg-card border border-border text-foreground"
                             }`}
                           >
@@ -337,12 +337,12 @@ export default function PresenterDashboard() {
                     onChange={(e) => setReplyText(e.target.value)}
                     onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && handleSendReply()}
                     placeholder="Type your reply (use a template)..."
-                    className="flex-1 px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all"
+                    className="flex-1 px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all"
                   />
                   <button
                     onClick={handleSendReply}
                     disabled={!replyText.trim() || isSendingReply}
-                    className="flex items-center gap-2 px-4 py-2.5 bg-[#02B2FF] text-white rounded-lg text-sm font-semibold hover:bg-[#00A0E8] transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="flex items-center gap-2 px-4 py-2.5 bg-primary text-white rounded-lg text-sm font-semibold hover:bg-primary-hover transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <Send size={14} /> {isSendingReply ? "Sending..." : "Send"}
                   </button>
@@ -362,10 +362,10 @@ export default function PresenterDashboard() {
 
       {/* Quick Links */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Link href="/presenter" className="bg-card rounded-xl border border-border shadow-sm p-4 hover:border-[#02B2FF]/30 hover:shadow-md transition-all group">
+        <Link href="/presenter" className="bg-card rounded-xl border border-border shadow-sm p-4 hover:border-ring/30 hover:shadow-md transition-all group">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#EFF8FF] dark:bg-white/10 flex items-center justify-center group-hover:bg-[#02B2FF]/10 transition-colors">
-              <Radio size={18} className="text-[#02B2FF]" />
+            <div className="w-10 h-10 rounded-xl bg-tint dark:bg-white/10 flex items-center justify-center group-hover:bg-tint transition-colors">
+              <Radio size={18} className="text-link" />
             </div>
             <div>
               <p className="text-sm font-bold text-foreground">My Shows</p>
@@ -373,10 +373,10 @@ export default function PresenterDashboard() {
             </div>
           </div>
         </Link>
-        <Link href="/presenter/messages" className="bg-card rounded-xl border border-border shadow-sm p-4 hover:border-[#02B2FF]/30 hover:shadow-md transition-all group">
+        <Link href="/presenter/messages" className="bg-card rounded-xl border border-border shadow-sm p-4 hover:border-ring/30 hover:shadow-md transition-all group">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#EFF8FF] dark:bg-white/10 flex items-center justify-center group-hover:bg-[#02B2FF]/10 transition-colors">
-              <MessageSquare size={18} className="text-[#02B2FF]" />
+            <div className="w-10 h-10 rounded-xl bg-tint dark:bg-white/10 flex items-center justify-center group-hover:bg-tint transition-colors">
+              <MessageSquare size={18} className="text-link" />
             </div>
             <div>
               <p className="text-sm font-bold text-foreground">All Messages</p>
@@ -384,10 +384,10 @@ export default function PresenterDashboard() {
             </div>
           </div>
         </Link>
-        <Link href="/presenter/listener-statements" className="bg-card rounded-xl border border-border shadow-sm p-4 hover:border-[#02B2FF]/30 hover:shadow-md transition-all group">
+        <Link href="/presenter/listener-statements" className="bg-card rounded-xl border border-border shadow-sm p-4 hover:border-ring/30 hover:shadow-md transition-all group">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#EFF8FF] dark:bg-white/10 flex items-center justify-center group-hover:bg-[#02B2FF]/10 transition-colors">
-              <FileText size={18} className="text-[#02B2FF]" />
+            <div className="w-10 h-10 rounded-xl bg-tint dark:bg-white/10 flex items-center justify-center group-hover:bg-tint transition-colors">
+              <FileText size={18} className="text-link" />
             </div>
             <div>
               <p className="text-sm font-bold text-foreground">Statements</p>

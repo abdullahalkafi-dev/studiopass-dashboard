@@ -20,7 +20,7 @@ const RANK_BADGES: Record<number, string> = {
 };
 
 const AVATAR_COLORS = [
-  "bg-[#02B2FF] text-white",
+  "bg-primary text-white",
   "bg-emerald-500 text-white",
   "bg-amber-500 text-white",
   "bg-violet-500 text-white",
@@ -31,7 +31,7 @@ const AVATAR_COLORS = [
 ];
 
 const ACTIVITY_ICONS: Record<string, { icon: any; color: string }> = {
-  message: { icon: MessageSquare, color: "text-[#02B2FF]" },
+  message: { icon: MessageSquare, color: "text-link" },
   poll: { icon: Star, color: "text-amber-500" },
   call: { icon: Phone, color: "text-emerald-500" },
 };
@@ -59,7 +59,7 @@ export default function FanDetailContent({ id }: { id: string }) {
   if (isLoading) {
     return (
       <div className="space-y-6">
-        <Link href="/top-fans" className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-[#02B2FF] transition-colors">
+        <Link href="/top-fans" className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-link transition-colors">
           <ArrowLeft size={13} /> Back to Top Fans
         </Link>
         <div className="space-y-4">
@@ -73,7 +73,7 @@ export default function FanDetailContent({ id }: { id: string }) {
   if (isError || !fan) {
     return (
       <div className="space-y-6">
-        <Link href="/top-fans" className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-[#02B2FF] transition-colors">
+        <Link href="/top-fans" className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-link transition-colors">
           <ArrowLeft size={13} /> Back to Top Fans
         </Link>
         <div className="text-center py-12">
@@ -90,7 +90,7 @@ export default function FanDetailContent({ id }: { id: string }) {
 
   return (
     <div className="space-y-6 max-w-3xl">
-      <Link href="/top-fans" className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-[#02B2FF] transition-colors">
+      <Link href="/top-fans" className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-link transition-colors">
         <ArrowLeft size={13} /> Back to Top Fans
       </Link>
 
@@ -128,7 +128,7 @@ export default function FanDetailContent({ id }: { id: string }) {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-0">
           <div className="px-6 py-4 border-b sm:border-r border-border">
             <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide mb-1">Phone Number</div>
-            <div className="text-sm font-medium text-foreground font-['JetBrains_Mono',monospace]">{fan.phone || "N/A"}</div>
+            <div className="text-sm font-medium text-foreground tabular-nums">{fan.phone || "N/A"}</div>
           </div>
           <div className="px-6 py-4 border-b border-border">
             <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide mb-1">Current Rank</div>
@@ -155,24 +155,24 @@ export default function FanDetailContent({ id }: { id: string }) {
         <div className="divide-y divide-border">
           <div className="px-6 py-3.5 flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <MessageSquare size={14} className="text-[#02B2FF]" />
+              <MessageSquare size={14} className="text-link" />
               <span className="text-sm text-foreground">Total Messages</span>
             </div>
-            <span className="text-sm font-bold text-[#02B2FF] font-['JetBrains_Mono',monospace]">{fan.messages ?? 0}</span>
+            <span className="text-sm font-bold text-link tabular-nums">{fan.messages ?? 0}</span>
           </div>
           <div className="px-6 py-3.5 flex items-center justify-between">
             <div className="flex items-center gap-3">
               <Phone size={14} className="text-emerald-500" />
               <span className="text-sm text-foreground">Total Calls</span>
             </div>
-            <span className="text-sm font-bold text-emerald-500 font-['JetBrains_Mono',monospace]">{fan.calls ?? 0}</span>
+            <span className="text-sm font-bold text-emerald-500 tabular-nums">{fan.calls ?? 0}</span>
           </div>
           <div className="px-6 py-3.5 flex items-center justify-between">
             <div className="flex items-center gap-3">
               <Star size={14} className="text-amber-500" />
               <span className="text-sm text-foreground">Poll Participations</span>
             </div>
-            <span className="text-sm font-bold text-amber-500 font-['JetBrains_Mono',monospace]">{fan.polls ?? 0}</span>
+            <span className="text-sm font-bold text-amber-500 tabular-nums">{fan.polls ?? 0}</span>
           </div>
           <div className="px-6 py-3.5 flex items-center justify-between">
             <div className="flex items-center gap-3">
@@ -204,7 +204,7 @@ export default function FanDetailContent({ id }: { id: string }) {
                   <div className="flex-1 min-w-0">
                     <p className="text-sm text-foreground break-words">{activity.action}</p>
                   </div>
-                  <span className="text-xs text-muted-foreground font-['JetBrains_Mono',monospace] shrink-0">
+                  <span className="text-xs text-muted-foreground tabular-nums shrink-0">
                     {activity.time ? formatDateTime(activity.time, timezone) : ""}
                   </span>
                 </div>

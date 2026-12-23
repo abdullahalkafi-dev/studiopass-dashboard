@@ -7,7 +7,7 @@ export default function DashboardNotFound() {
       <p className="mt-1 text-sm text-muted-foreground">This page does not exist or was moved.</p>
       <Link
         href="/"
-        className="mt-4 rounded-lg bg-[#02B2FF] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#0092D8]"
+        className="mt-4 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-hover"
       >
         Back to the dashboard
       </Link>

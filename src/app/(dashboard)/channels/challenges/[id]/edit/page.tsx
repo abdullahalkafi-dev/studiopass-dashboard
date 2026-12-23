@@ -21,7 +21,7 @@ import {
 import { ChallengeBannerField } from "@/components/challenges/challenge-banner-field";
 import { TimePicker } from "@/components/shared/time-picker";
 
-const SELECT_CLASS = "w-full appearance-none px-3 py-2.5 pr-8 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed";
+const SELECT_CLASS = "w-full appearance-none px-3 py-2.5 pr-8 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed";
 const REQUIRED_ASTERISK = <span className="text-red-500 ml-0.5">*</span>;
 
 const schema = z.object({
@@ -171,7 +171,7 @@ export default function EditChallengePage() {
   if (isLoadingChallenge) {
     return (
       <div className="flex items-center justify-center h-64">
-        <Loader2 size={20} className="animate-spin text-[#02B2FF]" />
+        <Loader2 size={20} className="animate-spin text-link" />
       </div>
     );
   }
@@ -182,7 +182,7 @@ export default function EditChallengePage() {
         <p className="text-sm text-muted-foreground">Challenge not found.</p>
         <Link
           href="/channels/challenges"
-          className="text-sm text-[#02B2FF] hover:underline mt-2 inline-block"
+          className="text-sm text-link hover:underline mt-2 inline-block"
         >
           Back to Challenges
         </Link>
@@ -196,7 +196,7 @@ export default function EditChallengePage() {
     <div className="max-w-3xl space-y-6">
       <Link
         href="/channels/challenges"
-        className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-[#02B2FF] transition-colors"
+        className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-link transition-colors"
       >
         <ArrowLeft size={13} /> Back to Challenges
       </Link>
@@ -241,7 +241,7 @@ export default function EditChallengePage() {
             <textarea
               {...register("description")}
               rows={3}
-              className="w-full p-3 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all"
+              className="w-full p-3 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all"
               placeholder="Provide context or rules for participants..."
             />
             {errors.description && (
@@ -410,7 +410,7 @@ export default function EditChallengePage() {
                     timeLimit: 30,
                   })
                 }
-                className="gap-1.5 text-xs text-[#02B2FF] border-[#02B2FF]/30 hover:bg-[#EFF8FF]"
+                className="gap-1.5 text-xs text-link border-ring/30 hover:bg-tint"
               >
                 <Plus size={14} /> Add Question
               </Button>
@@ -443,7 +443,7 @@ export default function EditChallengePage() {
           <Button
             type="submit"
             disabled={isSubmitting}
-            className="bg-[#02B2FF] hover:bg-[#00A0E8] text-white"
+            className="bg-primary hover:bg-primary-hover text-white"
           >
             {isSubmitting ? (
               <Loader2 size={16} className="animate-spin" />
@@ -519,7 +519,7 @@ function EditQuestionCard({
                   setValue(`questions.${qIndex}.options.${idx}.isCorrect` as const, idx === optIndex);
                 });
               }}
-              className="text-[#02B2FF] focus:ring-[#02B2FF]"
+              className="text-link focus:ring-ring"
             />
             <Input
               {...register(`questions.${qIndex}.options.${optIndex}.label` as const)}
@@ -543,7 +543,7 @@ function EditQuestionCard({
         <button
           type="button"
           onClick={() => appendOption({ label: "", isCorrect: false })}
-          className="flex items-center gap-1 text-xs text-[#02B2FF] hover:text-[#00A0E8] transition-colors mt-1"
+          className="flex items-center gap-1 text-xs text-link hover:text-link transition-colors mt-1"
         >
           <Plus size={12} /> Add Option
         </button>

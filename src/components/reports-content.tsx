@@ -229,7 +229,7 @@ export default function ReportsPage() {
   };
 
   const renderTable = () => {
-    const mono = "font-['JetBrains_Mono',monospace]";
+    const mono = "tabular-nums";
 
     if (activeTab === "revenue") {
       return (
@@ -249,7 +249,7 @@ export default function ReportsPage() {
               dynamicRevenueRows.map((row: any, idx: number) => (
                 <tr key={row.country + idx} className="border-b border-border last:border-0 hover:bg-muted/20 transition-colors">
                   <td className="px-5 py-3.5">
-                    <span className="text-xs text-muted-foreground font-['JetBrains_Mono',monospace]">{String(idx + 1).padStart(2, "0")}</span>
+                    <span className="text-xs text-muted-foreground tabular-nums">{String(idx + 1).padStart(2, "0")}</span>
                   </td>
                   <td className="px-5 py-3.5">
                     <div className="flex items-center gap-2">
@@ -298,12 +298,12 @@ export default function ReportsPage() {
                 return (
                   <tr key={poll._id || poll.id} className="border-b border-border last:border-0 hover:bg-muted/20 transition-colors">
                     <td className="px-5 py-3.5">
-                      <span className="text-xs text-muted-foreground font-['JetBrains_Mono',monospace]">{String(snIdx + 1).padStart(2, "0")}</span>
+                      <span className="text-xs text-muted-foreground tabular-nums">{String(snIdx + 1).padStart(2, "0")}</span>
                     </td>
                     <td className="px-5 py-3.5 text-xs font-semibold text-foreground">{poll.title}</td>
                     <td className={`px-5 py-3.5 text-center text-xs ${mono}`}>{categoryCount}</td>
                     <td className={`px-5 py-3.5 text-center text-xs ${mono}`}>{totalNominees}</td>
-                    <td className={`px-5 py-3.5 text-right text-xs font-semibold text-[#02B2FF] ${mono}`}>{poll.totalVotes || 0}</td>
+                    <td className={`px-5 py-3.5 text-right text-xs font-semibold text-link ${mono}`}>{poll.totalVotes || 0}</td>
                     <td className="px-5 py-3.5 text-center text-xs">
                       <span className={`px-2 py-0.5 text-[10px] font-bold rounded-full uppercase ${poll.billingMode === "credits" ? "bg-amber-500/10 text-amber-500" : "bg-emerald-500/10 text-emerald-500"}`}>
                         {poll.billingMode === "credits" ? `${poll.creditCost || 0} Credits` : "Free"}
@@ -344,7 +344,7 @@ export default function ReportsPage() {
               dynamicMessagesRows.map((row: any, idx: number) => (
                 <tr key={row.station + idx} className="border-b border-border last:border-0 hover:bg-muted/20 transition-colors">
                   <td className="px-5 py-3.5">
-                    <span className="text-xs text-muted-foreground font-['JetBrains_Mono',monospace]">{String(idx + 1).padStart(2, "0")}</span>
+                    <span className="text-xs text-muted-foreground tabular-nums">{String(idx + 1).padStart(2, "0")}</span>
                   </td>
                   <td className="px-5 py-3.5 text-xs font-semibold text-foreground">{row.station}</td>
                   <td className={`px-5 py-3.5 text-right text-xs font-medium ${mono}`}>{row.messages.toLocaleString()}</td>
@@ -381,7 +381,7 @@ export default function ReportsPage() {
               dynamicCallsRows.map((row: any, idx: number) => (
                 <tr key={row.station + idx} className="border-b border-border last:border-0 hover:bg-muted/20 transition-colors">
                   <td className="px-5 py-3.5">
-                    <span className="text-xs text-muted-foreground font-['JetBrains_Mono',monospace]">{String(idx + 1).padStart(2, "0")}</span>
+                    <span className="text-xs text-muted-foreground tabular-nums">{String(idx + 1).padStart(2, "0")}</span>
                   </td>
                   <td className="px-5 py-3.5 text-xs font-semibold text-foreground">{row.station}</td>
                   <td className={`px-5 py-3.5 text-right text-xs font-medium ${mono}`}>{row.total.toLocaleString()}</td>
@@ -418,7 +418,7 @@ export default function ReportsPage() {
               dynamicListenersRows.map((row: any, idx: number) => (
                 <tr key={row.station + idx} className="border-b border-border last:border-0 hover:bg-muted/20 transition-colors">
                   <td className="px-5 py-3.5">
-                    <span className="text-xs text-muted-foreground font-['JetBrains_Mono',monospace]">{String(idx + 1).padStart(2, "0")}</span>
+                    <span className="text-xs text-muted-foreground tabular-nums">{String(idx + 1).padStart(2, "0")}</span>
                   </td>
                   <td className="px-5 py-3.5 text-xs font-semibold text-foreground">{row.station}</td>
                   <td className={`px-5 py-3.5 text-right text-xs font-medium ${mono}`}>{row.listeners.toLocaleString()}</td>
@@ -454,7 +454,7 @@ export default function ReportsPage() {
               dynamicCampaignsRows.map((row: any, idx: number) => (
                 <tr key={row.station + idx} className="border-b border-border last:border-0 hover:bg-muted/20 transition-colors">
                   <td className="px-5 py-3.5">
-                    <span className="text-xs text-muted-foreground font-['JetBrains_Mono',monospace]">{String(idx + 1).padStart(2, "0")}</span>
+                    <span className="text-xs text-muted-foreground tabular-nums">{String(idx + 1).padStart(2, "0")}</span>
                   </td>
                   <td className="px-5 py-3.5 text-xs font-semibold text-foreground">{row.station}</td>
                   <td className={`px-5 py-3.5 text-right text-xs font-medium ${mono}`}>{row.activeCampaigns.toLocaleString()}</td>
@@ -482,7 +482,7 @@ export default function ReportsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50 shrink-0">
-            <BarChart3 className="h-5 w-5 text-[#02B2FF]" />
+            <BarChart3 className="h-5 w-5 text-link" />
           </div>
           <div>
             <h1 className="text-lg sm:text-xl font-bold text-foreground">Reports</h1>
@@ -494,7 +494,7 @@ export default function ReportsPage() {
             </p>
           </div>
         </div>
-        <Button variant="default" className="gap-1.5 bg-[#02B2FF] text-white hover:bg-[#02B2FF]/90 w-full sm:w-auto justify-center">
+        <Button variant="default" className="gap-1.5 bg-primary text-white hover:bg-primary/90 w-full sm:w-auto justify-center">
           <Download size={16} />
           Export Report
         </Button>
@@ -514,7 +514,7 @@ export default function ReportsPage() {
               <select
                 value={selectedCountry}
                 onChange={(e) => handleCountryChange(e.target.value)}
-                className="w-full sm:w-auto appearance-none pr-8 px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all cursor-pointer"
+                className="w-full sm:w-auto appearance-none pr-8 px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all cursor-pointer"
               >
                 <option value="">All Countries</option>
                 {countriesList.map((c: any) => (
@@ -533,7 +533,7 @@ export default function ReportsPage() {
               <select
                 value={selectedPartner}
                 onChange={(e) => handlePartnerChange(e.target.value)}
-                className="w-full sm:w-auto appearance-none pr-8 px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all cursor-pointer"
+                className="w-full sm:w-auto appearance-none pr-8 px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all cursor-pointer"
               >
                 <option value="">All Partners</option>
                 {partnersList.map((p: any) => (
@@ -552,7 +552,7 @@ export default function ReportsPage() {
               <select
                 value={selectedStation}
                 onChange={(e) => setSelectedStation(e.target.value)}
-                className="w-full sm:w-auto appearance-none pr-8 px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all cursor-pointer"
+                className="w-full sm:w-auto appearance-none pr-8 px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all cursor-pointer"
               >
                 <option value="">All Stations</option>
                 {stationsList.map((s: any) => (
@@ -570,7 +570,7 @@ export default function ReportsPage() {
             <select
               value={dateRange}
               onChange={(e) => setDateRange(e.target.value)}
-              className="w-full sm:w-auto appearance-none pr-8 px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all cursor-pointer"
+              className="w-full sm:w-auto appearance-none pr-8 px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all cursor-pointer"
             >
               <option value="">Date Range</option>
               <option value="year">This Year</option>
@@ -651,7 +651,7 @@ export default function ReportsPage() {
                 onClick={() => setActiveTab(tab.key)}
                 className={`flex items-center gap-1.5 border-b-2 px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-medium transition-colors whitespace-nowrap ${
                   isActive
-                    ? "border-[#02B2FF] text-[#02B2FF]"
+                    ? "border-ring text-link"
                     : "border-transparent text-muted-foreground hover:text-foreground hover:border-gray-300"
                 }`}
               >
@@ -667,7 +667,7 @@ export default function ReportsPage() {
               key={p}
               onClick={() => setPeriod(p)}
               className={`px-3 py-1 rounded-md text-xs font-semibold capitalize transition-all ${
-                period === p ? "bg-background dark:bg-white/15 text-[#02B2FF] shadow-sm" : "text-muted-foreground hover:text-foreground"
+                period === p ? "bg-background dark:bg-white/15 text-link shadow-sm" : "text-muted-foreground hover:text-foreground"
               }`}
             >
               {p}

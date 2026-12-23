@@ -32,7 +32,7 @@ interface IncomingCallNotificationProps {
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 const AVATAR_COLORS = [
-  "bg-[#02B2FF] text-white",
+  "bg-primary text-white",
   "bg-emerald-500 text-white",
   "bg-violet-500 text-white",
   "bg-amber-500 text-white",
@@ -103,14 +103,14 @@ function CallCard({
       `}
     >
       {/* Accent stripe */}
-      <div className={`absolute left-0 top-0 bottom-0 w-1 rounded-l-xl ${isOnCall ? "bg-amber-500" : "bg-[#02B2FF]"}`} />
+      <div className={`absolute left-0 top-0 bottom-0 w-1 rounded-l-xl ${isOnCall ? "bg-amber-500" : "bg-primary"}`} />
 
       <div className="pl-4 pr-3 pt-3 pb-3">
         {/* Top row: label + dismiss */}
         <div className="flex items-center justify-between mb-2.5">
           <div className="flex items-center gap-1.5">
-            <span className={`w-1.5 h-1.5 rounded-full animate-pulse ${isOnCall ? "bg-amber-500" : "bg-[#02B2FF]"}`} />
-            <span className={`text-[10px] font-bold uppercase tracking-wide ${isOnCall ? "text-amber-500" : "text-[#02B2FF]"}`}>
+            <span className={`w-1.5 h-1.5 rounded-full animate-pulse ${isOnCall ? "bg-amber-500" : "bg-primary"}`} />
+            <span className={`text-[10px] font-bold uppercase tracking-wide ${isOnCall ? "text-amber-500" : "text-link"}`}>
               {isOnCall ? "Incoming (On Air)" : "Incoming Call"}
             </span>
           </div>
@@ -125,7 +125,7 @@ function CallCard({
 
         {/* Caller info */}
         <div className="flex items-center gap-3 mb-3">
-          <Avatar className="w-11 h-11 shrink-0 ring-2 ring-[#02B2FF]/30">
+          <Avatar className="w-11 h-11 shrink-0 ring-2 ring-ring/30">
             {call.callerAvatar && (
               <AvatarImage
                 src={resolveUrl(call.callerAvatar)}
@@ -143,7 +143,7 @@ function CallCard({
               {call.callerName}
             </p>
             {call.callerPhone && (
-              <p className="text-xs text-muted-foreground font-mono truncate">
+              <p className="text-xs text-muted-foreground tabular-nums truncate">
                 {call.callerPhone}
               </p>
             )}
@@ -156,7 +156,7 @@ function CallCard({
           {/* Wait time */}
           <div className="flex flex-col items-end gap-0.5 shrink-0">
             <Clock size={10} className="text-amber-500" />
-            <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400 font-mono">
+            <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400 tabular-nums">
               {formatWait(waitSecs)}
             </span>
           </div>
@@ -170,7 +170,7 @@ function CallCard({
             className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg
               text-white text-xs font-semibold active:scale-95 transition-all
               disabled:opacity-60 disabled:cursor-not-allowed ${
-                isOnCall ? "bg-amber-500 hover:bg-amber-600" : "bg-[#02B2FF] hover:bg-[#00A0E8]"
+                isOnCall ? "bg-amber-500 hover:bg-amber-600" : "bg-primary hover:bg-primary-hover"
               }`}
           >
             {isAccepting ? (

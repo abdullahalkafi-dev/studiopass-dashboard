@@ -206,7 +206,7 @@ function ShowPollForm({
     <form onSubmit={handleSubmit} className="space-y-5">
       <div className="bg-card rounded-xl border border-border shadow-sm p-5 space-y-4">
         <div className="flex items-center gap-2 pb-2 border-b border-border">
-          <BarChart3 size={16} className="text-[#02B2FF]" />
+          <BarChart3 size={16} className="text-link" />
           <span className="text-sm font-bold text-foreground">Radio / TV Show Poll Details</span>
         </div>
 
@@ -220,7 +220,7 @@ function ShowPollForm({
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
             placeholder="e.g. What genre should we play next?"
-            className="w-full px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all"
+            className="w-full px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all"
           />
         </div>
 
@@ -234,7 +234,7 @@ function ShowPollForm({
               <select
                 value={showId}
                 onChange={(e) => setShowId(e.target.value)}
-                className="w-full appearance-none px-3 py-2.5 pr-9 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all cursor-pointer"
+                className="w-full appearance-none px-3 py-2.5 pr-9 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all cursor-pointer"
               >
                 <option value="">Select Show</option>
                 {shows.map((s: any) => (
@@ -255,7 +255,7 @@ function ShowPollForm({
               <select
                 value={duration}
                 onChange={(e) => setDuration(e.target.value)}
-                className="w-full appearance-none px-3 py-2.5 pr-9 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all cursor-pointer"
+                className="w-full appearance-none px-3 py-2.5 pr-9 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all cursor-pointer"
               >
                 <option value="">Select Poll Duration</option>
                 <option value="1">1 Hour</option>
@@ -281,7 +281,7 @@ function ShowPollForm({
             <button
               type="button"
               onClick={addOption}
-              className="text-xs font-semibold text-[#02B2FF] hover:underline flex items-center gap-1"
+              className="text-xs font-semibold text-link hover:underline flex items-center gap-1"
             >
               <Plus size={12} /> Add Option
             </button>
@@ -297,7 +297,7 @@ function ShowPollForm({
               value={opt.label}
               onChange={(e) => updateOptionText(idx, e.target.value)}
               placeholder={`Option ${idx + 1} text (Required)`}
-              className="flex-1 px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all"
+              className="flex-1 px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all"
             />
 
             {/* Option Image */}
@@ -315,7 +315,7 @@ function ShowPollForm({
                 </button>
               </div>
             ) : (
-              <label className="px-3 py-2.5 text-xs font-medium border border-dashed border-border rounded-lg hover:border-[#02B2FF] hover:bg-[#02B2FF]/5 text-muted-foreground hover:text-[#02B2FF] cursor-pointer transition-colors shrink-0 flex items-center gap-1.5">
+              <label className="px-3 py-2.5 text-xs font-medium border border-dashed border-border rounded-lg hover:border-ring hover:bg-tint text-muted-foreground hover:text-link cursor-pointer transition-colors shrink-0 flex items-center gap-1.5">
                 <input
                   type="file"
                   accept="image/*"
@@ -355,7 +355,7 @@ function ShowPollForm({
         <button
           type="submit"
           disabled={isLoading}
-          className="w-full sm:w-auto justify-center px-5 py-2.5 text-sm font-semibold bg-[#02B2FF] text-white rounded-lg hover:bg-[#00A0E8] transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
+          className="w-full sm:w-auto justify-center px-5 py-2.5 text-sm font-semibold bg-primary text-white rounded-lg hover:bg-primary-hover transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
         >
           {isLoading ? "Creating…" : "Create Poll"}
         </button>
@@ -489,7 +489,7 @@ function ChannelCategoryItem({
     <Card className="p-5 space-y-4 border border-border shadow-sm">
       <div className="flex items-center justify-between border-b border-border pb-3">
         <div className="flex items-center gap-2">
-          <span className="w-6 h-6 rounded-full bg-[#02B2FF]/10 text-[#02B2FF] flex items-center justify-center font-bold text-xs">
+          <span className="w-6 h-6 rounded-full bg-tint text-link flex items-center justify-center font-bold text-xs">
             {catIdx + 1}
           </span>
           <span className="text-sm font-bold text-foreground">Category #{catIdx + 1}</span>
@@ -527,7 +527,7 @@ function ChannelCategoryItem({
             variant="ghost"
             size="sm"
             onClick={() => appendNominee({ name: "", photo: "", description: "" })}
-            className="gap-1 text-xs text-[#02B2FF] hover:bg-[#EFF8FF] h-7 px-2"
+            className="gap-1 text-xs text-link hover:bg-tint h-7 px-2"
           >
             <Plus size={13} /> Add Nominee
           </Button>
@@ -601,7 +601,7 @@ function ChannelCategoryItem({
                           }}
                         />
                         {isUploading ? (
-                          <Loader2 size={16} className="animate-spin text-[#02B2FF]" />
+                          <Loader2 size={16} className="animate-spin text-link" />
                         ) : (
                           <div className="flex flex-col items-center">
                             <Upload size={14} className="text-muted-foreground mb-0.5" />
@@ -730,7 +730,7 @@ function ChannelPollForm({
       {/* Basic Info */}
       <Card className="p-5 space-y-4 border border-border shadow-sm">
         <div className="flex items-center gap-2 pb-2 border-b border-border">
-          <BarChart3 size={16} className="text-[#02B2FF]" />
+          <BarChart3 size={16} className="text-link" />
           <span className="text-sm font-bold text-foreground">Channel Voting Poll Info</span>
         </div>
 
@@ -748,7 +748,7 @@ function ChannelPollForm({
             {...register("description")}
             rows={3}
             placeholder="Describe the voting campaign rules, nominee criteria..."
-            className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all resize-none"
+            className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all resize-none"
           />
           {errors.description && <p className="text-xs text-red-500 mt-1">{errors.description.message}</p>}
         </div>
@@ -758,7 +758,7 @@ function ChannelPollForm({
       <Card className="p-5 space-y-4 border border-border shadow-sm overflow-visible relative z-10">
         <div className="flex items-center justify-between pb-2 border-b border-border">
           <div className="flex items-center gap-2">
-            <Clock size={16} className="text-[#02B2FF]" />
+            <Clock size={16} className="text-link" />
             <span className="text-sm font-bold text-foreground">Voting Schedule</span>
           </div>
           <span className="text-[11px] font-semibold text-muted-foreground bg-muted px-2 py-0.5 rounded-md">
@@ -809,7 +809,7 @@ function ChannelPollForm({
             <div className="relative">
               <select
                 {...register("billingMode")}
-                className="w-full appearance-none px-3 py-2.5 pr-9 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all cursor-pointer"
+                className="w-full appearance-none px-3 py-2.5 pr-9 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all cursor-pointer"
               >
                 <option value="free">Free Voting</option>
                 <option value="credits">Credit-Based (Paid Voting)</option>
@@ -853,7 +853,7 @@ function ChannelPollForm({
                 ],
               })
             }
-            className="gap-1 text-xs border-dashed border-[#02B2FF] text-[#02B2FF] hover:bg-[#02B2FF]/5"
+            className="gap-1 text-xs border-dashed border-ring text-link hover:bg-tint"
           >
             <Plus size={14} /> Add Category
           </Button>
@@ -891,7 +891,7 @@ function ChannelPollForm({
         <button
           type="submit"
           disabled={isSubmitting}
-          className="w-full sm:w-auto justify-center px-6 py-2.5 text-sm font-semibold bg-[#02B2FF] text-white rounded-lg hover:bg-[#00A0E8] transition-colors flex items-center gap-2 disabled:opacity-50 shadow-sm"
+          className="w-full sm:w-auto justify-center px-6 py-2.5 text-sm font-semibold bg-primary text-white rounded-lg hover:bg-primary-hover transition-colors flex items-center gap-2 disabled:opacity-50 shadow-sm"
         >
           {isSubmitting ? (
             <>
@@ -1057,13 +1057,13 @@ export default function PollsCreateContent() {
       <div className="bg-card rounded-xl border border-border shadow-sm p-5 space-y-4">
         <div className="flex items-center justify-between pb-2 border-b border-border">
           <div className="flex items-center gap-2">
-            <span className="w-6 h-6 rounded-full bg-[#02B2FF]/10 text-[#02B2FF] flex items-center justify-center font-bold text-xs">
+            <span className="w-6 h-6 rounded-full bg-tint text-link flex items-center justify-center font-bold text-xs">
               1
             </span>
             <span className="text-sm font-bold text-foreground">Select Target Station</span>
           </div>
           {targetStation && (
-            <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#02B2FF]/10 text-[#02B2FF] border border-[#02B2FF]/20">
+            <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-tint text-link border border-ring/20">
               {getStationTypeBadge(targetStation)}
             </span>
           )}
@@ -1085,7 +1085,7 @@ export default function PollsCreateContent() {
                     setStationId("");
                   }}
                   disabled={countriesLoading}
-                  className="w-full appearance-none px-3 py-2.5 pr-9 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all cursor-pointer"
+                  className="w-full appearance-none px-3 py-2.5 pr-9 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all cursor-pointer"
                 >
                   <option value="">{countriesLoading ? "Loading..." : "All Countries"}</option>
                   {countries.map((c: any) => (
@@ -1110,7 +1110,7 @@ export default function PollsCreateContent() {
                     setStationId("");
                   }}
                   disabled={partnersLoading}
-                  className="w-full appearance-none px-3 py-2.5 pr-9 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all cursor-pointer"
+                  className="w-full appearance-none px-3 py-2.5 pr-9 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all cursor-pointer"
                 >
                   <option value="">{partnersLoading ? "Loading..." : "All Partners"}</option>
                   {partners.map((p: any) => (
@@ -1136,7 +1136,7 @@ export default function PollsCreateContent() {
                 value={stationId}
                 onChange={(e) => setStationId(e.target.value)}
                 disabled={stationsLoading}
-                className="w-full appearance-none px-3 py-2.5 pr-9 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all cursor-pointer font-medium"
+                className="w-full appearance-none px-3 py-2.5 pr-9 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all cursor-pointer font-medium"
               >
                 <option value="">{stationsLoading ? "Loading stations..." : "Select Station"}</option>
                 {stations.map((s: any) => (
@@ -1182,7 +1182,7 @@ export default function PollsCreateContent() {
       ) : (
         /* Empty State Guidance */
         <div className="bg-card rounded-xl border border-dashed border-border p-10 text-center flex flex-col items-center justify-center space-y-3">
-          <div className="w-12 h-12 rounded-full bg-[#02B2FF]/10 text-[#02B2FF] flex items-center justify-center">
+          <div className="w-12 h-12 rounded-full bg-tint text-link flex items-center justify-center">
             <BarChart3 size={24} />
           </div>
           <h3 className="text-base font-semibold text-foreground">Select a Station to Configure Poll</h3>

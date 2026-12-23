@@ -55,7 +55,7 @@ export function PayoutLimitsPanel() {
 
       {isLoading ? (
         <div className="py-10 text-center text-muted-foreground">
-          <Loader2 size={20} className="animate-spin mx-auto mb-2 text-[#02B2FF]" /> Loading limits...
+          <Loader2 size={20} className="animate-spin mx-auto mb-2 text-link" /> Loading limits...
         </div>
       ) : isError ? (
         <div className="py-8 text-center text-xs text-destructive">
@@ -104,7 +104,7 @@ export function PayoutLimitsPanel() {
           </div>
 
           <div className="flex justify-end">
-            <Button onClick={handleSave} disabled={!canSave} className="bg-[#02B2FF] hover:bg-[#0295e0] text-white">
+            <Button onClick={handleSave} disabled={!canSave} className="bg-primary hover:bg-primary-hover text-white">
               {isSaving ? <Loader2 size={14} className="animate-spin mr-1.5" /> : <Save size={14} className="mr-1.5" />}
               Save limits
             </Button>

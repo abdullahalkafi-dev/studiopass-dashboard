@@ -118,7 +118,7 @@ export default function CreateMediaStationPage() {
 
   return (
     <div className="max-w-2xl space-y-6">
-      <Link href="/users/media-stations" className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-[#02B2FF] transition-colors">
+      <Link href="/users/media-stations" className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-link transition-colors">
         <ArrowLeft size={13} /> Back to Media Stations
       </Link>
 
@@ -158,7 +158,7 @@ export default function CreateMediaStationPage() {
                 <select
                   {...register("countryId")}
                   disabled={countriesLoading}
-                  className="w-full px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all appearance-none cursor-pointer disabled:bg-muted"
+                  className="w-full px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all appearance-none cursor-pointer disabled:bg-muted"
                 >
                   <option value="">{countriesLoading ? "Loading..." : "All Countries"}</option>
                   {countries.map((c: any) => (
@@ -171,7 +171,7 @@ export default function CreateMediaStationPage() {
                 <select
                   {...register("partnerId")}
                   disabled={partnersLoading}
-                  className="w-full px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all appearance-none cursor-pointer disabled:bg-muted"
+                  className="w-full px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all appearance-none cursor-pointer disabled:bg-muted"
                 >
                   <option value="">{partnersLoading ? "Loading..." : "All Partners"}</option>
                   {partners.map((p: any) => (
@@ -189,7 +189,7 @@ export default function CreateMediaStationPage() {
               <select
                 {...register("stationId")}
                 disabled={stationsLoading}
-                className="w-full px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all appearance-none cursor-pointer disabled:bg-muted"
+                className="w-full px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all appearance-none cursor-pointer disabled:bg-muted"
               >
                 <option value="">{stationsLoading ? "Loading..." : "Select Station"}</option>
                 {stations.map((s: any) => (
@@ -224,7 +224,7 @@ export default function CreateMediaStationPage() {
           </div>
 
           <div className="flex items-center gap-3 pt-2">
-            <Button type="submit" disabled={isLoading} className="bg-[#02B2FF] hover:bg-[#0190D0] text-white">
+            <Button type="submit" disabled={isLoading} className="bg-primary hover:bg-primary-hover text-white">
               {isLoading ? <Loader2 size={15} className="mr-2 animate-spin" /> : <Plus size={15} className="mr-2" />}
               {isLoading ? "Creating..." : "Create Media Station"}
             </Button>

@@ -50,11 +50,11 @@ export function PersistentCallBar() {
       <div className="flex items-center gap-3.5 min-w-0">
         {/* Pulsing On-Air Indicator */}
         <div className="relative shrink-0">
-          <Avatar className="w-11 h-11 ring-2 ring-[#02B2FF]/40 ring-offset-2 ring-offset-background">
+          <Avatar className="w-11 h-11 ring-2 ring-ring/40 ring-offset-2 ring-offset-background">
             {callerAvatar && (
               <AvatarImage src={resolveUrl(callerAvatar)} alt={callerName} />
             )}
-            <AvatarFallback className="bg-[#02B2FF] text-white text-xs font-bold">
+            <AvatarFallback className="bg-primary text-white text-xs font-bold">
               {initials}
             </AvatarFallback>
           </Avatar>
@@ -69,7 +69,7 @@ export function PersistentCallBar() {
             <span className="px-1.5 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wider bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
               Live On Air
             </span>
-            <span className="text-xs font-mono font-bold text-foreground">
+            <span className="text-xs tabular-nums font-bold text-foreground">
               {formatDuration(callDuration)}
             </span>
           </div>
@@ -77,7 +77,7 @@ export function PersistentCallBar() {
             {callerName}
           </p>
           {callerPhone && (
-            <p className="text-[11px] text-muted-foreground font-mono truncate">
+            <p className="text-[11px] text-muted-foreground tabular-nums truncate">
               {callerPhone}
             </p>
           )}
@@ -135,8 +135,8 @@ export function PersistentCallBar() {
         {/* Open full console */}
         <Link
           href="/calls"
-          className="p-2.5 rounded-xl bg-[#02B2FF]/10 text-[#02B2FF] hover:bg-[#02B2FF]/20
-            border border-[#02B2FF]/30 transition-all active:scale-95"
+          className="p-2.5 rounded-xl bg-tint text-link hover:bg-tint
+            border border-ring/30 transition-all active:scale-95"
           title="Open Call Console"
         >
           <ExternalLink size={16} />

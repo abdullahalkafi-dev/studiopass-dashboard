@@ -73,8 +73,8 @@ function ExportModal({ onClose }: { onClose: () => void }) {
       <div className="bg-popover rounded-2xl shadow-2xl w-full max-w-md mx-4" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between px-6 py-4 border-b border-border">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[#EFF8FF] flex items-center justify-center">
-              <Download size={15} className="text-[#02B2FF]" />
+            <div className="w-8 h-8 rounded-lg bg-tint flex items-center justify-center">
+              <Download size={15} className="text-link" />
             </div>
             <div>
               <div className="text-sm font-bold text-foreground">Export Transactions</div>
@@ -94,7 +94,7 @@ function ExportModal({ onClose }: { onClose: () => void }) {
                   key={f}
                   onClick={() => setFmt(f)}
                   className={`flex-1 py-2.5 rounded-lg border text-sm font-semibold transition-all flex flex-col items-center gap-1 ${
-                    fmt === f ? "bg-[#02B2FF] text-white border-[#02B2FF] shadow-sm" : "border-border text-foreground hover:bg-muted"
+                    fmt === f ? "bg-primary text-white border-ring shadow-sm" : "border-border text-foreground hover:bg-muted"
                   }`}
                 >
                   <span className="text-base leading-none">{f === "CSV" ? "📄" : f === "Excel" ? "📊" : "📑"}</span>
@@ -112,7 +112,7 @@ function ExportModal({ onClose }: { onClose: () => void }) {
             onClick={() => {
               onClose();
             }}
-            className="px-5 py-2.5 text-sm font-semibold bg-[#02B2FF] text-white rounded-lg hover:bg-[#00A0E8] transition-colors flex items-center gap-2"
+            className="px-5 py-2.5 text-sm font-semibold bg-primary text-white rounded-lg hover:bg-primary-hover transition-colors flex items-center gap-2"
           >
             <Download size={14} /> Export {fmt}
           </button>
@@ -168,8 +168,8 @@ function TxnDetailModal({ txn, onClose }: { txn: Txn; onClose: () => void }) {
               </div>
             </div>
             <div className="ml-auto text-right">
-              <div className="text-xl font-bold font-['JetBrains_Mono',monospace]">{txn.amount}</div>
-              <div className="text-xs opacity-75 font-['JetBrains_Mono',monospace]">{txn.currency}</div>
+              <div className="text-xl font-bold tabular-nums">{txn.amount}</div>
+              <div className="text-xs opacity-75 tabular-nums">{txn.currency}</div>
             </div>
           </div>
 
@@ -181,7 +181,7 @@ function TxnDetailModal({ txn, onClose }: { txn: Txn; onClose: () => void }) {
               {fields.map(([lbl, val, mono], i) => (
                 <div key={lbl} className={`px-5 py-4 ${i < fields.length - 1 ? "border-b border-border" : ""}`}>
                   <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5">{lbl}</div>
-                  <div className={`text-sm font-semibold text-foreground ${mono ? "font-['JetBrains_Mono',monospace] text-xs" : ""}`}>{val}</div>
+                  <div className={`text-sm font-semibold text-foreground ${mono ? "tabular-nums text-xs" : ""}`}>{val}</div>
                 </div>
               ))}
               <div className="col-span-1 sm:col-span-2 px-5 py-4 border-t border-border">
@@ -281,7 +281,7 @@ export default function MobileMoneyContent() {
         <div className="space-y-6">
           <div className="flex items-start justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#EFF8FF] flex items-center justify-center animate-pulse" />
+              <div className="w-10 h-10 rounded-xl bg-tint flex items-center justify-center animate-pulse" />
               <div className="space-y-2">
                 <div className="h-5 w-32 bg-muted rounded animate-pulse" />
                 <div className="h-3 w-64 bg-muted rounded animate-pulse" />
@@ -309,8 +309,8 @@ export default function MobileMoneyContent() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#EFF8FF] flex items-center justify-center shrink-0">
-            <Wallet size={18} className="text-[#02B2FF]" />
+          <div className="w-10 h-10 rounded-xl bg-tint flex items-center justify-center shrink-0">
+            <Wallet size={18} className="text-link" />
           </div>
           <div>
             <h1 className="text-xl font-bold text-foreground">Mobile Money</h1>
@@ -319,7 +319,7 @@ export default function MobileMoneyContent() {
         </div>
         <button
           onClick={() => setShowExport(true)}
-          className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 bg-[#02B2FF] text-white rounded-lg text-sm font-semibold hover:bg-[#00A0E8] transition-colors shadow-sm"
+          className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 bg-primary text-white rounded-lg text-sm font-semibold hover:bg-primary-hover transition-colors shadow-sm"
         >
           <Download size={14} /> Export Transactions
         </button>
@@ -331,8 +331,8 @@ export default function MobileMoneyContent() {
           label="Total Transactions"
           value={String(totalTransactions)}
           sub="All recorded payment transactions"
-          icon={<Hash size={16} className="text-[#02B2FF]" />}
-          iconBg="bg-[#EFF8FF]"
+          icon={<Hash size={16} className="text-link" />}
+          iconBg="bg-tint"
         />
         <KpiCard
           label="Total Revenue"
@@ -356,7 +356,7 @@ export default function MobileMoneyContent() {
                 setSearch(e.target.value);
                 setPg(1);
               }}
-              className="w-full pl-9 pr-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all"
+              className="w-full pl-9 pr-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all"
             />
           </div>
           {showCountryFilter && (
@@ -433,7 +433,7 @@ export default function MobileMoneyContent() {
                       <p className="text-sm font-semibold text-foreground">No transactions found</p>
                       <p className="text-xs text-muted-foreground">Try adjusting your search or filters</p>
                       {hasFilters && (
-                        <button onClick={clearFilters} className="mt-1 text-xs text-[#02B2FF] font-semibold hover:underline">
+                        <button onClick={clearFilters} className="mt-1 text-xs text-link font-semibold hover:underline">
                           Clear all filters
                         </button>
                       )}
@@ -444,16 +444,16 @@ export default function MobileMoneyContent() {
                 paged.map((t, snIdx: number) => (
                   <tr key={t.id} className="border-b border-border last:border-0 hover:bg-muted/20 transition-colors group">
                     <td className="px-4 py-3.5">
-                      <span className="text-xs text-muted-foreground font-['JetBrains_Mono',monospace]">{String((pg - 1) * PER + snIdx + 1).padStart(2, "0")}</span>
+                      <span className="text-xs text-muted-foreground tabular-nums">{String((pg - 1) * PER + snIdx + 1).padStart(2, "0")}</span>
                     </td>
                     <td className="px-4 py-3.5">
-                      <button onClick={() => setViewTxn(t)} className="text-xs font-semibold font-['JetBrains_Mono',monospace] text-[#02B2FF] hover:underline">
+                      <button onClick={() => setViewTxn(t)} className="text-xs font-semibold tabular-nums text-link hover:underline">
                         {t.id}
                       </button>
                     </td>
                     <td className="px-4 py-3.5 text-xs font-medium text-foreground">{t.userName}</td>
-                    <td className="px-4 py-3.5 text-xs font-['JetBrains_Mono',monospace] text-foreground">{t.msisdn || "—"}</td>
-                    <td className="px-4 py-3.5 text-xs font-bold font-['JetBrains_Mono',monospace] text-foreground">
+                    <td className="px-4 py-3.5 text-xs tabular-nums text-foreground">{t.msisdn || "—"}</td>
+                    <td className="px-4 py-3.5 text-xs font-bold tabular-nums text-foreground">
                       <div className="flex items-center gap-1.5">
                         {t.amount}
                         {t.isFree && (
@@ -480,7 +480,7 @@ export default function MobileMoneyContent() {
                       })()}
                     </td>
                     <td className="px-4 py-3.5">
-                      <span className="text-xs font-semibold font-['JetBrains_Mono',monospace] text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
+                      <span className="text-xs font-semibold tabular-nums text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
                         {t.currency}
                       </span>
                     </td>
@@ -499,11 +499,11 @@ export default function MobileMoneyContent() {
                         {t.status}
                       </span>
                     </td>
-                    <td className="px-4 py-3.5 text-xs font-['JetBrains_Mono',monospace] text-muted-foreground whitespace-nowrap">{t.created}</td>
+                    <td className="px-4 py-3.5 text-xs tabular-nums text-muted-foreground whitespace-nowrap">{t.created}</td>
                     <td className="px-4 py-3.5 text-center">
                       <button
                         onClick={() => setViewTxn(t)}
-                        className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-[#EFF8FF] text-muted-foreground hover:text-[#02B2FF] transition-all mx-auto"
+                        className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-tint text-muted-foreground hover:text-link transition-all mx-auto"
                         title="View transaction"
                       >
                         <Eye size={14} />

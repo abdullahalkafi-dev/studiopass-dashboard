@@ -53,7 +53,7 @@ export default function ShowDetailContent({ id }: { id: string }) {
   if (!show || error) {
     return (
       <div className="space-y-6">
-        <Link href="/station-management/shows" className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-[#02B2FF] transition-colors">
+        <Link href="/station-management/shows" className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-link transition-colors">
           <ArrowLeft size={13} /> Back to Shows
         </Link>
         <div className="text-center py-12">
@@ -72,7 +72,7 @@ export default function ShowDetailContent({ id }: { id: string }) {
 
   return (
     <div className="space-y-6 max-w-3xl">
-      <Link href="/station-management/shows" className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-[#02B2FF] transition-colors">
+      <Link href="/station-management/shows" className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-link transition-colors">
         <ArrowLeft size={13} /> Back to Shows
       </Link>
 
@@ -128,7 +128,7 @@ export default function ShowDetailContent({ id }: { id: string }) {
           </div>
           <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b sm:border-r border-border">
             <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide mb-1">Created Date</div>
-            <div className="text-sm font-medium text-foreground font-['JetBrains_Mono',monospace]">
+            <div className="text-sm font-medium text-foreground tabular-nums">
               {show.createdAt ? formatDate(show.createdAt, timezone) : "N/A"}
             </div>
           </div>
@@ -144,7 +144,7 @@ export default function ShowDetailContent({ id }: { id: string }) {
         {canEdit && (
           <button
             onClick={() => setIsEditing(true)}
-            className="flex items-center justify-center gap-2 px-4 py-2.5 bg-[#02B2FF] text-white rounded-lg text-sm font-semibold hover:bg-[#00A0E8] transition-colors shadow-sm"
+            className="flex items-center justify-center gap-2 px-4 py-2.5 bg-primary text-white rounded-lg text-sm font-semibold hover:bg-primary-hover transition-colors shadow-sm"
           >
             <Edit2 size={14} /> Edit Show
           </button>
@@ -268,7 +268,7 @@ function EditShowModal({
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF]"
+              className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring"
               placeholder="e.g. Morning Drive"
             />
           </div>
@@ -279,7 +279,7 @@ function EditShowModal({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={2}
-              className="w-full px-3.5 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] resize-none"
+              className="w-full px-3.5 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring resize-none"
               placeholder="Show description..."
             />
           </div>
@@ -296,7 +296,7 @@ function EditShowModal({
                     onClick={() => toggleDay(d.value)}
                     className={`px-3 py-1.5 text-xs font-semibold rounded-lg border transition-all ${
                       selected
-                        ? "bg-[#02B2FF] text-white border-[#02B2FF]"
+                        ? "bg-primary text-white border-ring"
                         : "bg-background text-muted-foreground border-border hover:bg-muted hover:text-foreground"
                     }`}
                   >
@@ -327,7 +327,7 @@ function EditShowModal({
             <select
               value={presenterId}
               onChange={(e) => setPresenterId(e.target.value)}
-              className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF]"
+              className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring"
             >
               <option value="">No Presenter (Unassigned)</option>
               {presenters.map((p: any) => (
@@ -343,7 +343,7 @@ function EditShowModal({
             <select
               value={status}
               onChange={(e) => setStatus(e.target.value as "Active" | "Inactive")}
-              className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF]"
+              className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring"
             >
               <option value="Active">Active</option>
               <option value="Inactive">Inactive</option>
@@ -361,7 +361,7 @@ function EditShowModal({
           <button
             onClick={handleSave}
             disabled={isLoading}
-            className="inline-flex items-center gap-2 px-5 py-2 text-sm font-semibold text-white bg-[#02B2FF] hover:bg-[#00A0E8] rounded-lg shadow-sm transition-colors disabled:opacity-50"
+            className="inline-flex items-center gap-2 px-5 py-2 text-sm font-semibold text-white bg-primary hover:bg-primary-hover rounded-lg shadow-sm transition-colors disabled:opacity-50"
           >
             {isLoading ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
             Save Changes

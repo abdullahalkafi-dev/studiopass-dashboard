@@ -35,7 +35,7 @@ const RANK_COLORS: Record<number, string> = {
 };
 
 const AVATAR_COLORS = [
-  "bg-[#02B2FF] text-white",
+  "bg-primary text-white",
   "bg-emerald-500 text-white",
   "bg-amber-500 text-white",
   "bg-violet-500 text-white",
@@ -97,8 +97,8 @@ export default function TopFansContent() {
         <KpiCard
           label="Messages Sent Today"
           value={String(totalMessages)}
-          icon={<MessageSquare size={16} className="text-[#02B2FF]" />}
-          iconBg="bg-[#EFF8FF]"
+          icon={<MessageSquare size={16} className="text-link" />}
+          iconBg="bg-tint"
         />
         <KpiCard
           label="Calls Participated"
@@ -120,7 +120,7 @@ export default function TopFansContent() {
                   onClick={() => setTab(t)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                     tab === t
-                      ? "bg-[#02B2FF] text-white"
+                      ? "bg-primary text-white"
                       : "text-muted-foreground hover:bg-muted"
                   }`}
                 >
@@ -153,7 +153,7 @@ export default function TopFansContent() {
                           {fan.rank}
                         </div>
                       ) : (
-                        <span className="text-xs text-muted-foreground font-['JetBrains_Mono',monospace] ml-1">#{fan.rank}</span>
+                        <span className="text-xs text-muted-foreground tabular-nums ml-1">#{fan.rank}</span>
                       )}
                     </div>
                   </td>
@@ -169,10 +169,10 @@ export default function TopFansContent() {
                     </div>
                   </td>
                   <td className="px-5 py-3.5 text-right">
-                    <span className="text-xs font-semibold text-foreground font-['JetBrains_Mono',monospace]">{fan.messages}</span>
+                    <span className="text-xs font-semibold text-foreground tabular-nums">{fan.messages}</span>
                   </td>
                   <td className="px-5 py-3.5 text-right">
-                    <span className="text-xs font-semibold text-foreground font-['JetBrains_Mono',monospace]">{fan.calls}</span>
+                    <span className="text-xs font-semibold text-foreground tabular-nums">{fan.calls}</span>
                   </td>
                   <td className="px-5 py-3.5">
                     <span className="text-xs text-muted-foreground">{fan.lastActive}</span>

@@ -31,7 +31,7 @@ import { useTimezone } from "@/hooks/use-timezone";
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 const AVATAR_COLORS = [
-  "bg-[#02B2FF] text-white",
+  "bg-primary text-white",
   "bg-emerald-500 text-white",
   "bg-violet-500 text-white",
   "bg-amber-500 text-white",
@@ -42,7 +42,7 @@ const AVATAR_COLORS = [
 ];
 
 const STATUS_COLORS: Record<string, string> = {
-  queued: "bg-[#02B2FF]/10 text-[#02B2FF]",
+  queued: "bg-tint text-link",
   answered: "bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400",
   rejected: "bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400",
   missed: "bg-amber-100 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400",
@@ -139,14 +139,14 @@ function WaitingCallerCard({
             {callerName}
           </p>
           {callerPhone && (
-            <p className="text-[11px] text-muted-foreground font-mono truncate">
+            <p className="text-[11px] text-muted-foreground tabular-nums truncate">
               {callerPhone}
             </p>
           )}
           {/* Wait time badge */}
           <div className="flex items-center gap-1 mt-1">
             <Clock size={10} className="text-amber-500 shrink-0" />
-            <span className="text-[10px] font-semibold text-amber-600 dark:text-amber-400 font-mono">
+            <span className="text-[10px] font-semibold text-amber-600 dark:text-amber-400 tabular-nums">
               {formatWait(waitSecs)}
             </span>
           </div>
@@ -163,7 +163,7 @@ function WaitingCallerCard({
           className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg
             text-white text-[11px] font-semibold active:scale-95 transition-all
             disabled:opacity-50 disabled:cursor-not-allowed ${
-              isOnCall ? "bg-amber-500 hover:bg-amber-600" : "bg-[#02B2FF] hover:bg-[#00A0E8]"
+              isOnCall ? "bg-amber-500 hover:bg-amber-600" : "bg-primary hover:bg-primary-hover"
             }`}
         >
           {isAccepting ? (
@@ -235,7 +235,7 @@ function ActiveCallPanel({
         {queueCount > 0 && (
           <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800 animate-pulse">
             <Users size={12} className="text-amber-600 dark:text-amber-400" />
-            <span className="text-xs font-bold text-amber-700 dark:text-amber-300 font-mono">
+            <span className="text-xs font-bold text-amber-700 dark:text-amber-300 tabular-nums">
               Waiting Calls ({queueCount})
             </span>
           </div>
@@ -244,22 +244,22 @@ function ActiveCallPanel({
 
       {/* Caller avatar — large with animated ring */}
       <div className="relative">
-        <Avatar className="w-24 h-24 ring-4 ring-[#02B2FF]/30 ring-offset-2 ring-offset-background">
+        <Avatar className="w-24 h-24 ring-4 ring-ring/30 ring-offset-2 ring-offset-background">
           {callerAvatar && (
             <AvatarImage src={resolveUrl(callerAvatar)} alt={callerName} />
           )}
-          <AvatarFallback className="bg-[#02B2FF] text-white text-2xl font-bold">
+          <AvatarFallback className="bg-primary text-white text-2xl font-bold">
             {getInitials(callerName)}
           </AvatarFallback>
         </Avatar>
-        <span className="absolute inset-0 rounded-full border-2 border-[#02B2FF]/40 animate-ping" />
+        <span className="absolute inset-0 rounded-full border-2 border-ring/40 animate-ping" />
       </div>
 
       {/* Caller info */}
       <div className="text-center">
         <p className="text-lg font-bold text-foreground">{callerName}</p>
         {callerPhone && (
-          <p className="text-sm text-muted-foreground font-mono mt-0.5">
+          <p className="text-sm text-muted-foreground tabular-nums mt-0.5">
             {callerPhone}
           </p>
         )}
@@ -267,7 +267,7 @@ function ActiveCallPanel({
 
       {/* Duration */}
       <div className="text-center">
-        <p className="text-3xl font-bold text-foreground font-mono tracking-widest">
+        <p className="text-3xl font-bold text-foreground tabular-nums tracking-widest">
           {formatDuration(duration)}
         </p>
         <p className="text-xs text-muted-foreground mt-1">Live Call Duration</p>
@@ -342,8 +342,8 @@ function IdlePanel({
         <button
           onClick={() => onAcceptNext(nextCaller)}
           disabled={isAcceptingNext}
-          className="mt-2 flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#02B2FF] text-white text-xs font-bold
-            hover:bg-[#00A0E8] active:scale-95 transition-all shadow-lg shadow-[#02B2FF]/20
+          className="mt-2 flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-white text-xs font-bold
+            hover:bg-primary-hover active:scale-95 transition-all shadow-lg shadow-ring/20
             disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {isAcceptingNext ? (
@@ -392,7 +392,7 @@ function HistoryRow({
         <p className="text-xs font-semibold text-foreground truncate">
           {callerName}
         </p>
-        <p className="text-[10px] text-muted-foreground font-mono">
+        <p className="text-[10px] text-muted-foreground tabular-nums">
           {formatTime12h(call.startedAt, call.stationTimezone || timezone)}
         </p>
       </div>
@@ -405,7 +405,7 @@ function HistoryRow({
           {call.status}
         </span>
         {call.duration != null && call.duration > 0 && (
-          <p className="text-[9px] text-muted-foreground font-mono mt-0.5">
+          <p className="text-[9px] text-muted-foreground tabular-nums mt-0.5">
             {formatDuration(call.duration)}
           </p>
         )}
@@ -553,14 +553,14 @@ export default function CallsContent() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
         {/* Waiting */}
         <div className="bg-card rounded-xl border border-border shadow-sm p-4 flex items-center gap-3">
-          <div className="w-9 h-9 rounded-full bg-[#EFF8FF] dark:bg-[#02B2FF]/20 flex items-center justify-center shrink-0">
-            <PhoneIncoming size={16} className="text-[#02B2FF]" />
+          <div className="w-9 h-9 rounded-full bg-tint dark:bg-tint flex items-center justify-center shrink-0">
+            <PhoneIncoming size={16} className="text-link" />
           </div>
           <div>
             <p className="text-[11px] text-muted-foreground font-medium">
               Waiting in Queue
             </p>
-            <p className="text-xl font-bold text-[#02B2FF]">
+            <p className="text-xl font-bold text-link">
               {waitingCallsCount}
             </p>
           </div>
@@ -600,13 +600,13 @@ export default function CallsContent() {
           {/* Panel header */}
           <div className="px-4 py-3 border-b border-border flex items-center justify-between shrink-0">
             <div className="flex items-center gap-2">
-              <PhoneIncoming size={14} className="text-[#02B2FF]" />
+              <PhoneIncoming size={14} className="text-link" />
               <span className="text-xs font-bold text-foreground">
                 Waiting Queue
               </span>
             </div>
             {waitingCallsCount > 0 && (
-              <span className="px-2 py-0.5 rounded-full bg-[#02B2FF] text-white text-[10px] font-bold">
+              <span className="px-2 py-0.5 rounded-full bg-primary text-white text-[10px] font-bold">
                 {waitingCallsCount}
               </span>
             )}

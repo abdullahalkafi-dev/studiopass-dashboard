@@ -71,7 +71,7 @@ export default function CreatePartnerAdminPage() {
     <div className="max-w-2xl space-y-6">
       <Link
         href="/users/partner-admins"
-        className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-[#02B2FF] transition-colors"
+        className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-link transition-colors"
       >
         <ArrowLeft size={13} /> Back to Partner Admins
       </Link>
@@ -107,7 +107,7 @@ export default function CreatePartnerAdminPage() {
                 <select
                   {...register("countryId")}
                   disabled={countriesLoading}
-                  className="w-full px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all appearance-none cursor-pointer"
+                  className="w-full px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all appearance-none cursor-pointer"
                 >
                   <option value="">
                     {countriesLoading ? "Loading..." : "Select Country"}
@@ -184,7 +184,7 @@ export default function CreatePartnerAdminPage() {
           </div>
 
           <div className="flex items-center gap-3 pt-2">
-            <Button type="submit" disabled={isLoading} className="bg-[#02B2FF] hover:bg-[#0190D0] text-white">
+            <Button type="submit" disabled={isLoading} className="bg-primary hover:bg-primary-hover text-white">
               {isLoading ? (
                 <Loader2 size={15} className="mr-2 animate-spin" />
               ) : (
