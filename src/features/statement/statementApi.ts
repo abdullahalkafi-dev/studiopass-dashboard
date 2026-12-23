@@ -8,12 +8,13 @@ export const statementApi = createApi({
   tagTypes: ["Statement"],
   endpoints: (builder) => ({
     getStatements: builder.query({
-      query: ({ page = 1, limit = 20, station, country, type, search, startDate, endDate, userId }) => {
+      query: ({ page = 1, limit = 20, station, show, country, type, search, startDate, endDate, userId }) => {
         const params = new URLSearchParams();
         params.set("page", String(page));
         params.set("limit", String(limit));
         if (userId) params.set("userId", userId);
         if (station) params.set("station", station);
+        if (show) params.set("show", show);
         if (country) params.set("country", country);
         if (type) params.set("type", type);
         if (search) params.set("search", search);
@@ -41,11 +42,15 @@ export const statementApi = createApi({
     }),
 
     exportStatements: builder.query({
-      query: ({ station, country, type, format = "csv" }) => {
+      query: ({ station, show, country, type, search, startDate, endDate, format = "csv" }) => {
         const params = new URLSearchParams();
         if (station) params.set("station", station);
+        if (show) params.set("show", show);
         if (country) params.set("country", country);
         if (type) params.set("type", type);
+        if (search) params.set("search", search);
+        if (startDate) params.set("startDate", startDate);
+        if (endDate) params.set("endDate", endDate);
         params.set("format", format);
         return {
           url: `/listener-statement/export?${params.toString()}`,
