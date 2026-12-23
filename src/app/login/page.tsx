@@ -1,13 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import {
   useLoginMutation,
   useVerify2FALoginMutation,
   useSetup2FAEnableMutation,
 } from "@/features/auth/authApi";
-import { Eye, EyeOff, Loader2, User, Lock, Headphones } from "lucide-react";
+import { Eye, EyeOff, Loader2, Headphones, Moon, Sun } from "lucide-react";
+import { useTheme } from "next-themes";
 import { toast } from "sonner";
 import { TwoFactorSetupModal } from "@/components/auth/two-factor-setup-modal";
 import { TwoFactorVerifyModal } from "@/components/auth/two-factor-verify-modal";
@@ -45,6 +46,9 @@ export default function LoginPage() {
   const [setup2FAEnable, { isLoading: isEnabling2FA }] = useSetup2FAEnableMutation();
 
   const router = useRouter();
+  const { resolvedTheme, setTheme } = useTheme();
+  const mounted = useSyncExternalStore(() => () => {}, () => true, () => false);
+  const dark = mounted && resolvedTheme === "dark";
   const reduxRole = useAppSelector((state) => state.auth.user?.role);
 
   const goHome = (payload?: any) => {
@@ -147,203 +151,113 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center p-3 sm:p-6 lg:p-8 bg-[#090E1A] antialiased">
-      <div className="w-full max-w-5xl overflow-hidden rounded-2xl sm:rounded-3xl border border-slate-800/80 shadow-2xl bg-[#0F172A] grid grid-cols-1 lg:grid-cols-12 lg:min-h-[640px]">
-        {/* LEFT BRANDING HERO (Col span 6) */}
-        <div className="lg:col-span-6 relative overflow-hidden p-6 sm:p-10 flex flex-col justify-between text-white border-b lg:border-b-0 lg:border-r border-slate-800/80 bg-[#061026]">
-          {/* Full-Bleed Hero Background Image */}
-          <div className="absolute inset-0 z-0">
-            <img
-              src="/login-hero.webp"
-              alt="StudioPass Audience Engagement"
-              className="w-full h-full object-cover object-top filter brightness-95 contrast-105"
-              onError={(e) => {
-                (e.target as HTMLElement).style.display = "none";
-              }}
-            />
-            {/* Gradients: Vignette at top for logo readability and at bottom for text readability */}
-            <div className="absolute inset-0 bg-gradient-to-t from-[#061026] via-transparent to-[#061026]/80 pointer-events-none" />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#061026]/40 via-transparent to-[#061026]/70 pointer-events-none" />
-          </div>
+    <div className="relative grid min-h-dvh place-items-center bg-[radial-gradient(circle_at_78%_22%,#d5eaff,transparent_48%)] bg-[#f2f5fa] p-2.5 text-foreground dark:bg-[radial-gradient(circle_at_78%_22%,#1b3558,transparent_48%)] dark:bg-[#17191c] min-[751px]:p-8">
+      <button
+        type="button"
+        onClick={() => setTheme(dark ? "light" : "dark")}
+        aria-label={dark ? "Use light theme" : "Use dark theme"}
+        className="absolute right-4 top-4 z-10 grid h-[42px] w-[42px] place-items-center rounded-[9px] border border-border bg-card text-muted-foreground hover:text-foreground"
+      >
+        {dark ? <Sun size={19} /> : <Moon size={19} />}
+      </button>
 
-          {/* Top Logo */}
-          <div className="relative z-10">
-            <div className="inline-flex items-center gap-3 px-3.5 py-2 rounded-2xl bg-black/40 backdrop-blur-md border border-white/10 shadow-lg">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#02B2FF] to-[#0066FF] flex items-center justify-center shadow-md shadow-[#02B2FF]/30">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" className="text-white">
-                  <path
-                    d="M4 10V14M8 6V18M12 3V21M16 7V17M20 10V14"
-                    stroke="currentColor"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </div>
-              <div>
-                <span className="text-xl font-black tracking-tight text-white font-sans leading-none block">
-                  Studio<span className="text-[#02B2FF]">Pass</span>
-                </span>
-                <p className="text-[10px] text-sky-200/80 font-medium tracking-wide mt-0.5">
-                  Connect. Engage. Be Heard.
-                </p>
-              </div>
-            </div>
-          </div>
+      <div className="flex w-full max-w-[430px] items-center min-[751px]:w-[min(925px,94vw)] min-[751px]:max-w-none">
+        <section className="relative z-[1] w-full rounded-[22px] border border-transparent bg-card px-5 py-7 shadow-[0_19px_58px_#09254924] dark:border-border min-[751px]:w-[49%] min-[751px]:px-[46px] min-[751px]:py-10">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo-light.webp" alt="StudioPass" width={129} height={60} className="mx-auto mb-[31px] mt-[5px] h-[60px] w-auto dark:hidden" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo-dark.webp" alt="" width={129} height={60} className="mx-auto mb-[31px] mt-[5px] hidden h-[60px] w-auto dark:block" />
 
-          {/* Bottom Branding Text */}
-          <div className="relative z-10 space-y-2.5 max-w-md pt-8 sm:pt-16 lg:pt-48">
-            <div className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#02B2FF]/20 text-[#38BDF8] border border-[#02B2FF]/30 backdrop-blur-sm uppercase tracking-wider">
-              Broadcaster Suite
-            </div>
-            <h2 className="text-lg sm:text-2xl font-bold text-white leading-snug drop-shadow-md">
-              The Engagement Platform for Radio, TV & Channels
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-200/90 leading-relaxed drop-shadow">
-              Connect with your audience in real-time through messages, calls, polls, challenges, and live broadcast intelligence.
-            </p>
-          </div>
-        </div>
+          {step === "credentials" && (
+            <form onSubmit={handleSubmitCredentials} className="grid gap-[18px]">
+              <label className="grid gap-2 text-sm font-medium">
+                <span>Username <Required /></span>
+                <input
+                  type="text"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  autoComplete="username"
+                  required
+                  disabled={isLoggingIn}
+                  autoFocus
+                  className={INPUT}
+                />
+              </label>
 
-        {/* RIGHT FORM CONTAINER (Col span 6) */}
-        <div className="lg:col-span-6 bg-card p-6 sm:p-10 lg:p-12 flex flex-col justify-between">
-          <div>
-            {step === "credentials" && (
-              <div className="w-full max-w-sm mx-auto space-y-6 sm:space-y-7">
-                {/* Form Header */}
-                <div className="space-y-2">
-                  <h2 className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight">
-                    Welcome Back
-                  </h2>
-                  <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                    Sign in to manage stations, podcasts, and analytics in one powerful dashboard.
-                  </p>
-                </div>
-
-                {/* Form */}
-                <form onSubmit={handleSubmitCredentials} className="space-y-4">
-                  {/* Username Field */}
-                  <div className="space-y-1.5">
-                    <label className="block text-xs font-semibold text-foreground">
-                      Username <span className="text-red-500 font-bold">*</span>
-                    </label>
-                    <div className="relative">
-                      <User
-                        className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
-                        size={16}
-                      />
-                      <input
-                        type="text"
-                        value={username}
-                        onChange={(e) => setUsername(e.target.value)}
-                        placeholder="Enter your username"
-                        className="w-full pl-10 pr-4 py-2.5 bg-muted/30 border border-border rounded-xl text-xs text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-[#02B2FF] focus:border-transparent transition-all"
-                        disabled={isLoggingIn}
-                        autoFocus
-                      />
-                    </div>
-                  </div>
-
-                  {/* Password Field */}
-                  <div className="space-y-1.5">
-                    <label className="block text-xs font-semibold text-foreground">
-                      Password <span className="text-red-500 font-bold">*</span>
-                    </label>
-                    <div className="relative">
-                      <Lock
-                        className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
-                        size={16}
-                      />
-                      <input
-                        type={showPassword ? "text" : "password"}
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        placeholder="Enter your password"
-                        className="w-full pl-10 pr-10 py-2.5 bg-muted/30 border border-border rounded-xl text-xs text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-[#02B2FF] focus:border-transparent transition-all"
-                        disabled={isLoggingIn}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-                      >
-                        {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                      </button>
-                    </div>
-                    {/* No self-service reset for staff yet: an administrator sets a new password from the user's page */}
-                    <p className="text-[11px] text-muted-foreground text-right">
-                      Forgot password? Contact your administrator.
-                    </p>
-                  </div>
-
-                  {/* Sign In Button */}
-                  <button
-                    type="submit"
+              <div className="grid gap-2 text-sm font-medium">
+                <label htmlFor="login-password">Password <Required /></label>
+                <div className="relative">
+                  <input
+                    id="login-password"
+                    type={showPassword ? "text" : "password"}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    autoComplete="current-password"
+                    required
                     disabled={isLoggingIn}
-                    className="w-full mt-2 bg-gradient-to-r from-[#02B2FF] to-[#0090FF] hover:from-[#009EE6] hover:to-[#007AE6] text-white font-semibold py-3 rounded-xl transition-all shadow-lg shadow-[#02B2FF]/20 hover:shadow-xl hover:shadow-[#02B2FF]/30 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 text-sm"
+                    className={`${INPUT} pr-12`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    className="absolute right-1 top-[3px] grid h-10 w-[46px] place-items-center rounded-lg text-muted-foreground hover:bg-tint hover:text-foreground"
                   >
-                    {isLoggingIn ? (
-                      <>
-                        <Loader2 size={16} className="animate-spin" />
-                        Signing In...
-                      </>
-                    ) : (
-                      "Sign In"
-                    )}
+                    {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
                   </button>
-
-                  {/* Contact Customer Care */}
-                  <div className="text-center pt-2">
-                    <button
-                      type="button"
-                      onClick={() => setCustomerCareOpen(true)}
-                      className="inline-flex items-center gap-1.5 text-xs text-[#02B2FF] hover:text-[#029BDC] font-medium transition-colors hover:underline"
-                    >
-                      <Headphones size={13} />
-                      Contact Customer Care
-                    </button>
-                  </div>
-                </form>
+                </div>
               </div>
-            )}
 
-            {/* Step: Setup 2FA */}
-            {step === "setup_2fa" && (
-              <div className="max-w-sm mx-auto">
-                <TwoFactorSetupModal
-                  qrCode={qrCode}
-                  secret={secret}
-                  isLoading={isEnabling2FA}
-                  onVerify={handleEnable2FASetup}
-                />
-              </div>
-            )}
+              {/* No self-service reset for staff yet: an administrator sets a new password from the user's page */}
+              <p className="text-right text-[13px] text-muted-foreground">Forgot password? Contact your administrator.</p>
 
-            {/* Step: Verify 2FA */}
-            {step === "verify_2fa" && (
-              <div className="max-w-sm mx-auto">
-                <TwoFactorVerifyModal
-                  isLoading={isVerifying2FA}
-                  onVerify={handleVerify2FALogin}
-                  onBackToLogin={handleBackToLogin}
-                />
-              </div>
-            )}
-          </div>
+              <button
+                type="submit"
+                disabled={isLoggingIn}
+                className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#173d68] text-sm font-semibold text-white hover:bg-[#375586] disabled:opacity-45 dark:bg-primary dark:hover:bg-primary-hover"
+              >
+                {isLoggingIn && <Loader2 size={16} className="animate-spin" />}
+                {isLoggingIn ? "Signing in..." : "Sign in"}
+              </button>
 
-          {/* Footer Branding Note */}
-          <div className="mt-8 pt-4 border-t border-border text-center">
-            <p className="text-[11px] text-muted-foreground font-mono">
-              © StudioPass 2026, Next Go Tech
-            </p>
+              <button
+                type="button"
+                onClick={() => setCustomerCareOpen(true)}
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg text-sm text-link hover:bg-tint"
+              >
+                <Headphones size={17} />
+                Contact Customer Care
+              </button>
+            </form>
+          )}
+
+          {step === "setup_2fa" && (
+            <TwoFactorSetupModal qrCode={qrCode} secret={secret} isLoading={isEnabling2FA} onVerify={handleEnable2FASetup} />
+          )}
+
+          {step === "verify_2fa" && (
+            <TwoFactorVerifyModal isLoading={isVerifying2FA} onVerify={handleVerify2FALogin} onBackToLogin={handleBackToLogin} />
+          )}
+
+          <small className="mt-4 block text-center text-xs text-muted-foreground">© 2026 StudioPass by Next Go Tech</small>
+        </section>
+
+        <div className="-ml-[7%] flex h-[650px] w-[58%] items-end justify-end rounded-[26px] bg-[linear-gradient(154deg,#0064df99,#06337b52_49%,#001e51fa_91%),url('/login-console.webp')] bg-cover bg-[center_20%] p-[46px] text-right text-4xl font-semibold text-white shadow-[0_18px_62px_#08468133] max-[750px]:hidden">
+          <div>
+            StudioPass
+            <span className="mt-1.5 block text-[15px] font-normal tracking-[1.1px]">Radio, TV and channel workspace</span>
           </div>
         </div>
       </div>
 
-      {/* Customer Care Interactive Modal */}
-      <LoginCustomerCareModal
-        open={customerCareOpen}
-        onClose={() => setCustomerCareOpen(false)}
-      />
+      <LoginCustomerCareModal open={customerCareOpen} onClose={() => setCustomerCareOpen(false)} />
     </div>
   );
+}
+
+const INPUT =
+  "h-[46px] w-full rounded-[9px] border border-[#ccd6df] bg-card px-[11px] text-sm font-normal text-foreground outline-none focus:border-ring disabled:opacity-60 dark:border-border max-[850px]:text-base";
+
+function Required() {
+  return <span className="font-bold text-[#bf233c] dark:text-[#ff94a8]" aria-hidden="true">*</span>;
 }

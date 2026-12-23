@@ -86,7 +86,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
             className={`w-full px-3.5 py-2 text-sm rounded-lg border bg-background text-foreground placeholder:text-muted-foreground transition-all pr-10 focus:outline-none focus:ring-2 disabled:opacity-50 disabled:cursor-not-allowed ${
               error
                 ? "border-red-500 focus:border-red-500 focus:ring-red-500/20"
-                : "border-border focus:border-[#02B2FF] focus:ring-[#02B2FF]/20"
+                : "border-border focus:border-ring focus:ring-ring/20"
             } ${className}`}
           />
           <button
@@ -121,7 +121,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
             <div className="space-y-1">
               <div className="flex items-center justify-between text-[11px]">
                 <span className="text-muted-foreground font-medium flex items-center gap-1">
-                  <ShieldCheck size={13} className="text-[#02B2FF]" /> Strength:
+                  <ShieldCheck size={13} className="text-link" /> Strength:
                 </span>
                 <span className={`font-semibold ${evaluation.colorClass}`}>
                   {evaluation.label}

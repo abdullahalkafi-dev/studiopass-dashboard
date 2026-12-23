@@ -256,7 +256,7 @@ export function ImageCropModal({
               type="button"
               disabled={isProcessing}
               onClick={handleConfirmCrop}
-              className="inline-flex items-center gap-2 px-5 py-2 text-sm font-semibold text-white bg-[#02B2FF] hover:bg-[#00A0E8] rounded-lg shadow-sm transition-colors disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-5 py-2 text-sm font-semibold text-white bg-primary hover:bg-primary-hover rounded-lg shadow-sm transition-colors disabled:opacity-50"
             >
               <Check size={16} />
               {isProcessing ? "Processing..." : "Apply & Save"}

@@ -104,9 +104,11 @@ export default function NotificationPanel() {
     <div className="relative" ref={panelRef}>
       <button
         onClick={handleToggle}
-        className="relative w-8 h-8 rounded-lg bg-muted flex items-center justify-center hover:bg-accent transition-colors"
+        aria-label="Notifications"
+        title="Notifications"
+        className="relative grid h-11 w-11 place-items-center rounded-[9px] border border-border hover:bg-[#3085ed1a] min-[851px]:h-[38px] min-[851px]:w-[38px]"
       >
-        <Bell size={15} className="text-muted-foreground" />
+        <Bell size={19} />
         {unreadCount > 0 && (
           <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">
             {unreadCount > 99 ? "99+" : unreadCount}

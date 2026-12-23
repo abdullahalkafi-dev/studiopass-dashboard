@@ -74,7 +74,7 @@ export function QueryState({
         {onRetry && (
           <button
             onClick={onRetry}
-            className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[#02B2FF] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#0092D8]"
+            className="mt-4 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-hover"
           >
             <RefreshCw size={14} />
             Retry

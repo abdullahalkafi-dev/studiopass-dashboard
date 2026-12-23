@@ -128,7 +128,7 @@ export function TimePicker({
         type="button"
         disabled={disabled}
         onClick={() => setOpen(!open)}
-        className={`w-full flex items-center justify-between px-3 py-2.5 text-sm rounded-lg border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${error ? "border-red-500" : "border-border"}`}
+        className={`w-full flex items-center justify-between px-3 py-2.5 text-sm rounded-lg border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${error ? "border-red-500" : "border-border"}`}
       >
         <span className={value ? "text-foreground" : "text-muted-foreground"}>
           {displayValue || placeholder}
@@ -156,9 +156,9 @@ export function TimePicker({
                   type="button"
                   data-hour={h}
                   onClick={() => setSelHour(h)}
-                  className={`w-full py-2 text-sm font-mono transition-colors ${
+                  className={`w-full py-2 text-sm tabular-nums transition-colors ${
                     selHour === h
-                      ? "bg-[#02B2FF] text-white font-bold"
+                      ? "bg-primary text-white font-bold"
                       : "text-gray-300 hover:bg-white/10"
                   }`}
                 >
@@ -169,7 +169,7 @@ export function TimePicker({
           </div>
 
           {/* Separator */}
-          <span className="text-lg font-bold text-[#02B2FF] pb-2">:</span>
+          <span className="text-lg font-bold text-link pb-2">:</span>
 
           {/* Minutes — 00–59 */}
           <div className="flex flex-col items-center">
@@ -184,9 +184,9 @@ export function TimePicker({
                   type="button"
                   data-minute={m}
                   onClick={() => setSelMin(m)}
-                  className={`w-full py-2 text-sm font-mono transition-colors ${
+                  className={`w-full py-2 text-sm tabular-nums transition-colors ${
                     selMin === m
-                      ? "bg-[#02B2FF] text-white font-bold"
+                      ? "bg-primary text-white font-bold"
                       : "text-gray-300 hover:bg-white/10"
                   }`}
                 >
@@ -207,7 +207,7 @@ export function TimePicker({
                   onClick={() => setSelPeriod(p as "AM" | "PM")}
                   className={`w-[52px] py-2.5 text-sm font-bold transition-colors block ${
                     selPeriod === p
-                      ? "bg-[#02B2FF] text-white"
+                      ? "bg-primary text-white"
                       : "text-gray-300 hover:bg-white/10"
                   }`}
                 >
@@ -221,7 +221,7 @@ export function TimePicker({
           <button
             type="button"
             onClick={handleOk}
-            className="ml-1 px-3 py-2 bg-[#02B2FF] text-white text-xs font-bold rounded-lg hover:bg-[#0190D0] transition-colors"
+            className="ml-1 px-3 py-2 bg-primary text-white text-xs font-bold rounded-lg hover:bg-primary-hover transition-colors"
           >
             OK
           </button>
@@ -307,7 +307,7 @@ export function DateTimePicker({
           min={minDate}
           disabled={disabled}
           onChange={(e) => handleDate(e.target.value)}
-          className="w-full px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-[#02B2FF]/30 focus:border-[#02B2FF] transition-all disabled:opacity-50"
+          className="w-full px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all disabled:opacity-50"
         />
         <TimePicker
           value={time || ""}
