@@ -1,490 +1,219 @@
-import { useState, useEffect, useRef } from "react";
-import Link from "next/link";
-import {
-  MessageSquare, BarChart3, Trophy, Megaphone,
-  Users, CreditCard, Plus, ArrowUpRight, Send, CheckCircle2,
-  FileText, Activity, User
-} from "lucide-react";
-import { KpiCard } from "@/components/shared/kpi-card";
-import { SectionHeader } from "@/components/shared/section-header";
-import { useAppSelector } from "@/store/hooks";
-import { useGetMyProfileQuery } from "@/features/user/userApi";
-import { useGetThreadsQuery, useGetThreadQuery, useSendReplyMutation } from "@/features/message/messageApi";
-import { useGetDashboardStatsQuery, useGetMessageActivityQuery } from "@/features/dashboard/dashboardApi";
-import { resolveUrl } from "@/lib/utils";
-import { formatTime12h } from "@/utils/time-utils";
-import { useTimezone } from "@/hooks/use-timezone";
-import { toast } from "sonner";
-import {
-  AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
-} from "recharts";
+"use client";
 
+import { useState } from "react";
+import { BarChart3, FileText, Megaphone, MessageSquare, Trophy } from "lucide-react";
+import { endOf, prizeText, type Challenge } from "@/components/challenges/challenge-info";
+import { ChannelInbox } from "@/components/features/dashboard/channel-inbox";
+import { DailyList } from "@/components/features/dashboard/daily-list";
+import { HourlyChart } from "@/components/features/dashboard/hourly-chart";
+import { Bar, figure, OverviewError, OverviewLoading, PanelLink, PanelNote, ShortcutLink, SmallPanel } from "@/components/features/dashboard/parts";
+import type { ChatThread } from "@/components/messages/parts";
+import { KpiCard, KpiRow } from "@/components/shared/kpi-card";
+import { PageHeading, PageTools } from "@/components/va/page-frame";
+import { Panel, StateBadge } from "@/components/va/pieces";
+import { PrimaryAction, ToolSelect } from "@/components/va/toolbar";
+import { useGetChallengesQuery } from "@/features/challenge/challengeApi";
 import { useGetChannelPollsQuery } from "@/features/channelPoll/channelPollApi";
+import { useGetDashboardStatsQuery, type ActivityFigures, type DashboardStatsResponse } from "@/features/dashboard/dashboardApi";
+import { useGetThreadsQuery } from "@/features/message/messageApi";
 import { useChannelType } from "@/hooks/use-channel-type";
+import { useTimezone } from "@/hooks/use-timezone";
+import { count, tableDate } from "@/utils/table-format";
+
+type Period = "week" | "month" | "quarter";
+const THREADS = 100;
+const POLL_COLORS = ["#f64967", "#ff972b", "#efbc24", "#37ae75", "#10bacc", "#2488ed", "#a459db"];
+
+interface ChannelPoll {
+  _id?: string;
+  id?: string;
+  title: string;
+  status: string;
+  billingMode?: string;
+  creditCost?: number;
+  totalVotes?: number;
+  categories?: { nominees?: unknown[] }[];
+}
+
+const plural = (n: number, one: string, many = `${one}s`) => `${count(n)} ${n === 1 ? one : many}`;
+const words = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, " ");
 
 export default function ChannelAdminDashboard() {
   const { channelType, stationId, liveUser } = useChannelType();
   const timezone = useTimezone();
+  const [period, setPeriod] = useState<Period>("week");
+  const isChat = channelType === "message_chat";
+  const isPolls = channelType === "polls";
+  const isChallenges = channelType === "challenges";
 
-  const { data: statsData } = useGetDashboardStatsQuery(undefined);
-  const { data: messageActivity } = useGetMessageActivityQuery({ period: "monthly" });
-  const { data: channelPollsData } = useGetChannelPollsQuery(
-    { station: stationId },
-    { skip: !stationId || channelType !== "polls" }
+  const { data, isFetching, isError, refetch } = useGetDashboardStatsQuery({ period });
+  const stats = data?.data as DashboardStatsResponse | undefined;
+  const polls = useGetChannelPollsQuery({ station: stationId }, { skip: !stationId || !isPolls });
+  const challenges = useGetChallengesQuery({ station: stationId, status: "active", limit: 100 }, { skip: !stationId || !isChallenges });
+  const threads = useGetThreadsQuery({ stationId, page: 1, limit: THREADS }, { skip: !stationId || !isChat });
+
+  const pollRows: ChannelPoll[] | undefined = polls.data?.data;
+  const challengeRows: Challenge[] | undefined = challenges.data?.data;
+  const threadRows: ChatThread[] | undefined = threads.data?.data;
+  const unreplied = threadRows?.filter((t) => (t.unrepliedCount ?? 0) > 0).length;
+  const moreThreads = (threads.data?.meta?.total ?? 0) > THREADS;
+
+  const stationName = (liveUser as { stationName?: string } | null)?.stationName;
+  const activity = stats?.activity;
+  const spark = (key: keyof ActivityFigures) => (activity?.hourly.some((h) => h[key]) ? activity.hourly.map((h) => h[key] ?? 0) : undefined);
+  const daily = (key: keyof ActivityFigures) => (activity?.daily ?? []).map((d) => ({ date: d.date, value: d[key] }));
+  const periodSelect = (
+    <ToolSelect className="h-[33px] px-2 text-[13px]" value={period} onChange={(e) => setPeriod(e.target.value as Period)} aria-label="Days shown in the daily lists" disabled={isFetching}>
+      <option value="week">Last 7 days</option>
+      <option value="month">Last 28 days</option>
+      <option value="quarter">Last 90 days</option>
+    </ToolSelect>
   );
-  const channelPolls = channelPollsData?.data || [];
 
-  const { data: threadsData } = useGetThreadsQuery(
-    { page: 1, limit: 20 },
-    { skip: !stationId || channelType !== "message_chat" }
-  );
-
-  const [selectedMsg, setSelectedMsg] = useState<number>(0);
-  const [replyText, setReplyText] = useState("");
-  const [sendReply, { isLoading: isSending }] = useSendReplyMutation();
-
-  const threads = threadsData?.data || [];
-  const selectedThread = threads[selectedMsg] || (threads.length > 0 ? threads[0] : null);
-
-  const { data: threadData, isLoading: threadLoading } = useGetThreadQuery(
-    { stationId, msisdn: selectedThread?.msisdn || "" },
-    { skip: !stationId || !selectedThread?.msisdn }
-  );
-
-  const rawMessages = threadData?.data?.messages || threadData?.data || [];
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [rawMessages]);
-
-  const handleSendReply = async () => {
-    if (!replyText.trim() || !selectedThread) return;
-    try {
-      await sendReply({
-        stationId,
-        msisdn: selectedThread.msisdn,
-        content: replyText.trim(),
-      }).unwrap();
-      setReplyText("");
-      toast.success("Reply sent!");
-    } catch (err: any) {
-      toast.error(err?.data?.message || "Failed to send reply");
-    }
-  };
-
-  const chartData = (messageActivity?.data ?? []).map((d: any) => ({
-    name: d.date,
-    messages: d.count,
-  }));
-
-  // Define Quick Actions based on channelType
-  const getQuickActions = () => {
-    if (channelType === "polls") {
-      return [
-        { label: "Create Poll", href: "/channels/polls/create", icon: <BarChart3 size={20} />, color: "text-link", bg: "bg-tint hover:bg-tint dark:bg-tint dark:hover:bg-tint" },
-        { label: "Status Posts", href: "/campaigns/status-posts", icon: <Megaphone size={20} />, color: "text-amber-500", bg: "bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/30 dark:hover:bg-amber-950/50" },
-        { label: "View Reports", href: "/reports", icon: <FileText size={20} />, color: "text-rose-500", bg: "bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/30 dark:hover:bg-rose-950/50" },
-      ];
-    }
-    if (channelType === "challenges") {
-      return [
-        { label: "Create Challenge", href: "/channels/challenges/create", icon: <Trophy size={20} />, color: "text-violet-500", bg: "bg-violet-50 hover:bg-violet-100 dark:bg-violet-950/30 dark:hover:bg-violet-950/50" },
-        { label: "Status Posts", href: "/campaigns/status-posts", icon: <Megaphone size={20} />, color: "text-amber-500", bg: "bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/30 dark:hover:bg-amber-950/50" },
-        { label: "View Reports", href: "/reports", icon: <FileText size={20} />, color: "text-rose-500", bg: "bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/30 dark:hover:bg-rose-950/50" },
-      ];
-    }
-    // Default & message_chat
-    return [
-      { label: "View Messages", href: "/messages", icon: <MessageSquare size={20} />, color: "text-link", bg: "bg-tint hover:bg-tint dark:bg-tint dark:hover:bg-tint" },
-      { label: "Status Posts", href: "/campaigns/status-posts", icon: <Megaphone size={20} />, color: "text-amber-500", bg: "bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/30 dark:hover:bg-amber-950/50" },
-      { label: "View Reports", href: "/reports", icon: <FileText size={20} />, color: "text-rose-500", bg: "bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/30 dark:hover:bg-rose-950/50" },
-    ];
-  };
-
-  const quickActions = getQuickActions();
+  const shortcuts = [
+    isPolls
+      ? { label: "Create poll", href: "/channels/polls/create", icon: BarChart3 }
+      : isChallenges
+        ? { label: "View challenges", href: "/channels/challenges", icon: Trophy }
+        : { label: "View messages", href: "/messages", icon: MessageSquare },
+    { label: "Status posts", href: "/campaigns/status-posts", icon: Megaphone },
+    { label: "View reports", href: "/reports", icon: FileText },
+  ];
 
   return (
-    <div className="space-y-7">
-      {/* Executive Overview */}
-      <section>
-        <SectionHeader
-          title="Channel Overview"
-          sub={`Channel performance & metrics (${channelType === "polls" ? "Polls / Voting" : channelType === "challenges" ? "Challenges" : "Message / Chat"})`}
-        />
-        <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <KpiCard
-            label="Total Users"
-            value={statsData?.data?.totalUsers ?? "0"}
-            sub="Subscribers / Listeners"
-            icon={<Users size={16} className="text-link" />}
-            iconBg="bg-tint"
-          />
-          {channelType === "message_chat" && (
-            <>
-              <KpiCard
-                label="Total Messages"
-                value={statsData?.data?.totalMessages ?? "0"}
-                sub="Received at channel"
-                icon={<MessageSquare size={16} className="text-amber-500" />}
-                iconBg="bg-amber-50"
-              />
-              <KpiCard
-                label="Unreplied Threads"
-                value={String(threads.filter((t: any) => (t.unrepliedCount || 0) > 0).length)}
-                sub="Pending response"
-                icon={<Activity size={16} className="text-rose-500" />}
-                iconBg="bg-rose-50"
-              />
-            </>
-          )}
-          {channelType === "polls" && (
-            <>
-              <KpiCard
-                label="Active Polls"
-                value={String(channelPolls.filter((p: any) => p.status === "active").length)}
-                sub="Ongoing channel polls"
-                icon={<BarChart3 size={16} className="text-emerald-500" />}
-                iconBg="bg-emerald-50"
-              />
-              <KpiCard
-                label="Total Votes"
-                value={String(channelPolls.reduce((acc: number, p: any) => acc + (p.totalVotes || 0), 0))}
-                sub="All time channel votes"
-                icon={<Activity size={16} className="text-indigo-500" />}
-                iconBg="bg-indigo-50"
-              />
-            </>
-          )}
-          {channelType === "challenges" && (
-            <KpiCard
-              label="Active Challenges"
-              value="1"
-              sub="Channel challenges"
-              icon={<Trophy size={16} className="text-violet-500" />}
-              iconBg="bg-violet-50"
-            />
-          )}
-          <KpiCard
-            label="Revenue"
-            value={statsData?.data?.totalRevenue ? `${statsData.data.totalRevenue.toLocaleString()}` : "0"}
-            sub="Channel revenue"
-            icon={<CreditCard size={16} className="text-teal-500" />}
-            iconBg="bg-teal-50"
-          />
-        </div>
-      </section>
+    <>
+      <PageHeading note="East Africa Time" />
+      <PageTools>
+        {stationName && <strong className="px-1 text-sm font-semibold">{stationName}</strong>}
+        {isPolls ? (
+          <PrimaryAction href="/channels/polls/create">Create poll</PrimaryAction>
+        ) : isChat ? (
+          <PrimaryAction href="/messages" icon={<MessageSquare size={18} />}>Open messages</PrimaryAction>
+        ) : null}
+      </PageTools>
 
-      {/* Quick Management */}
-      <section>
-        <SectionHeader title="Quick Management" sub="Click a card to navigate to your channel workflows" />
-        <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {quickActions.map((action) => (
-            <Link key={action.label} href={action.href}>
-              <div className={`${action.bg} rounded-xl py-6 px-4 flex flex-col items-center gap-3 border border-border hover:border-transparent hover:shadow-md transition-all group cursor-pointer`}>
-                <div className={`${action.color} group-hover:scale-110 transition-transform`}>{action.icon}</div>
-                <span className="text-xs font-semibold text-foreground text-center leading-tight">{action.label}</span>
-                <span className="text-[10px] text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity">Open →</span>
-              </div>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* Main Content Area */}
-      {channelType === "polls" ? (
-        <div className="space-y-6">
-          {/* Channel Polls List Widget */}
-          <section className="bg-card rounded-xl border border-border shadow-sm overflow-hidden p-5">
-            <div className="flex items-center justify-between border-b border-border pb-4 mb-4">
-              <div>
-                <h3 className="text-sm font-bold text-foreground">Active Channel Polls</h3>
-                <p className="text-xs text-muted-foreground mt-0.5">Overview of active voting events and participation counts</p>
-              </div>
-              <Link href="/channels/polls/create" className="px-3 py-1.5 bg-primary hover:bg-primary-hover text-white text-xs font-semibold rounded-lg transition-colors flex items-center gap-1">
-                <Plus size={13} /> Create Poll
-              </Link>
-            </div>
-
-            {channelPolls.length === 0 ? (
-              <div className="p-8 text-center border border-dashed border-border rounded-xl">
-                <BarChart3 size={32} className="mx-auto text-muted-foreground mb-2 opacity-50" />
-                <p className="text-xs font-semibold text-foreground">No channel polls created yet</p>
-                <p className="text-[11px] text-muted-foreground mt-1 mb-4">Create your first poll to start engaging your audience.</p>
-                <Link href="/channels/polls/create" className="px-4 py-2 bg-primary text-white text-xs font-semibold rounded-lg hover:bg-primary-hover">
-                  Create Poll
-                </Link>
-              </div>
-            ) : (
-              <div className="divide-y divide-border">
-                {channelPolls.map((poll: any) => {
-                  const categoryCount = poll.categories?.length || 0;
-                  const totalNominees = (poll.categories || []).reduce((acc: number, c: any) => acc + (c.nominees?.length || 0), 0);
-                  const isPaid = poll.billingMode === "credits";
-
-                  return (
-                    <div key={poll._id || poll.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-muted/10 transition-colors rounded-lg px-2">
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm font-bold text-foreground">{poll.title}</span>
-                          <span className={`px-2 py-0.5 text-[10px] font-bold rounded-full uppercase ${poll.status === "active" ? "bg-emerald-500/10 text-emerald-500" : "bg-muted text-muted-foreground"}`}>
-                            {poll.status}
-                          </span>
-                          {isPaid && (
-                            <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-500/10 text-amber-500">
-                              Paid ({poll.creditCost} Credits)
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-xs text-muted-foreground">
-                          {categoryCount} Categories · {totalNominees} Total Nominees · {poll.totalVotes || 0} Total Votes
-                        </p>
-                      </div>
-
-                      <div className="flex items-center gap-3">
-                        <Link href={`/channels/polls/${poll._id || poll.id}`} className="text-xs font-semibold text-link hover:underline flex items-center gap-1">
-                          View Results <ArrowUpRight size={12} />
-                        </Link>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </section>
-
-          {/* Vote Activity Chart */}
-          <section className="bg-card rounded-xl border border-border p-5 shadow-sm">
-            <SectionHeader title="Vote Volume & Poll Activity" sub="Daily voter engagement over time" />
-            <div className="mt-4 h-64 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={chartData}>
-                  <defs>
-                    <linearGradient id="pollGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#10B981" stopOpacity={0.3} />
-                      <stop offset="95%" stopColor="#10B981" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
-                  <XAxis dataKey="name" tick={{ fontSize: 11 }} stroke="var(--muted-foreground)" />
-                  <YAxis tick={{ fontSize: 11 }} stroke="var(--muted-foreground)" />
-                  <Tooltip />
-                  <Area type="monotone" dataKey="messages" stroke="#10B981" fillOpacity={1} fill="url(#pollGrad)" strokeWidth={2} name="Votes" />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
-          </section>
-        </div>
-      ) : channelType === "message_chat" ? (
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:h-[480px]">
-          {/* Threads List */}
-          <div className="lg:col-span-5 bg-card rounded-xl border border-border shadow-sm flex flex-col overflow-hidden max-h-[300px] lg:max-h-none">
-            <div className="px-4 py-3 border-b border-border flex items-center justify-between">
-              <span className="text-xs font-bold text-foreground uppercase tracking-wider">Incoming Messages</span>
-              <span className="text-[10px] text-muted-foreground">{threads.length} threads</span>
-            </div>
-            <div className="flex-1 overflow-y-auto divide-y divide-border">
-              {threads.length === 0 ? (
-                <div className="p-8 text-center text-xs text-muted-foreground">No threads found</div>
-              ) : (
-                threads.map((thread: any, i: number) => {
-                  const listenerName = thread.listenerName || thread.user?.name || thread.msisdn;
-                  const avatar = thread.listenerAvatar || thread.user?.avatar;
-                  return (
-                    <button
-                      key={thread.msisdn || i}
-                      onClick={() => setSelectedMsg(i)}
-                      className={`w-full text-left px-4 py-3 flex items-start gap-3 hover:bg-muted/30 transition-colors ${
-                        selectedMsg === i ? "bg-tint dark:bg-tint border-l-2 border-l-[#02B2FF]" : ""
-                      }`}
-                    >
-                      <div className="relative shrink-0 mt-0.5">
-                        {avatar ? (
-                          <img
-                            src={resolveUrl(avatar)}
-                            alt={listenerName}
-                            className="w-8 h-8 rounded-full object-cover border border-border"
-                          />
-                        ) : (
-                          <div className="w-8 h-8 rounded-full bg-tint text-link flex items-center justify-center font-bold text-xs border border-ring/20">
-                            {listenerName.slice(0, 2).toUpperCase()}
-                          </div>
-                        )}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between mb-0.5">
-                          <span className="text-xs font-semibold text-foreground truncate">{listenerName}</span>
-                          {thread.lastMessageAt && (
-                            <span className="text-[9px] text-muted-foreground shrink-0 ml-1">
-                              {formatTime12h(thread.lastMessageAt, timezone)}
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-[10px] text-muted-foreground tabular-nums">{thread.msisdn}</p>
-                        <p className="text-[11px] text-muted-foreground truncate mt-0.5 flex items-center gap-1">
-                          <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${(thread.unrepliedCount || 0) > 0 ? "bg-primary" : "bg-emerald-400"}`} />
-                          {thread.lastMessage || (thread.lastImageUrl ? "📷 Photo" : "No messages yet")}
-                        </p>
-                      </div>
-                    </button>
-                  );
-                })
-              )}
-            </div>
-          </div>
-
-          {/* Chat Window / Reply */}
-          <div className="lg:col-span-7 bg-card rounded-xl border border-border shadow-sm flex flex-col overflow-hidden min-h-[420px] lg:min-h-0">
-            {selectedThread ? (
-              <>
-                <div className="px-4 py-3 border-b border-border flex items-center justify-between bg-muted/20">
-                  <div className="flex items-center gap-2.5">
-                    {selectedThread.listenerAvatar || selectedThread.user?.avatar ? (
-                      <img
-                        src={resolveUrl(selectedThread.listenerAvatar || selectedThread.user.avatar)}
-                        alt="Avatar"
-                        className="w-7 h-7 rounded-full object-cover border border-border shrink-0"
-                      />
-                    ) : (
-                      <div className="w-7 h-7 rounded-full bg-tint text-link flex items-center justify-center font-bold text-xs border border-ring/20 shrink-0">
-                        {(selectedThread.listenerName || selectedThread.user?.name || selectedThread.msisdn).slice(0, 2).toUpperCase()}
-                      </div>
-                    )}
-                    <div>
-                      <h3 className="text-xs font-bold text-foreground">
-                        {selectedThread.listenerName || selectedThread.user?.name || selectedThread.msisdn}
-                      </h3>
-                      <p className="text-[10px] text-muted-foreground tabular-nums">{selectedThread.msisdn}</p>
-                    </div>
-                  </div>
-                  <Link href="/messages" className="text-xs text-link hover:underline flex items-center gap-1 font-medium">
-                    Full Chat <ArrowUpRight size={12} />
-                  </Link>
-                </div>
-
-                <div className="flex-1 p-4 overflow-y-auto space-y-3 bg-muted/5">
-                  {threadLoading ? (
-                    <div className="p-8 text-center text-xs text-muted-foreground">Loading chat history...</div>
-                  ) : rawMessages.length === 0 ? (
-                    <div className="p-8 text-center text-xs text-muted-foreground">No messages in this conversation</div>
-                  ) : (
-                    rawMessages.map((msg: any, idx: number) => {
-                      const isStation = msg.senderType === "station";
-                      const subscriberAvatar = msg.userAvatar || msg.senderAvatar || selectedThread.listenerAvatar || selectedThread.user?.avatar;
-                      return (
-                        <div
-                          key={msg._id || msg.id || idx}
-                          className={`flex items-end gap-2 ${isStation ? "justify-end" : "justify-start"}`}
-                        >
-                          {!isStation && (
-                            subscriberAvatar ? (
-                              <img
-                                src={resolveUrl(subscriberAvatar)}
-                                alt="Subscriber"
-                                className="w-5 h-5 rounded-full object-cover border border-border shrink-0 mb-1"
-                              />
-                            ) : (
-                              <div className="w-5 h-5 rounded-full bg-tint text-link flex items-center justify-center text-[9px] font-bold shrink-0 mb-1">
-                                {(msg.senderName || selectedThread.listenerName || "U")[0].toUpperCase()}
-                              </div>
-                            )
-                          )}
-                          <div
-                            className={`max-w-[75%] rounded-2xl p-2.5 text-xs shadow-sm ${
-                              isStation
-                                ? "bg-primary text-white rounded-br-none"
-                                : "bg-card border border-border text-foreground rounded-bl-none"
-                            }`}
-                          >
-                            {msg.content ? <p className="leading-relaxed whitespace-pre-wrap">{msg.content}</p> : null}
-                            {msg.imageUrl && (
-                              <img
-                                src={resolveUrl(msg.imageUrl)}
-                                alt="Attachment"
-                                className="mt-2 max-h-36 rounded-lg object-cover border border-white/20"
-                              />
-                            )}
-                            {msg.audioUrl && (
-                              <div className={`mt-2 p-2 rounded-lg flex items-center gap-2 ${isStation ? "bg-white/10" : "bg-muted/40"}`}>
-                                <audio
-                                  controls
-                                  preload="metadata"
-                                  src={resolveUrl(msg.audioUrl)}
-                                  className="h-8 w-full max-w-[260px]"
-                                />
-                              </div>
-                            )}
-                            <div
-                              className={`text-[9px] mt-1 text-right flex items-center justify-end gap-1 ${
-                                isStation ? "text-white/80" : "text-muted-foreground"
-                              }`}
-                            >
-                              <span>{msg.createdAt ? formatTime12h(msg.createdAt, timezone) : ""}</span>
-                              {isStation && <CheckCircle2 size={10} className="inline opacity-80" />}
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })
-                  )}
-                  <div ref={messagesEndRef} />
-                </div>
-
-                <div className="p-3 border-t border-border bg-card flex items-center gap-2">
-                  <input
-                    type="text"
-                    placeholder="Type a reply to the user..."
-                    value={replyText}
-                    onChange={(e) => setReplyText(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" && !e.shiftKey) {
-                        e.preventDefault();
-                        handleSendReply();
-                      }
-                    }}
-                    className="flex-1 px-3 py-2 text-xs rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
-                  />
-                  <button
-                    onClick={handleSendReply}
-                    disabled={isSending || !replyText.trim()}
-                    className="px-3 py-2 rounded-lg bg-primary text-white text-xs font-semibold hover:bg-primary/90 transition-colors flex items-center gap-1 disabled:opacity-50"
-                  >
-                    <Send size={12} /> Reply
-                  </button>
-                </div>
-              </>
-            ) : (
-              <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
-                <MessageSquare size={32} className="text-muted-foreground mb-2" />
-                <p className="text-xs font-semibold text-foreground">Select a message thread</p>
-                <p className="text-[11px] text-muted-foreground mt-1">Choose a conversation from the left to view and reply.</p>
-              </div>
-            )}
-          </div>
-        </section>
+      {!stats ? (
+        isError && !isFetching ? <OverviewError onRetry={refetch} /> : <OverviewLoading cards={isChat || isPolls ? 4 : 3} />
       ) : (
-        /* Message Activity Chart */
-        <section className="bg-card rounded-xl border border-border p-5 shadow-sm">
-          <SectionHeader title="Message Activity" sub="Daily message volume over time" />
-          <div className="mt-4 h-64 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={chartData}>
-                <defs>
-                  <linearGradient id="msgGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#02B2FF" stopOpacity={0.3} />
-                    <stop offset="95%" stopColor="#02B2FF" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
-                <XAxis dataKey="name" tick={{ fontSize: 11 }} stroke="var(--muted-foreground)" />
-                <YAxis tick={{ fontSize: 11 }} stroke="var(--muted-foreground)" />
-                <Tooltip />
-                <Area type="monotone" dataKey="messages" stroke="#02B2FF" fillOpacity={1} fill="url(#msgGrad)" strokeWidth={2} />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        </section>
+        <>
+          <KpiRow>
+            {isPolls ? (
+              <>
+                <KpiCard label="Total votes" value={polls.isLoading ? "…" : figure(pollRows?.reduce((sum, p) => sum + (p.totalVotes ?? 0), 0))} sub="All channel polls" />
+                <KpiCard label="Active polls" value={polls.isLoading ? "…" : figure(pollRows?.filter((p) => p.status === "active").length)} sub="Open for votes" />
+              </>
+            ) : isChallenges ? (
+              <KpiCard label="Active challenges" value={challenges.isLoading ? "…" : figure(challenges.data ? (challenges.data.meta?.total ?? challengeRows?.length) : undefined)} sub="Open to listeners" />
+            ) : (
+              <>
+                <KpiCard label="Messages" value={figure(stats.totalMessages)} sub="Received at this channel" spark={spark("messages")} />
+                {isChat && <KpiCard label="Unreplied conversations" value={threads.isLoading ? "…" : figure(unreplied)} sub={moreThreads ? `Among the latest ${THREADS}` : "Waiting for a reply"} />}
+              </>
+            )}
+            <KpiCard
+              label="Listeners"
+              value={figure(stats.totalListeners)}
+              sub={stats.activeListeners === null ? "Active in 7 days: unavailable" : `${figure(stats.activeListeners)} active in last 7 days`}
+            />
+            <KpiCard label="Revenue · UGX" value={figure(stats.totalRevenue)} sub="Paid credits used" spark={spark("creditUsage")} />
+          </KpiRow>
+
+          {activity && <HourlyChart activity={activity} />}
+
+          {isChat && (
+            <ChannelInbox stationId={stationId} threads={threadRows ?? []} timezone={timezone} loading={threads.isLoading} failed={threads.isError} onRetry={threads.refetch} />
+          )}
+
+          {isPolls && (
+            <div className="mb-4 grid gap-4 min-[871px]:grid-cols-[1.4fr_1fr] min-[871px]:gap-6">
+              <Panel title="Channel polls" action={<PanelLink href="/channels/polls">All polls</PanelLink>}>
+                {!pollRows ? (
+                  <PanelNote title={polls.isError ? "Polls could not be loaded" : "Loading polls…"} />
+                ) : pollRows.length === 0 ? (
+                  <PanelNote title="No polls yet" action={<PrimaryAction href="/channels/polls/create">Create poll</PrimaryAction>}>
+                    Create your first poll to start collecting votes.
+                  </PanelNote>
+                ) : (
+                  <ul className="max-h-[360px] divide-y divide-border overflow-y-auto">
+                    {pollRows.map((p) => {
+                      const nominees = (p.categories ?? []).reduce((sum, c) => sum + (c.nominees?.length ?? 0), 0);
+                      return (
+                        <li key={p._id ?? p.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                          <div className="min-w-0">
+                            <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+                              {p.title}
+                              <StateBadge on={p.status === "active"}>{words(p.status)}</StateBadge>
+                            </p>
+                            <p className="mt-0.5 text-[13px] text-muted-foreground">
+                              {plural(p.categories?.length ?? 0, "category", "categories")} · {plural(nominees, "nominee")} · {plural(p.totalVotes ?? 0, "vote")}
+                              {p.billingMode === "credits" && ` · Paid (${count(p.creditCost ?? 0)} credits)`}
+                            </p>
+                          </div>
+                          <PanelLink href={`/channels/polls/${p._id ?? p.id}`}>View results</PanelLink>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </Panel>
+              <Panel title="Votes by poll">
+                {!pollRows?.length ? (
+                  <PanelNote title={polls.isError ? "Votes could not be loaded" : polls.isLoading ? "Loading votes…" : "No votes yet"} />
+                ) : (
+                  <ul className="max-h-[360px] overflow-y-auto">
+                    {pollRows.map((p, i) => (
+                      <li key={p._id ?? p.id} className="grid h-[35px] grid-cols-[minmax(0,110px)_1fr_60px] items-center gap-3 text-[13px]">
+                        <span className="truncate" title={p.title}>{p.title}</span>
+                        <Bar value={p.totalVotes ?? 0} max={Math.max(...pollRows.map((x) => x.totalVotes ?? 0))} color={POLL_COLORS[i % POLL_COLORS.length]} />
+                        <span className="text-right tabular-nums">{count(p.totalVotes ?? 0)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Panel>
+            </div>
+          )}
+
+          {isChallenges && (
+            <Panel title="Active challenges" className="mb-4" action={<PanelLink href="/channels/challenges">All challenges</PanelLink>}>
+              {!challengeRows ? (
+                <PanelNote title={challenges.isError ? "Challenges could not be loaded" : "Loading challenges…"} />
+              ) : challengeRows.length === 0 ? (
+                <PanelNote title="No active challenges">Super admins and partner admins create challenges for your channel.</PanelNote>
+              ) : (
+                <ul className="max-h-[360px] divide-y divide-border overflow-y-auto">
+                  {challengeRows.map((c) => (
+                    <li key={c._id ?? c.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold">{c.title}</p>
+                        <p className="mt-0.5 text-[13px] text-muted-foreground">
+                          {prizeText(c)} · {plural(c.totalParticipants ?? 0, "participant")} · Ends {tableDate(endOf(c), timezone)}
+                        </p>
+                      </div>
+                      <PanelLink href={`/channels/challenges/${c._id ?? c.id}`}>View</PanelLink>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Panel>
+          )}
+
+          {activity && (
+            <div className="mb-6 grid gap-4 min-[871px]:grid-cols-2 min-[871px]:gap-6">
+              <DailyList title="Daily incoming messages" days={activity.days} rows={daily("messages")} total={activity.totals.messages} action={periodSelect} />
+              <DailyList title="Daily credit usage · UGX" days={activity.days} rows={daily("creditUsage")} total={activity.totals.creditUsage} unit="UGX" action={periodSelect} />
+            </div>
+          )}
+
+          <SmallPanel title="Quick actions">
+            <div className="flex flex-wrap gap-2.5">
+              {shortcuts.map(({ label, href, icon: Icon }) => (
+                <ShortcutLink key={href} href={href} icon={<Icon size={18} />}>{label}</ShortcutLink>
+              ))}
+            </div>
+          </SmallPanel>
+        </>
       )}
-    </div>
+    </>
   );
 }

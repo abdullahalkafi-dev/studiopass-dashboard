@@ -12,11 +12,16 @@ export interface DashboardQueryParams {
   dateRange?: string;
 }
 
+/** null means the figure could not be worked out. 0 means it is complete and nothing happened. */
+type Figure = number | null;
+
 export interface CashFlowPeriod {
-  amount: number;
-  previousAmount: number;
-  percentChange: number;
+  amount: Figure;
+  previousAmount: Figure;
+  percentChange: Figure;
 }
+
+export type CashFlowKey = "today" | "yesterday" | "thisWeek" | "lastWeek" | "thisMonth" | "lastMonth";
 
 export interface HourlyTransaction {
   hour: number;
@@ -29,26 +34,39 @@ export interface DailyAmount {
   amount: number;
 }
 
+export interface ActivityFigures {
+  collections: Figure;
+  messages: Figure;
+  creditUsage: Figure;
+}
+
+/** Today by hour and the last days, in East Africa Time */
+export interface DashboardActivity {
+  timezone: string;
+  days: number;
+  currentHour: number;
+  hourly: (ActivityFigures & { hour: number })[];
+  daily: (ActivityFigures & { date: string })[];
+  totals: ActivityFigures;
+  collectionsUnavailable: "not_linked_to_station" | "failed" | null;
+  refunds: { recorded: boolean; amount: number };
+}
+
 export interface DashboardStatsResponse {
-  totalPartners: number;
-  activePartners: number;
-  totalStations: number;
-  activeStations: number;
-  totalUsers: number;
-  totalMessages: number;
-  totalCalls: number;
-  activeShows: number;
-  totalRevenue: number;
-  activeListeners: number;
+  totalPartners: Figure;
+  activePartners: Figure;
+  totalStations: Figure;
+  activeStations: Figure;
+  totalUsers: Figure;
+  totalListeners?: Figure;
+  totalMessages: Figure;
+  totalCalls: Figure;
+  activeShows: Figure;
+  totalRevenue: Figure;
+  activeListeners: Figure;
+  activity?: DashboardActivity;
+  cashFlow: Partial<Record<CashFlowKey, CashFlowPeriod>>;
   hourlyTransactions: HourlyTransaction[];
-  cashFlow: {
-    today: CashFlowPeriod;
-    yesterday: CashFlowPeriod;
-    thisWeek: CashFlowPeriod;
-    lastWeek: CashFlowPeriod;
-    thisMonth: CashFlowPeriod;
-    lastMonth: CashFlowPeriod;
-  };
   dailyCollections: DailyAmount[];
   dailyDisbursements: DailyAmount[];
 }

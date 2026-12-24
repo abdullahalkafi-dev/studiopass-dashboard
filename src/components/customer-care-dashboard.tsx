@@ -1,149 +1,118 @@
 "use client";
 
-import { Headphones, CheckCircle2, Clock, Users, ArrowRight, MessageSquare } from "lucide-react";
-import Link from "next/link";
-import { KpiCard } from "@/components/shared/kpi-card";
-import { useGetSupportStatsQuery, useGetMyTicketsQuery } from "@/features/support/supportApi";
+import { useState } from "react";
+import { toast } from "sonner";
+import { Counters } from "@/components/features/dashboard/counters";
+import { NOT_AVAILABLE, PanelLink } from "@/components/features/dashboard/parts";
+import { ListenerAvatar } from "@/components/messages/parts";
+import { EntityDetailsModal, type SupportEntity } from "@/components/support/entity-details-modal";
+import { listenerName, TicketDialog, type Ticket } from "@/components/support/ticket-dialog";
+import { PageHeading, PageTools } from "@/components/va/page-frame";
+import { EmptyRow, TableWrap } from "@/components/va/pieces";
+import { GhostAction, PrimaryAction, SearchBox } from "@/components/va/toolbar";
+import { useClaimTicketMutation, useGetMyTicketsQuery, useGetSupportStatsQuery } from "@/features/support/supportApi";
+import { useGetMyProfileQuery } from "@/features/user/userApi";
+import { count } from "@/utils/table-format";
 
-function CustomerCareSkeleton() {
-  return (
-    <div className="space-y-6">
-      <div className="space-y-2">
-        <div className="h-8 w-48 bg-muted rounded animate-pulse" />
-        <div className="h-4 w-72 bg-muted rounded animate-pulse" />
-      </div>
-      <div className="grid grid-cols-4 gap-4">
-        {[1, 2, 3, 4].map((i) => (
-          <div key={i} className="h-28 bg-muted rounded-xl animate-pulse" />
-        ))}
-      </div>
-      <div className="h-64 bg-muted rounded-xl animate-pulse" />
-    </div>
-  );
-}
+const SHOWN = 5;
 
 export default function CustomerCareDashboard() {
-  const { data: statsData, isLoading: statsLoading } = useGetSupportStatsQuery({});
-  const { data: myTicketsData, isLoading: myTicketsLoading } = useGetMyTicketsQuery({});
+  const { data: profile } = useGetMyProfileQuery();
+  const stats = useGetSupportStatsQuery({});
+  const mine = useGetMyTicketsQuery({});
+  const [claimTicket, { isLoading: claiming }] = useClaimTicketMutation();
+  const [search, setSearch] = useState("");
+  const [open, setOpen] = useState<Ticket | null>(null);
+  const [entity, setEntity] = useState<SupportEntity | null>(null);
 
-  const stats = statsData?.data || {
-    totalResolved: 0,
-    activeAssigned: 0,
-    openUnassigned: 0,
-    uniqueListenersServed: 0,
+  const figures = stats.data?.data;
+  const value = (n?: number) => (n !== undefined && n !== null ? count(n) : stats.isLoading ? "…" : NOT_AVAILABLE);
+  const country: string | undefined = profile?.data?.countryName || undefined;
+
+  const tickets: Ticket[] = mine.data?.data ?? [];
+  const term = search.trim().toLowerCase();
+  const found = tickets.filter((t) => !term || `${t.ticketId} ${listenerName(t)} ${t.userId?.phone ?? ""} ${t.lastMessage ?? ""}`.toLowerCase().includes(term));
+  const total: number = mine.data?.meta?.total ?? tickets.length;
+  const rows = found.slice(0, SHOWN);
+
+  const claim = async (id: string) => {
+    try {
+      await claimTicket(id).unwrap();
+      toast.success("Ticket claimed.");
+    } catch (err) {
+      toast.error((err as { data?: { message?: string } })?.data?.message || "The ticket was not claimed. Please try again.");
+    }
   };
 
-  const myActiveTickets = myTicketsData?.data || [];
-
-  if (statsLoading || myTicketsLoading) return <CustomerCareSkeleton />;
-
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-foreground">Customer Care Dashboard</h1>
-          <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-            Overview of your support tickets and listener service statistics
-          </p>
-        </div>
-        <Link
-          href="/support"
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-white font-semibold text-sm shadow-md hover:bg-primary-hover transition-all shrink-0"
-        >
-          <Headphones size={16} />
-          Go to Support Inbox
-          <ArrowRight size={16} />
-        </Link>
+    <>
+      <PageHeading title="Customer Care Dashboard" crumbs={[{ label: country ? `${country} · Local support inbox` : "Support inbox" }]} />
+      <PageTools>
+        <SearchBox value={search} onChange={setSearch} placeholder="Ticket, phone or listener" />
+        <PrimaryAction href="/support" icon={null}>Open queue</PrimaryAction>
+      </PageTools>
+
+      <Counters
+        items={[
+          { label: "Unassigned", value: value(figures?.openUnassigned) },
+          { label: "My tickets", value: value(figures?.activeAssigned) },
+          { label: "Closed", value: value(figures?.totalResolved) },
+          { label: "Listeners served", value: value(figures?.uniqueListenersServed) },
+        ]}
+      />
+
+      <div className="mb-[18px] flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-[17px] font-semibold leading-[25.5px] tracking-[-0.25px]">My active tickets</h2>
+        <PanelLink href="/support">All tickets</PanelLink>
       </div>
-
-      {/* KPI Stats Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <KpiCard
-          label="Resolved Tickets"
-          value={String(stats.totalResolved)}
-          sub="Support tickets completed"
-          icon={<CheckCircle2 size={18} className="text-emerald-500" />}
-          iconBg="bg-emerald-50"
-        />
-        <KpiCard
-          label="Running Tickets"
-          value={String(stats.activeAssigned)}
-          sub="Currently assigned to you"
-          icon={<Clock size={18} className="text-link" />}
-          iconBg="bg-tint"
-        />
-        <KpiCard
-          label="Open Queue"
-          value={String(stats.openUnassigned)}
-          sub="Unassigned tickets waiting"
-          icon={<Headphones size={18} className="text-amber-500" />}
-          iconBg="bg-amber-50"
-        />
-        <KpiCard
-          label="Listeners Served"
-          value={String(stats.uniqueListenersServed)}
-          sub="Unique listeners helped"
-          icon={<Users size={18} className="text-purple-500" />}
-          iconBg="bg-purple-50"
-        />
-      </div>
-
-      {/* Quick Access / Active Tickets Overview */}
-      <div className="bg-card rounded-xl border border-border shadow-sm overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-border bg-muted/20">
-          <div>
-            <h3 className="text-sm font-bold text-foreground">My Active Support Tickets</h3>
-            <p className="text-xs text-muted-foreground">Tickets assigned to you that require attention</p>
-          </div>
-          <Link href="/support" className="text-xs font-semibold text-link hover:underline">
-            Manage All Tickets →
-          </Link>
-        </div>
-
-        {myActiveTickets.length === 0 ? (
-          <div className="p-12 text-center">
-            <MessageSquare size={32} className="mx-auto text-muted-foreground/40 mb-3" />
-            <p className="text-sm font-medium text-foreground">No running tickets assigned to you right now</p>
-            <p className="text-xs text-muted-foreground mt-1">Check the Open Queue in Support Inbox to claim new tickets</p>
-            <Link
-              href="/support"
-              className="mt-4 inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-muted text-foreground text-xs font-semibold hover:bg-muted/80 transition-colors"
-            >
-              View Open Queue
-            </Link>
-          </div>
-        ) : (
-          <div className="divide-y divide-border">
-            {myActiveTickets.slice(0, 5).map((ticket: any) => (
-              <div key={ticket._id} className="p-4 flex items-center justify-between hover:bg-muted/30 transition-colors">
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-full bg-tint text-link flex items-center justify-center font-bold text-xs">
-                    {ticket.ticketId?.slice(-3) || "TKT"}
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-foreground">{ticket.ticketId}</span>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-700">
-                        ASSIGNED
-                      </span>
-                    </div>
-                    <p className="text-xs text-muted-foreground truncate max-w-md mt-0.5">
-                      {ticket.lastMessage || "Ticket started"}
-                    </p>
-                  </div>
-                </div>
-                <Link
-                  href="/support"
-                  className="px-3 py-1.5 rounded-lg bg-tint text-link text-xs font-semibold hover:bg-tint transition-colors"
-                >
-                  Reply →
-                </Link>
-              </div>
+      <TableWrap boxed>
+        <table className="min-w-[640px]" aria-busy={mine.isFetching}>
+          <thead>
+            <tr>
+              <th>S/N</th>
+              <th>Ticket</th>
+              <th>Listener</th>
+              <th>Subject</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((t, i) => (
+              <tr key={t._id}>
+                <td>{i + 1}</td>
+                <td className="whitespace-nowrap">{t.ticketId}</td>
+                <td>
+                  <span className="flex items-center gap-2.5 whitespace-nowrap">
+                    <ListenerAvatar name={listenerName(t)} src={t.userId?.avatar} />
+                    {listenerName(t)}
+                  </span>
+                </td>
+                <td>
+                  <span className="block max-w-[320px] truncate">{t.lastMessage || "Support inquiry"}</span>
+                </td>
+                <td>
+                  <GhostAction aria-label={`Reply to ticket ${t.ticketId}`} onClick={() => setOpen(t)}>Reply</GhostAction>
+                </td>
+              </tr>
             ))}
-          </div>
-        )}
-      </div>
-    </div>
+            {!rows.length && (
+              <EmptyRow colSpan={5}>
+                {mine.isLoading ? "Loading tickets…" : mine.isError ? "Your tickets could not be loaded. Please try again." : term ? "None of your tickets match this search." : "No ticket is assigned to you. Open the queue to take one."}
+              </EmptyRow>
+            )}
+          </tbody>
+        </table>
+      </TableWrap>
+      {found.length > SHOWN && !term && (
+        <p className="px-4 py-[9px] text-sm text-muted-foreground">
+          Showing {SHOWN} of {count(total)} tickets.
+        </p>
+      )}
+
+      {open && (
+        <TicketDialog key={open._id} ticket={open} onClaim={claim} claiming={claiming} onProfile={(listener) => setEntity({ ...listener, entityType: "user" })} onClose={() => setOpen(null)} />
+      )}
+      {entity && <EntityDetailsModal key={entity._id} entity={entity} onClose={() => setEntity(null)} />}
+    </>
   );
 }

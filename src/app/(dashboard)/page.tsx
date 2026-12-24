@@ -3,36 +3,24 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
+import { OverviewLoading } from "@/components/features/dashboard/parts";
 import { useAppSelector } from "@/store/hooks";
 import { getRoleHomePath } from "@/lib/role-home";
 
-const DashboardContent = dynamic(() => import("@/components/dashboard-content"), {
-  ssr: false,
-  loading: () => (
-    <div className="flex items-center justify-center h-64">
-      <div className="text-sm text-muted-foreground">Loading dashboard...</div>
-    </div>
-  ),
-});
+const DashboardContent = dynamic(() => import("@/components/dashboard-content"), { ssr: false, loading: () => <OverviewLoading /> });
 
 export default function DashboardPage() {
   const router = useRouter();
   const role = useAppSelector((state) => state.auth.user?.role);
+  const isPresenter = role === "presenter";
 
-  // Presenter must not use root `/` — studio ops / revenue live here
+  // Presenters work from My Show; station money and calls live on this page
   useEffect(() => {
-    if (role === "presenter") {
-      router.replace(getRoleHomePath(role));
-    }
-  }, [role, router]);
+    if (isPresenter) router.replace(getRoleHomePath("presenter"));
+  }, [isPresenter, router]);
 
-  if (role === "presenter") {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <div className="text-sm text-muted-foreground">Redirecting to My Show…</div>
-      </div>
-    );
+  if (isPresenter) {
+    return <p role="status" className="py-16 text-center text-sm text-muted-foreground">Opening My Show…</p>;
   }
-
   return <DashboardContent />;
 }
