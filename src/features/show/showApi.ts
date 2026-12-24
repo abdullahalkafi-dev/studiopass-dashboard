@@ -58,6 +58,21 @@ export const showApi = createApi({
       },
       providesTags: ["Show"],
     }),
+    /** Every show the signed-in person may see. The list endpoint gives at most 100 at a time. */
+    getEveryShow: builder.query<ShowResponse[], { station?: string }>({
+      queryFn: async ({ station }, _api, _extra, fetchPage) => {
+        const all: ShowResponse[] = [];
+        for (let page = 1; page <= 50; page++) {
+          const res = await fetchPage(`/show?limit=100&page=${page}${station ? `&station=${station}` : ""}`);
+          if (res.error) return { error: res.error };
+          const body = res.data as { data?: ShowResponse[]; meta?: { totalPage?: number } };
+          all.push(...(body.data ?? []));
+          if (page >= (body.meta?.totalPage ?? 1)) break;
+        }
+        return { data: all };
+      },
+      providesTags: ["Show"],
+    }),
     getShowsByStation: builder.query({
       query: (stationId: string) => `/show?station=${stationId}`,
       providesTags: ["Show"],
@@ -119,6 +134,7 @@ export const showApi = createApi({
 
 export const {
   useGetShowsQuery,
+  useGetEveryShowQuery,
   useGetShowsByStationQuery,
   useGetShowByIdQuery,
   useCreateShowMutation,

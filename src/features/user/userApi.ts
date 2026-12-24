@@ -1,7 +1,60 @@
 import { baseApi } from "@/features/api/baseApi";
 
+export type StaffRole = "partner_admin" | "station_admin" | "media_station" | "presenter" | "customer_care";
+
+export interface StaffMember {
+  id: string;
+  fullName?: string;
+  username?: string | null;
+  avatar?: string | null;
+  role: StaffRole;
+  email?: string | null;
+  phone?: string | null;
+  station: {
+    id: string;
+    name: string;
+    stationCode: string;
+    category: string;
+    logo?: string | null;
+    coverImage?: string | null;
+    description?: string | null;
+    website?: string | null;
+  } | null;
+  /** Contact details come with partner admins only */
+  partner: { id: string; name: string; contactEmail?: string | null; contactPhone?: string | null } | null;
+  country: { id: string; name: string } | null;
+  scopeType?: "global" | "country" | null;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export interface StaffParams {
+  page?: number;
+  limit?: number;
+  search?: string;
+  role?: string;
+  station?: string;
+  country?: string;
+  partner?: string;
+  isActive?: string;
+}
+
+interface StaffPage {
+  data: StaffMember[];
+  meta: { page: number; limit: number; total: number; totalPage: number; activeTotal: number; inactiveTotal: number };
+}
+
 export const userApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
+    getStaff: builder.query<StaffPage, StaffParams>({
+      query: (params) => {
+        const searchParams = new URLSearchParams();
+        for (const [key, value] of Object.entries(params)) if (value) searchParams.set(key, String(value));
+        return `/user/staff?${searchParams.toString()}`;
+      },
+      // Every create, edit and disable of staff, partners or stations can change this list
+      providesTags: ["User", "Presenter", "MediaStation", "Partner", "Station"],
+    }),
     getStationAdmins: builder.query({
       query: (params?: { page?: number; limit?: number; search?: string; station?: string; isActive?: string }) => {
         const searchParams = new URLSearchParams();
@@ -68,7 +121,8 @@ export const userApi = baseApi.injectEndpoints({
         method: "PATCH",
         body,
       }),
-      invalidatesTags: ["User"],
+      // Station lists show the station admin's contact details
+      invalidatesTags: ["User", "Station"],
     }),
     updateMyProfile: builder.mutation({
       query: (body: FormData | { fullName?: string; email?: string; phone?: string; avatar?: string }) => ({
@@ -80,17 +134,6 @@ export const userApi = baseApi.injectEndpoints({
     }),
     getMyProfile: builder.query<any, void>({
       query: () => "/user/profile",
-      providesTags: ["User"],
-    }),
-    getPresenters: builder.query({
-      query: (stationId?: any) => {
-        // stationId may be a populated Mongoose doc (object) — extract the string ID defensively
-        const id = stationId && typeof stationId === "object"
-          ? (stationId._id?.toString() || stationId.id?.toString())
-          : stationId;
-        const qs = id ? `?station=${id}` : "";
-        return `/user/presenters${qs}`;
-      },
       providesTags: ["User"],
     }),
     createCustomerCareAgent: builder.mutation({
@@ -105,6 +148,8 @@ export const userApi = baseApi.injectEndpoints({
 });
 
 export const {
+  useGetStaffQuery,
+  useLazyGetStaffQuery,
   useGetStationAdminsQuery,
   useGetCustomerCareUsersQuery,
   useGetTopFansQuery,
@@ -115,6 +160,5 @@ export const {
   useUpdateUserMutation,
   useUpdateMyProfileMutation,
   useGetMyProfileQuery,
-  useGetPresentersQuery,
   useCreateCustomerCareAgentMutation,
 } = userApi;

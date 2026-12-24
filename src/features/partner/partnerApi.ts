@@ -61,6 +61,7 @@ export const partnerApi = baseApi.injectEndpoints({
 
 export const {
   useGetPartnersQuery,
+  useLazyGetPartnersQuery,
   useGetPartnerByIdQuery,
   useCreatePartnerMutation,
   useUpdatePartnerMutation,

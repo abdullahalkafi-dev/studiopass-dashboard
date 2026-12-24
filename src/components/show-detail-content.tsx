@@ -1,373 +1,60 @@
+"use client";
+
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Edit2, Mic, X, Loader2, Save } from "lucide-react";
-import { StatusBadge, sv } from "@/components/shared/section-header";
-import { useGetShowByIdQuery, useUpdateShowMutation, type ShowResponse } from "@/features/show/showApi";
-import { useGetPresentersQuery } from "@/features/user/userApi";
-import { formatTime12h, TimePicker } from "@/components/shared/time-picker";
-import { formatDate } from "@/utils/time-utils";
-import { useTimezone } from "@/hooks/use-timezone";
+import { NOTICE_BUTTON, Notice } from "@/components/shared/notice";
+import { EditShowDialog } from "@/components/shows/show-form";
+import { ToggleShowDialog, type AirState } from "@/components/shows/show-state";
+import { CATEGORY_LABEL } from "@/components/users/staff";
+import { DetailRow } from "@/components/va/dialog";
+import { PageHeading, PageTools } from "@/components/va/page-frame";
+import { AirBadge, DayPills, Panel } from "@/components/va/pieces";
+import { GhostAction, PrimaryAction } from "@/components/va/toolbar";
 import { useRole } from "@/contexts/role-context";
-import { toast } from "sonner";
+import { useGetShowByIdQuery, type ShowResponse } from "@/features/show/showApi";
+import { useTimezone } from "@/hooks/use-timezone";
+import { tableDate } from "@/utils/table-format";
+import { Pencil } from "lucide-react";
 
-const DAY_MAP: Record<string, string> = {
-  monday: "Monday", tuesday: "Tuesday", wednesday: "Wednesday", thursday: "Thursday",
-  friday: "Friday", saturday: "Saturday", sunday: "Sunday",
-};
-
-const ALL_WEEKDAYS = [
-  { value: "monday", label: "Monday" },
-  { value: "tuesday", label: "Tuesday" },
-  { value: "wednesday", label: "Wednesday" },
-  { value: "thursday", label: "Thursday" },
-  { value: "friday", label: "Friday" },
-  { value: "saturday", label: "Saturday" },
-  { value: "sunday", label: "Sunday" },
-];
-
-function DetailSkeleton() {
-  return (
-    <div className="space-y-6 max-w-3xl">
-      <div className="h-4 w-32 bg-muted rounded animate-pulse" />
-      <div className="space-y-2">
-        <div className="h-6 w-40 bg-muted rounded animate-pulse" />
-        <div className="h-4 w-64 bg-muted rounded animate-pulse" />
-      </div>
-      <div className="h-32 bg-muted rounded-xl animate-pulse" />
-      <div className="h-48 bg-muted rounded-xl animate-pulse" />
-    </div>
-  );
-}
+const STATE: Record<ShowResponse["status"], AirState> = { Active: "On air", Scheduled: "Active", Inactive: "Disabled" };
 
 export default function ShowDetailContent({ id }: { id: string }) {
   const role = useRole();
-  const canEdit = role !== "media_station" && (role === "super_admin" || role === "partner_admin" || role === "station_admin");
-  const [isEditing, setIsEditing] = useState(false);
-  const { data: apiData, isLoading, error } = useGetShowByIdQuery(id);
+  const canEdit = role === "super_admin" || role === "partner_admin" || role === "station_admin";
   const timezone = useTimezone();
+  const { data, isLoading, error } = useGetShowByIdQuery(id);
+  const [open, setOpen] = useState<"edit" | "toggle" | null>(null);
+  const show = data?.data as ShowResponse | undefined;
 
-  if (isLoading) return <DetailSkeleton />;
-
-  const show = apiData?.data as ShowResponse | undefined;
-
-  if (!show || error) {
+  if (isLoading) return <p className="py-11 text-center text-sm text-muted-foreground">Loading show…</p>;
+  if (error || !show) {
     return (
-      <div className="space-y-6">
-        <Link href="/station-management/shows" className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-link transition-colors">
-          <ArrowLeft size={13} /> Back to Shows
-        </Link>
-        <div className="text-center py-12">
-          <p className="text-sm text-muted-foreground">Show not found.</p>
-        </div>
-      </div>
+      <Notice title="Show not found" message="It may have been removed, or you may not have access to it.">
+        <Link href="/station-management/shows" className={NOTICE_BUTTON.quiet}>See all shows</Link>
+      </Notice>
     );
   }
 
-  const scheduleDays = show.days.map((d) => DAY_MAP[d] || d).join(", ");
-  const schedule = `${scheduleDays} ${formatTime12h(show.startTime)}–${formatTime12h(show.endTime)}`;
-  const stationName = show.station?.name || "Unknown Station";
-  const stationId = show.station?.id || (show.station as any)?._id || "";
-  const presenterName = show.presenter?.fullName || "Not Assigned";
-  const presenterId = show.presenter?.id || (show.presenter as any)?._id || "";
-
   return (
-    <div className="space-y-6 max-w-3xl">
-      <Link href="/station-management/shows" className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-link transition-colors">
-        <ArrowLeft size={13} /> Back to Shows
-      </Link>
-
-      <div>
-        <h1 className="text-xl font-bold text-foreground">Show Details</h1>
-        <p className="text-sm text-muted-foreground mt-0.5">{show.name}</p>
-      </div>
-
-      {/* Hero Card */}
-      <div className="bg-card rounded-xl border border-border shadow-sm p-4 sm:p-6">
-        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-          <div className="flex items-start gap-4">
-            <div className="w-12 h-12 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-500 shrink-0">
-              <Mic size={20} />
-            </div>
-            <div>
-              <h2 className="text-lg font-bold text-foreground">{show.name}</h2>
-              <p className="text-sm text-muted-foreground mt-0.5">
-                {stationName} · {presenterName}
-              </p>
-              {show.description && (
-                <p className="text-sm text-muted-foreground mt-1">{show.description}</p>
-              )}
-            </div>
-          </div>
-          <div className="shrink-0">
-            <StatusBadge label={show.status} variant={sv(show.status)} />
-          </div>
-        </div>
-      </div>
-
-      {/* Show Information */}
-      <div className="bg-card rounded-xl border border-border shadow-sm overflow-hidden">
-        <div className="px-4 sm:px-6 py-4 border-b border-border">
-          <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Show Information</h3>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-0">
-          <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b sm:border-r border-border">
-            <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide mb-1">Show Name</div>
-            <div className="text-sm font-medium text-foreground">{show.name}</div>
-          </div>
-          <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-border">
-            <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide mb-1">Station / Channel</div>
-            <div className="text-sm font-medium text-foreground">{stationName}</div>
-          </div>
-          <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b sm:border-r border-border">
-            <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide mb-1">Assigned Presenter</div>
-            <div className="text-sm font-medium text-foreground">{presenterName}</div>
-          </div>
-          <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-border">
-            <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide mb-1">Schedule</div>
-            <div className="text-sm font-medium text-foreground">{schedule}</div>
-          </div>
-          <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b sm:border-r border-border">
-            <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide mb-1">Created Date</div>
-            <div className="text-sm font-medium text-foreground tabular-nums">
-              {show.createdAt ? formatDate(show.createdAt, timezone) : "N/A"}
-            </div>
-          </div>
-          <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-border">
-            <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide mb-1">Status</div>
-            <StatusBadge label={show.status} variant={sv(show.status)} />
-          </div>
-        </div>
-      </div>
-
-      {/* Actions */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-        {canEdit && (
-          <button
-            onClick={() => setIsEditing(true)}
-            className="flex items-center justify-center gap-2 px-4 py-2.5 bg-primary text-white rounded-lg text-sm font-semibold hover:bg-primary-hover transition-colors shadow-sm"
-          >
-            <Edit2 size={14} /> Edit Show
-          </button>
-        )}
-        <Link
-          href="/station-management/shows"
-          className="flex items-center justify-center gap-2 px-4 py-2.5 border border-border rounded-lg text-sm font-semibold text-foreground bg-background hover:bg-muted transition-colors"
-        >
-          <ArrowLeft size={14} /> Back to Shows
-        </Link>
-      </div>
-
-      {canEdit && isEditing && (
-        <EditShowModal
-          show={{
-            id: show.id,
-            name: show.name,
-            description: show.description || "",
-            stationId,
-            rawDays: show.days,
-            rawStartTime: show.startTime,
-            rawEndTime: show.endTime,
-            presenterId,
-            status: show.status,
-          }}
-          onClose={() => setIsEditing(false)}
-        />
+    <>
+      <PageHeading title={show.name} crumbs={[{ label: "Station Management" }, { label: "Shows", href: "/station-management/shows" }, { label: show.name }]} />
+      {canEdit && (
+        <PageTools>
+          <GhostAction onClick={() => setOpen("toggle")}>{show.status === "Inactive" ? "Enable show" : "Disable show"}</GhostAction>
+          <PrimaryAction icon={<Pencil size={16} />} onClick={() => setOpen("edit")}>Edit show</PrimaryAction>
+        </PageTools>
       )}
-    </div>
-  );
-}
-
-function EditShowModal({
-  show,
-  onClose,
-}: {
-  show: {
-    id: string;
-    name: string;
-    description: string;
-    stationId: string;
-    rawDays: string[];
-    rawStartTime: string;
-    rawEndTime: string;
-    presenterId: string;
-    status: string;
-  };
-  onClose: () => void;
-}) {
-  const [name, setName] = useState(show.name);
-  const [description, setDescription] = useState(show.description);
-  const [days, setDays] = useState<string[]>(show.rawDays || []);
-  const [startTime, setStartTime] = useState(show.rawStartTime || "09:00");
-  const [endTime, setEndTime] = useState(show.rawEndTime || "12:00");
-  const [presenterId, setPresenterId] = useState<string>(show.presenterId || "");
-  const [status, setStatus] = useState<"Active" | "Inactive">(
-    show.status === "Inactive" ? "Inactive" : "Active"
-  );
-
-  const { data: presentersData } = useGetPresentersQuery(
-    typeof show.stationId === "object" && show.stationId !== null
-      ? (show.stationId as any)?._id?.toString() || (show.stationId as any)?.id?.toString()
-      : show.stationId
-  );
-  const [updateShow, { isLoading }] = useUpdateShowMutation();
-
-  const presenters = (presentersData?.data as any[]) || [];
-
-  const toggleDay = (day: string) => {
-    setDays((prev) =>
-      prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day]
-    );
-  };
-
-  const handleSave = async () => {
-    if (!name.trim()) {
-      toast.error("Show name is required");
-      return;
-    }
-    if (days.length === 0) {
-      toast.error("At least one day must be selected");
-      return;
-    }
-    try {
-      await updateShow({
-        id: show.id,
-        name: name.trim(),
-        description: description.trim() || undefined,
-        days,
-        startTime,
-        endTime,
-        presenterId: presenterId ? presenterId : null,
-        status,
-      }).unwrap();
-      toast.success("Show updated successfully");
-      onClose();
-    } catch (err: any) {
-      toast.error(err?.data?.message || "Failed to update show");
-    }
-  };
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm" onClick={onClose}>
-      <div className="bg-popover rounded-2xl shadow-2xl w-full max-w-lg mx-4 overflow-hidden border border-border" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between px-6 py-4 border-b border-border">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center text-emerald-500">
-              <Mic size={16} />
-            </div>
-            <h3 className="text-base font-bold text-foreground">Edit Show</h3>
-          </div>
-          <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-muted transition-colors">
-            <X size={16} className="text-muted-foreground" />
-          </button>
-        </div>
-
-        <div className="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
-          <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-foreground">Show Name</label>
-            <input
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring"
-              placeholder="e.g. Morning Drive"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-foreground">Description</label>
-            <textarea
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              rows={2}
-              className="w-full px-3.5 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring resize-none"
-              placeholder="Show description..."
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-foreground">Day(s) of Show</label>
-            <div className="flex flex-wrap gap-1.5">
-              {ALL_WEEKDAYS.map((d) => {
-                const selected = days.includes(d.value);
-                return (
-                  <button
-                    key={d.value}
-                    type="button"
-                    onClick={() => toggleDay(d.value)}
-                    className={`px-3 py-1.5 text-xs font-semibold rounded-lg border transition-all ${
-                      selected
-                        ? "bg-primary text-white border-ring"
-                        : "bg-background text-muted-foreground border-border hover:bg-muted hover:text-foreground"
-                    }`}
-                  >
-                    {d.label.slice(0, 3)}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <TimePicker
-              value={startTime}
-              onChange={setStartTime}
-              label="Start Time (HH:mm)"
-              align="left"
-            />
-            <TimePicker
-              value={endTime}
-              onChange={setEndTime}
-              label="End Time (HH:mm)"
-              align="right"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-foreground">Assigned Presenter</label>
-            <select
-              value={presenterId}
-              onChange={(e) => setPresenterId(e.target.value)}
-              className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring"
-            >
-              <option value="">No Presenter (Unassigned)</option>
-              {presenters.map((p: any) => (
-                <option key={p.id || p._id} value={p.id || p._id}>
-                  {p.fullName} {p.email ? `(${p.email})` : ""}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-foreground">Status</label>
-            <select
-              value={status}
-              onChange={(e) => setStatus(e.target.value as "Active" | "Inactive")}
-              className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring"
-            >
-              <option value="Active">Active</option>
-              <option value="Inactive">Inactive</option>
-            </select>
-          </div>
-        </div>
-
-        <div className="flex items-center justify-end gap-2.5 px-6 py-4 border-t border-border bg-muted/20">
-          <button
-            onClick={onClose}
-            className="px-4 py-2 text-sm font-semibold text-muted-foreground hover:text-foreground transition-colors"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={handleSave}
-            disabled={isLoading}
-            className="inline-flex items-center gap-2 px-5 py-2 text-sm font-semibold text-white bg-primary hover:bg-primary-hover rounded-lg shadow-sm transition-colors disabled:opacity-50"
-          >
-            {isLoading ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
-            Save Changes
-          </button>
-        </div>
-      </div>
-    </div>
+      <Panel className="max-w-[760px]">
+        {show.description && <p className="mb-2 text-sm leading-relaxed [overflow-wrap:anywhere]">{show.description}</p>}
+        <DetailRow label="Station">{[show.station?.name, CATEGORY_LABEL[show.station?.category ?? ""]].filter(Boolean).join(" · ") || "—"}</DetailRow>
+        <DetailRow label="Presenter">{show.presenter?.fullName || "No presenter"}</DetailRow>
+        <DetailRow label="Days"><DayPills days={show.days} /></DetailRow>
+        <DetailRow label="Time">{show.startTime} to {show.endTime}</DetailRow>
+        <DetailRow label="Status"><AirBadge state={STATE[show.status] ?? "Active"} /></DetailRow>
+        <DetailRow label="Created date">{tableDate(show.createdAt, timezone)}</DetailRow>
+      </Panel>
+      {open === "edit" && <EditShowDialog show={show} onClose={() => setOpen(null)} />}
+      {open === "toggle" && <ToggleShowDialog show={show} onClose={() => setOpen(null)} />}
+    </>
   );
 }

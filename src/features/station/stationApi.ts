@@ -26,8 +26,9 @@ export const stationApi = baseApi.injectEndpoints({
         name: string;
         stationCode: string;
         category: string;
-        countryId: string;
-        partnerId: string;
+        channelType?: string;
+        countryId?: string;
+        partnerId?: string;
         description?: string;
         website?: string;
         adminFullName: string;

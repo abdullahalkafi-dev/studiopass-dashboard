@@ -2,401 +2,143 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
-import {
-  ArrowLeft, Loader2, Radio, Users, MessageSquare,
-  Trophy, BarChart3, Settings, Plus, Eye, Edit2,
-  Power, PowerOff, CheckCircle2, AlertCircle,
-} from "lucide-react";
-import { KpiCard } from "@/components/shared/kpi-card";
-import { StatusBadge, sv } from "@/components/shared/section-header";
-import { useGetStationByIdQuery } from "@/features/station/stationApi";
-import { useRole } from "@/contexts/role-context";
-import { formatDate } from "@/utils/time-utils";
-import { useTimezone } from "@/hooks/use-timezone";
-
-import { resolveUrl } from "@/lib/utils";
-import { useGetStationChallengesQuery } from "@/features/challenge/challengeApi";
+import { useParams } from "next/navigation";
+import { EditStationModal } from "@/components/modals/edit-station-modal";
+import { NOTICE_BUTTON, Notice } from "@/components/shared/notice";
+import { Avatar, StatusBadge, sv } from "@/components/shared/section-header";
+import { channelTypeLabel } from "@/components/stations/station-list";
+import { initialsOf } from "@/components/users/staff";
+import { DetailRow } from "@/components/va/dialog";
+import { PageHeading, PageTools } from "@/components/va/page-frame";
+import { ButtonTabs, EmptyRow, IconAction, Panel, RowActions, StateBadge, TableWrap } from "@/components/va/pieces";
+import { GhostAction, PrimaryAction } from "@/components/va/toolbar";
 import { useGetStationChannelPollsQuery } from "@/features/channelPoll/channelPollApi";
+import { useGetStationChallengesQuery } from "@/features/challenge/challengeApi";
+import { useGetStationByIdQuery } from "@/features/station/stationApi";
+import { useTimezone } from "@/hooks/use-timezone";
+import { count, tableDate } from "@/utils/table-format";
 
-type TabId = "overview" | "challenges" | "polls" | "messages" | "analytics" | "settings";
+type Tab = "overview" | "challenges" | "polls" | "messages";
 
-const TABS: { id: TabId; label: string; icon: React.ReactNode; channelTypes?: string[] }[] = [
-  { id: "overview", label: "Overview", icon: <BarChart3 size={16} /> },
-  { id: "challenges", label: "Challenges", icon: <Trophy size={16} />, channelTypes: ["challenges"] },
-  { id: "polls", label: "Polls", icon: <BarChart3 size={16} />, channelTypes: ["polls"] },
-  { id: "messages", label: "Messages", icon: <MessageSquare size={16} /> },
-  { id: "analytics", label: "Analytics", icon: <BarChart3 size={16} /> },
-  { id: "settings", label: "Settings", icon: <Settings size={16} /> },
-];
+interface Campaign {
+  _id?: string;
+  id?: string;
+  title: string;
+  type?: string;
+  status?: string;
+  participantCount?: number;
+  categories?: unknown[];
+  totalVotes?: number;
+}
+
+const titleCase = (s: string) => s.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
+
+function CampaignTable({ kind, rows, loading, failed }: { kind: "challenges" | "polls"; rows: Campaign[]; loading: boolean; failed: boolean }) {
+  const isPolls = kind === "polls";
+  return (
+    <TableWrap>
+      <table className="min-w-[640px]">
+        <thead>
+          <tr>
+            <th>S/N</th>
+            <th>Title</th>
+            <th>{isPolls ? "Categories" : "Type"}</th>
+            <th>{isPolls ? "Votes" : "Participants"}</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((c, i) => (
+            <tr key={c._id ?? c.id}>
+              <td>{i + 1}</td>
+              <td>{c.title}</td>
+              <td>{isPolls ? count(c.categories?.length ?? 0) : titleCase(c.type || "quiz")}</td>
+              <td>{count(isPolls ? (c.totalVotes ?? 0) : (c.participantCount ?? 0))}</td>
+              <td><StatusBadge label={titleCase(c.status || "active")} variant={sv(titleCase(c.status || "active"))} /></td>
+              <td><RowActions><IconAction kind="view" label={`View ${c.title}`} href={`/channels/${kind}/${c._id ?? c.id}`} /></RowActions></td>
+            </tr>
+          ))}
+          {!rows.length && <EmptyRow colSpan={6}>{loading ? "Loading…" : failed ? "The list could not be loaded. Please try again." : `This channel has no ${kind} yet.`}</EmptyRow>}
+        </tbody>
+      </table>
+    </TableWrap>
+  );
+}
+
+function Challenges({ stationId }: { stationId: string }) {
+  const { data, isLoading, isError } = useGetStationChallengesQuery({ stationId });
+  return <CampaignTable kind="challenges" rows={data?.data ?? []} loading={isLoading} failed={isError} />;
+}
+
+function Polls({ stationId }: { stationId: string }) {
+  const { data, isLoading, isError } = useGetStationChannelPollsQuery({ stationId });
+  return <CampaignTable kind="polls" rows={(data?.data ?? []) as Campaign[]} loading={isLoading} failed={isError} />;
+}
 
 export default function ChannelDetailPage() {
-  const params = useParams();
-  const router = useRouter();
+  const stationId = String(useParams().id);
   const timezone = useTimezone();
-  const role = useRole();
-  const stationId = params.id as string;
-
   const { data, isLoading, error } = useGetStationByIdQuery(stationId);
+  const [tab, setTab] = useState<Tab>("overview");
+  const [editing, setEditing] = useState(false);
   const station = data?.data;
 
-  const [activeTab, setActiveTab] = useState<TabId>("overview");
-
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 size={20} className="animate-spin text-link" />
-      </div>
-    );
-  }
-
+  if (isLoading) return <p className="py-11 text-center text-sm text-muted-foreground">Loading channel…</p>;
   if (error || !station) {
     return (
-      <div className="text-center py-12">
-        <p className="text-sm text-muted-foreground">Channel not found.</p>
-        <Link href="/station-management/channels" className="text-sm text-link hover:underline mt-2 inline-block">
-          Back to Channels
-        </Link>
-      </div>
+      <Notice title="Channel not found" message="It may have been removed, or you may not have access to it.">
+        <Link href="/station-management/channels" className={NOTICE_BUTTON.quiet}>See all channels</Link>
+      </Notice>
     );
   }
 
-  const channelType = station.channelType;
-  const visibleTabs = TABS.filter((tab) => {
-    if (!tab.channelTypes) return true;
-    return channelType && tab.channelTypes.includes(channelType);
-  });
-
-  const channelTypeLabel = channelType === "challenges"
-    ? "Challenges"
-    : channelType === "polls"
-      ? "Polls / Vote"
-      : channelType === "message_chat"
-        ? "Message / Chat"
-        : "—";
+  const type = station.channelType as string | undefined;
+  const tabs: { id: Tab; label: string }[] = [
+    { id: "overview", label: "Overview" },
+    ...(type === "challenges" ? [{ id: "challenges" as const, label: "Challenges" }] : []),
+    ...(type === "polls" ? [{ id: "polls" as const, label: "Polls" }] : []),
+    { id: "messages", label: "Messages" },
+  ];
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-start justify-between">
-        <div className="flex items-center gap-3">
-          <Link
-            href="/station-management/channels"
-            className="w-9 h-9 rounded-lg flex items-center justify-center hover:bg-muted transition-colors"
-          >
-            <ArrowLeft size={16} className="text-muted-foreground" />
-          </Link>
-          <div className="flex items-center gap-3">
-            {station.logo ? (
-              <img
-                src={resolveUrl(station.logo)}
-                alt={station.name}
-                className="w-12 h-12 rounded-xl object-cover border border-border"
-              />
-            ) : (
-              <div className="w-12 h-12 rounded-xl bg-tint flex items-center justify-center text-link">
-                <Radio size={20} />
-              </div>
-            )}
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-xl font-bold text-foreground">{station.name}</h1>
-                <StatusBadge
-                  label={station.isActive ? "Active" : "Inactive"}
-                  variant={sv(station.isActive ? "Active" : "Inactive")}
-                />
-              </div>
-              <p className="text-sm text-muted-foreground mt-0.5">
-                {station.stationCode} · {channelTypeLabel}
-              </p>
+    <>
+      <PageHeading title={station.name} crumbs={[{ label: "Home", href: "/" }, { label: "Channels", href: "/station-management/channels" }, { label: station.name }]} />
+      <PageTools>
+        <GhostAction onClick={() => setEditing(true)}>Edit channel</GhostAction>
+        {type === "challenges" && <PrimaryAction href={`/channels/challenges/create?stationId=${stationId}`}>Create challenge</PrimaryAction>}
+        {type === "polls" && <PrimaryAction href={`/channels/polls/create?stationId=${stationId}`}>Create poll</PrimaryAction>}
+      </PageTools>
+
+      <ButtonTabs items={tabs} value={tab} onChange={setTab} />
+
+      {tab === "overview" && (
+        <Panel className="max-w-[760px]">
+          <div className="mb-2 flex items-center gap-3.5">
+            <Avatar src={station.logo} initials={initialsOf(station.name)} size="xl" />
+            <div className="min-w-0">
+              <p className="text-[17px] font-semibold [overflow-wrap:anywhere]">{station.name}</p>
+              <p className="text-[13px] text-muted-foreground">{station.stationCode}</p>
             </div>
           </div>
-        </div>
-      </div>
-
-      {/* Tabs */}
-      <div className="border-b border-border">
-        <div className="flex gap-1 -mb-px">
-          {visibleTabs.map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${
-                activeTab === tab.id
-                  ? "border-ring text-link"
-                  : "border-transparent text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {tab.icon}
-              {tab.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Tab Content */}
-      <div>
-        {activeTab === "overview" && <OverviewTab station={station} timezone={timezone} />}
-        {activeTab === "challenges" && <ChallengesTab stationId={stationId} />}
-        {activeTab === "polls" && <PollsTab stationId={stationId} />}
-        {activeTab === "messages" && <MessagesTab stationId={stationId} />}
-        {activeTab === "analytics" && <AnalyticsTab stationId={stationId} station={station} />}
-        {activeTab === "settings" && <SettingsTab station={station} />}
-      </div>
-    </div>
-  );
-}
-
-// ─── Overview Tab ─────────────────────────────────────────────────────────────
-
-function OverviewTab({ station, timezone }: { station: any; timezone: string }) {
-  return (
-    <div className="grid grid-cols-3 gap-6">
-      <div className="col-span-2 space-y-6">
-        <div className="grid grid-cols-3 gap-4">
-          <KpiCard label="Followers" value={String(station.followerCount ?? 0)} icon={<Users size={16} className="text-link" />} iconBg="bg-tint" />
-          <KpiCard label="Status" value={station.isActive ? "Active" : "Inactive"} icon={<CheckCircle2 size={16} className="text-emerald-500" />} iconBg="bg-emerald-50" />
-          <KpiCard label="Channel Type" value={station.channelType || "Standard"} icon={<Radio size={16} className="text-violet-500" />} iconBg="bg-violet-50" />
-        </div>
-        <div className="bg-card rounded-xl border border-border shadow-sm p-6 space-y-4">
-          <h3 className="text-sm font-bold text-foreground">Channel Details</h3>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">Name</p>
-              <p className="text-sm text-foreground font-medium">{station.name}</p>
-            </div>
-            <div>
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">Code</p>
-              <p className="text-sm text-foreground font-medium tabular-nums">{station.stationCode}</p>
-            </div>
-            <div>
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">Created At</p>
-              <p className="text-sm text-foreground font-medium">{formatDate(station.createdAt, timezone)}</p>
-            </div>
-            <div>
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">Updated At</p>
-              <p className="text-sm text-foreground font-medium">{formatDate(station.updatedAt, timezone)}</p>
-            </div>
-          </div>
-          {station.description && (
-            <div className="pt-2 border-t border-border">
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">Description</p>
-              <p className="text-sm text-foreground">{station.description}</p>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ─── Challenges Tab ──────────────────────────────────────────────────────────
-
-function ChallengesTab({ stationId }: { stationId: string }) {
-  const { data, isLoading } = useGetStationChallengesQuery({ stationId });
-  const challenges = data?.data ?? [];
-
-  return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h3 className="text-sm font-bold text-foreground">Challenges</h3>
-        <Link
-          href={`/channels/challenges/create?stationId=${stationId}`}
-          className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg text-sm font-semibold hover:bg-primary-hover transition-colors"
-        >
-          <Plus size={14} /> Create Challenge
-        </Link>
-      </div>
-
-      {isLoading ? (
-        <div className="flex items-center justify-center h-32 bg-card rounded-xl border border-border">
-          <Loader2 size={18} className="animate-spin text-link" />
-        </div>
-      ) : challenges.length === 0 ? (
-        <div className="bg-card rounded-xl border border-border shadow-sm p-8 text-center">
-          <Trophy size={32} className="mx-auto text-muted-foreground mb-3" />
-          <p className="text-sm text-muted-foreground">No challenges found for this channel.</p>
-          <p className="text-xs text-muted-foreground mt-1">Create quizzes, fastest answer, or question of the day challenges.</p>
-        </div>
-      ) : (
-        <div className="bg-card rounded-xl border border-border shadow-sm overflow-hidden">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-muted/50 text-xs uppercase text-muted-foreground font-semibold border-b border-border">
-              <tr>
-                <th className="px-4 py-3 w-12">S/N</th>
-                <th className="px-4 py-3">Title</th>
-                <th className="px-4 py-3">Type</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Participants</th>
-                <th className="px-4 py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {challenges.map((c: any, snIdx: number) => (
-                <tr key={c._id || c.id} className="hover:bg-muted/30 transition-colors">
-                  <td className="px-4 py-3">
-                    <span className="text-xs text-muted-foreground tabular-nums">{String(snIdx + 1).padStart(2, "0")}</span>
-                  </td>
-                  <td className="px-4 py-3 font-medium text-foreground">{c.title}</td>
-                  <td className="px-4 py-3 text-muted-foreground uppercase text-xs font-semibold">{c.type || "quiz"}</td>
-                  <td className="px-4 py-3">
-                    <StatusBadge label={c.status || "active"} variant={sv(c.status || "active")} />
-                  </td>
-                  <td className="px-4 py-3 text-muted-foreground">{c.participantCount ?? 0}</td>
-                  <td className="px-4 py-3 text-right">
-                    <Link
-                      href={`/channels/challenges/${c._id || c.id}`}
-                      className="text-xs text-link hover:underline font-semibold"
-                    >
-                      View
-                    </Link>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+          <DetailRow label="Channel type">{channelTypeLabel(type)}</DetailRow>
+          <DetailRow label="Followers">{count(station.followersCount ?? 0)}</DetailRow>
+          <DetailRow label="Status"><StateBadge on={station.isActive}>{station.isActive ? "Active" : "Inactive"}</StateBadge></DetailRow>
+          <DetailRow label="Partner">{station.partner?.name || "—"}</DetailRow>
+          <DetailRow label="Country">{station.country?.name || "—"}</DetailRow>
+          <DetailRow label="Created date">{tableDate(station.createdAt, timezone)}</DetailRow>
+          <DetailRow label="Last changed">{tableDate(station.updatedAt, timezone)}</DetailRow>
+          {station.description && <p className="pt-3.5 text-sm leading-relaxed [overflow-wrap:anywhere]">{station.description}</p>}
+        </Panel>
       )}
-    </div>
-  );
-}
-
-// ─── Polls Tab ───────────────────────────────────────────────────────────────
-
-function PollsTab({ stationId }: { stationId: string }) {
-  const { data, isLoading } = useGetStationChannelPollsQuery({ stationId });
-  const polls = data?.data ?? [];
-
-  return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h3 className="text-sm font-bold text-foreground">Polls / Vote</h3>
-        <Link
-          href={`/channels/polls/create?stationId=${stationId}`}
-          className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg text-sm font-semibold hover:bg-primary-hover transition-colors"
-        >
-          <Plus size={14} /> Create Poll
-        </Link>
-      </div>
-
-      {isLoading ? (
-        <div className="flex items-center justify-center h-32 bg-card rounded-xl border border-border">
-          <Loader2 size={18} className="animate-spin text-link" />
-        </div>
-      ) : polls.length === 0 ? (
-        <div className="bg-card rounded-xl border border-border shadow-sm p-8 text-center">
-          <BarChart3 size={32} className="mx-auto text-muted-foreground mb-3" />
-          <p className="text-sm text-muted-foreground">No polls found for this channel.</p>
-          <p className="text-xs text-muted-foreground mt-1">Create polls with categories, nominees, and live vote tallies.</p>
-        </div>
-      ) : (
-        <div className="bg-card rounded-xl border border-border shadow-sm overflow-hidden">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-muted/50 text-xs uppercase text-muted-foreground font-semibold border-b border-border">
-              <tr>
-                <th className="px-4 py-3 w-12">S/N</th>
-                <th className="px-4 py-3">Title</th>
-                <th className="px-4 py-3">Categories</th>
-                <th className="px-4 py-3">Total Votes</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {polls.map((p: any, snIdx: number) => (
-                <tr key={p._id || p.id} className="hover:bg-muted/30 transition-colors">
-                  <td className="px-4 py-3">
-                    <span className="text-xs text-muted-foreground tabular-nums">{String(snIdx + 1).padStart(2, "0")}</span>
-                  </td>
-                  <td className="px-4 py-3 font-medium text-foreground">{p.title}</td>
-                  <td className="px-4 py-3 text-muted-foreground">{p.categories?.length ?? 0}</td>
-                  <td className="px-4 py-3 text-muted-foreground">{p.totalVotes ?? 0}</td>
-                  <td className="px-4 py-3">
-                    <StatusBadge label={p.status || "active"} variant={sv(p.status || "active")} />
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <Link
-                      href={`/channels/polls/${p._id || p.id}`}
-                      className="text-xs text-link hover:underline font-semibold"
-                    >
-                      View
-                    </Link>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+      {tab === "challenges" && <Challenges stationId={stationId} />}
+      {tab === "polls" && <Polls stationId={stationId} />}
+      {tab === "messages" && (
+        <Notice title="Channel messages" message="Conversations with this channel's listeners are in the message inbox.">
+          <Link href={`/messages?stationId=${stationId}`} className={NOTICE_BUTTON.main}>Open messages</Link>
+        </Notice>
       )}
-    </div>
-  );
-}
-
-// ─── Messages Tab ────────────────────────────────────────────────────────────
-
-function MessagesTab({ stationId }: { stationId: string }) {
-  return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h3 className="text-sm font-bold text-foreground">Channel Messages</h3>
-        <Link
-          href={`/messages?stationId=${stationId}`}
-          className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg text-sm font-semibold hover:bg-primary-hover transition-colors"
-        >
-          <MessageSquare size={14} /> Open Message Center
-        </Link>
-      </div>
-      <div className="bg-card rounded-xl border border-border shadow-sm p-6 text-center">
-        <MessageSquare size={32} className="mx-auto text-muted-foreground mb-3 text-link" />
-        <p className="text-sm font-semibold text-foreground">Direct Channel Messaging</p>
-        <p className="text-xs text-muted-foreground mt-1 max-w-md mx-auto">
-          Manage conversation threads and listener inquiries for this channel directly in the Message Inbox.
-        </p>
-      </div>
-    </div>
-  );
-}
-
-function AnalyticsTab({ stationId, station }: { stationId: string; station: any }) {
-  return (
-    <div className="space-y-6">
-      <h3 className="text-sm font-bold text-foreground">Channel Analytics</h3>
-      <div className="grid grid-cols-4 gap-4">
-        <KpiCard label="Followers" value={String(station.followerCount ?? 0)} icon={<Users size={16} className="text-link" />} iconBg="bg-tint" />
-        <KpiCard label="Status" value={station.isActive ? "Active" : "Inactive"} icon={<CheckCircle2 size={16} className="text-emerald-500" />} iconBg="bg-emerald-50" />
-        <KpiCard label="Active Items" value={station.isActive ? "1" : "0"} icon={<BarChart3 size={16} className="text-amber-500" />} iconBg="bg-amber-50" />
-        <KpiCard label="Channel Type" value={station.channelType || "Standard"} icon={<Radio size={16} className="text-violet-500" />} iconBg="bg-violet-50" />
-      </div>
-    </div>
-  );
-}
-
-// ─── Settings Tab ────────────────────────────────────────────────────────────
-
-function SettingsTab({ station }: { station: any }) {
-  return (
-    <div className="space-y-4">
-      <h3 className="text-sm font-bold text-foreground">Settings</h3>
-      <div className="bg-card rounded-xl border border-border shadow-sm p-6">
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">Channel Name</p>
-            <p className="text-sm font-medium text-foreground">{station.name}</p>
-          </div>
-          <div>
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">Channel Code</p>
-            <p className="text-sm font-medium text-foreground tabular-nums">{station.stationCode}</p>
-          </div>
-          <div>
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">Channel Type</p>
-            <p className="text-sm font-medium text-foreground">{station.channelType === "challenges" ? "Challenges" : station.channelType === "polls" ? "Polls / Vote" : "Message / Chat"}</p>
-          </div>
-          <div>
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">Status</p>
-            <StatusBadge label={station.isActive ? "Active" : "Inactive"} variant={sv(station.isActive ? "Active" : "Inactive")} />
-          </div>
-        </div>
-      </div>
-    </div>
+      {editing && <EditStationModal station={station} onClose={() => setEditing(false)} />}
+    </>
   );
 }

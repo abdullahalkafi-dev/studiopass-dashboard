@@ -1,325 +1,120 @@
 "use client";
 
 import { useState } from "react";
-import {
-  Monitor,
-  Smartphone,
-  Tablet,
-  Laptop,
-  LogOut,
-  ShieldCheck,
-  ShieldAlert,
-  Clock,
-  Globe,
-  Loader2,
-  X,
-  AlertTriangle,
-} from "lucide-react";
+import { Laptop, Monitor, Smartphone, Tablet } from "lucide-react";
+import { toast } from "sonner";
+import { ConfirmDialog } from "@/components/users/confirm-dialog";
+import { serverMessage } from "@/components/users/staff";
+import { VaDialog } from "@/components/va/dialog";
+import { StateBadge, ToneBadge } from "@/components/va/pieces";
+import { GhostAction } from "@/components/va/toolbar";
 import {
   useGetUserSessionsQuery,
-  useRevokeSessionMutation,
   useRevokeAllUserSessionsMutation,
+  useRevokeSessionMutation,
   useToggleDeviceApprovalMutation,
-  DeviceSessionItem,
+  type DeviceSessionItem,
 } from "@/features/device-session/deviceSessionApi";
-import { toast } from "sonner";
-import { formatDate } from "@/utils/time-utils";
 import { useTimezone } from "@/hooks/use-timezone";
+import { tableDate } from "@/utils/table-format";
 
-interface ManageStudioDevicesModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  user: {
-    id: string;
-    fullName: string;
-    role?: string;
-    stationName?: string;
-  } | null;
+function DeviceIcon({ os }: { os?: string }) {
+  const name = (os || "").toLowerCase();
+  const Icon = /ipad|tablet/.test(name) ? Tablet : /ios|android/.test(name) ? Smartphone : /mac|laptop/.test(name) ? Laptop : Monitor;
+  return <Icon size={18} aria-hidden="true" />;
 }
 
-function getDeviceIcon(os?: string) {
-  const lower = (os || "").toLowerCase();
-  if (lower.includes("ios") || lower.includes("android")) {
-    return <Smartphone className="text-link" size={18} />;
-  }
-  if (lower.includes("ipad") || lower.includes("tablet")) {
-    return <Tablet className="text-violet-400" size={18} />;
-  }
-  if (lower.includes("mac") || lower.includes("laptop")) {
-    return <Laptop className="text-emerald-400" size={18} />;
-  }
-  return <Monitor className="text-link" size={18} />;
-}
+const deviceName = (s: DeviceSessionItem) => s.deviceName || `${s.os} (${s.browser})`;
 
-export function ManageStudioDevicesModal({
-  isOpen,
-  onClose,
-  user,
-}: ManageStudioDevicesModalProps) {
+/** Devices signed in to a studio account: approve one as a studio device, or sign it out from here. */
+export function ManageStudioDevicesModal({ user, onClose }: { user: { id: string; name: string; stationName?: string }; onClose: () => void }) {
   const timezone = useTimezone();
-  const userId = user?.id || "";
+  const { data, isLoading, isError } = useGetUserSessionsQuery(user.id, { refetchOnMountOrArgChange: true });
+  const [signOut] = useRevokeSessionMutation();
+  const [signOutAll] = useRevokeAllUserSessionsMutation();
+  const [setApproval] = useToggleDeviceApprovalMutation();
+  const [busy, setBusy] = useState<string | null>(null);
+  const [asking, setAsking] = useState<DeviceSessionItem | "all" | null>(null);
 
-  const { data, isLoading, isFetching, refetch } = useGetUserSessionsQuery(userId, {
-    skip: !isOpen || !userId,
-  });
+  const sessions = data?.data ?? [];
+  const active = sessions.filter((s) => s.status === "active");
 
-  const [revokeSession, { isLoading: isRevokingOne }] = useRevokeSessionMutation();
-  const [revokeAllSessions, { isLoading: isRevokingAll }] = useRevokeAllUserSessionsMutation();
-  const [toggleApproval, { isLoading: isTogglingApproval }] = useToggleDeviceApprovalMutation();
-
-  const [revokingSessionId, setRevokingSessionId] = useState<string | null>(null);
-  const [togglingSessionId, setTogglingSessionId] = useState<string | null>(null);
-
-  if (!isOpen || !user) return null;
-
-  const sessions = data?.data || [];
-  const activeSessions = sessions.filter((s) => s.status === "active");
-
-  const handleRevokeSingle = async (session: DeviceSessionItem) => {
-    setRevokingSessionId(session.sessionId);
+  const toggle = async (s: DeviceSessionItem) => {
+    const approve = !s.isApprovedStudioDevice;
+    setBusy(s.sessionId);
     try {
-      await revokeSession(session.sessionId).unwrap();
-      toast.success(`Remote logout triggered for ${session.deviceName}`);
-      refetch();
-    } catch (err: any) {
-      toast.error(err?.data?.message || "Failed to terminate session");
+      await setApproval({ sessionId: s.sessionId, isApproved: approve }).unwrap();
+      toast.success(approve ? `${deviceName(s)} is now a studio device and stays signed in.` : `${deviceName(s)} is no longer a studio device.`);
+    } catch (e) {
+      toast.error(serverMessage(e, "The device could not be changed. Please try again."));
     } finally {
-      setRevokingSessionId(null);
-    }
-  };
-
-  const handleRevokeAll = async () => {
-    if (!confirm(`Are you sure you want to log out all ${activeSessions.length} active sessions for ${user.fullName}?`)) {
-      return;
-    }
-    try {
-      await revokeAllSessions(user.id).unwrap();
-      toast.success(`All active sessions terminated for ${user.fullName}`);
-      refetch();
-    } catch (err: any) {
-      toast.error(err?.data?.message || "Failed to terminate all sessions");
-    }
-  };
-
-  const handleToggleApproval = async (session: DeviceSessionItem) => {
-    setTogglingSessionId(session.sessionId);
-    const newStatus = !session.isApprovedStudioDevice;
-    try {
-      await toggleApproval({
-        sessionId: session.sessionId,
-        isApproved: newStatus,
-      }).unwrap();
-      toast.success(
-        newStatus
-          ? `Device "${session.deviceName}" approved as official studio terminal (inactivity logout disabled).`
-          : `Studio device approval revoked for "${session.deviceName}" (standard 30-min inactivity applies).`
-      );
-      refetch();
-    } catch (err: any) {
-      toast.error(err?.data?.message || "Failed to update device approval");
-    } finally {
-      setTogglingSessionId(null);
+      setBusy(null);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-card border border-border w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
-        {/* Modal Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-border bg-muted/20">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-tint text-link flex items-center justify-center">
-              <Monitor size={20} />
-            </div>
-            <div>
-              <h3 className="text-base font-semibold text-foreground">
-                Devices & Active Sessions
-              </h3>
-              <p className="text-xs text-muted-foreground">
-                {user.fullName} {user.stationName ? `· ${user.stationName}` : ""}
-              </p>
-            </div>
-          </div>
-          <button
-            onClick={onClose}
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
-          >
-            <X size={18} />
-          </button>
-        </div>
-
-        {/* Action Header Bar */}
-        <div className="px-6 py-3 bg-muted/30 border-b border-border flex items-center justify-between">
-          <span className="text-xs font-medium text-muted-foreground">
-            {isLoading || isFetching
-              ? "Checking connected devices..."
-              : `${activeSessions.length} active session${activeSessions.length === 1 ? "" : "s"} (${sessions.length} total history)`}
-          </span>
-          {activeSessions.length > 0 && (
-            <button
-              onClick={handleRevokeAll}
-              disabled={isRevokingAll}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg text-red-400 hover:text-white hover:bg-red-500/20 border border-red-500/30 transition-all disabled:opacity-50"
-            >
-              {isRevokingAll ? (
-                <Loader2 size={13} className="animate-spin" />
-              ) : (
-                <LogOut size={13} />
-              )}
-              Log Out All Devices
-            </button>
-          )}
-        </div>
-
-        {/* Sessions List Content */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-3">
-          {isLoading ? (
-            <div className="py-12 flex flex-col items-center justify-center text-muted-foreground gap-2">
-              <Loader2 size={24} className="animate-spin text-link" />
-              <span className="text-xs">Loading studio device records...</span>
-            </div>
-          ) : sessions.length === 0 ? (
-            <div className="py-12 text-center text-muted-foreground space-y-2">
-              <Monitor className="mx-auto opacity-30" size={36} />
-              <p className="text-sm font-medium text-foreground">No active or recorded devices</p>
-              <p className="text-xs max-w-sm mx-auto">
-                Devices will be listed here automatically when someone signs into this account.
-              </p>
-            </div>
-          ) : (
-            sessions.map((session) => {
-              const isActive = session.status === "active";
-              const isToggling = togglingSessionId === session.sessionId;
-              const isRevoking = revokingSessionId === session.sessionId;
-
-              return (
-                <div
-                  key={session.sessionId || session._id}
-                  className={`p-4 rounded-xl border transition-all ${
-                    isActive
-                      ? "bg-card border-border hover:border-ring/40 shadow-sm"
-                      : "bg-muted/10 border-border/40 opacity-60"
-                  }`}
-                >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    {/* Device info */}
-                    <div className="flex items-start gap-3">
-                      <div className="mt-0.5 p-2 rounded-lg bg-muted/40 border border-border">
-                        {getDeviceIcon(session.os)}
-                      </div>
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-sm font-semibold text-foreground">
-                            {session.deviceName || `${session.os} (${session.browser})`}
-                          </span>
-                          {isActive ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                              Active Now
-                            </span>
-                          ) : (
-                            <span className="px-2 py-0.5 text-[10px] font-medium rounded-full bg-muted text-muted-foreground">
-                              Revoked
-                            </span>
-                          )}
-
-                          {/* Approved Studio Device Badge */}
-                          {session.isApprovedStudioDevice ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-medium rounded-full bg-tint text-link border border-ring/30">
-                              <ShieldCheck size={11} />
-                              Approved Studio Terminal
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-medium rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20">
-                              <AlertTriangle size={11} />
-                              General Device (30m Inactivity Timeout)
-                            </span>
-                          )}
-                        </div>
-
-                        {/* Metadata row */}
-                        <div className="flex items-center gap-3 text-xs text-muted-foreground flex-wrap">
-                          <span className="inline-flex items-center gap-1">
-                            <Globe size={11} />
-                            {session.ipAddress || "Unknown IP"}
-                          </span>
-                          <span>·</span>
-                          <span>
-                            {session.browser} on {session.os}
-                          </span>
-                          <span>·</span>
-                          <span className="inline-flex items-center gap-1">
-                            <Clock size={11} />
-                            Last active: {session.lastActiveAt ? formatDate(session.lastActiveAt, timezone) : "Recently"}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Actions */}
-                    {isActive && (
-                      <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
-                        {/* Toggle Studio Terminal Approval */}
-                        <button
-                          onClick={() => handleToggleApproval(session)}
-                          disabled={isToggling || isTogglingApproval}
-                          className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border transition-all ${
-                            session.isApprovedStudioDevice
-                              ? "text-amber-400 hover:bg-amber-500/10 border-amber-500/30"
-                              : "text-emerald-400 hover:bg-emerald-500/10 border-emerald-500/30"
-                          } disabled:opacity-50`}
-                          title={
-                            session.isApprovedStudioDevice
-                              ? "Revoke studio approval (device will use 30-min inactivity timeout)"
-                              : "Approve as official studio terminal (device will stay signed in 24/7)"
-                          }
-                        >
-                          {isToggling ? (
-                            <Loader2 size={12} className="animate-spin" />
-                          ) : session.isApprovedStudioDevice ? (
-                            <ShieldAlert size={12} />
-                          ) : (
-                            <ShieldCheck size={12} />
-                          )}
-                          {session.isApprovedStudioDevice ? "Revoke Studio Approval" : "Approve as Studio Device"}
-                        </button>
-
-                        {/* Remote Logout Button */}
-                        <button
-                          onClick={() => handleRevokeSingle(session)}
-                          disabled={isRevoking || isRevokingOne}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg text-red-400 hover:text-white hover:bg-red-500/20 border border-red-500/30 transition-all disabled:opacity-50"
-                          title="Remotely terminate this device session immediately"
-                        >
-                          {isRevoking ? (
-                            <Loader2 size={12} className="animate-spin" />
-                          ) : (
-                            <LogOut size={12} />
-                          )}
-                          Remote Logout
-                        </button>
-                      </div>
-                    )}
-                  </div>
+    <>
+      <VaDialog
+        title="Studio devices"
+        onClose={onClose}
+        note={`${user.name}${user.stationName ? ` · ${user.stationName}` : ""}. An approved studio device stays signed in during live shows. Other devices are signed out after 30 minutes without activity.`}
+        footer={
+          active.length > 0 && (
+            <>
+              <span className="text-sm text-muted-foreground">{active.length} signed in</span>
+              <GhostAction className="text-danger-ink" onClick={() => setAsking("all")}>Sign out all devices</GhostAction>
+            </>
+          )
+        }
+      >
+        {!sessions.length && (
+          <p className="py-8 text-center text-sm text-muted-foreground">
+            {isLoading ? "Loading devices…" : isError ? "The devices could not be loaded. Please try again." : "No device has signed in to this account yet."}
+          </p>
+        )}
+        {sessions.map((s) => {
+          const on = s.status === "active";
+          return (
+            <section key={s.sessionId || s._id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border p-3.5">
+              <div className="flex min-w-0 items-start gap-3">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-tint text-link"><DeviceIcon os={s.os} /></span>
+                <div className="min-w-0 space-y-1">
+                  <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+                    <span className="[overflow-wrap:anywhere]">{deviceName(s)}</span>
+                    <StateBadge on={on}>{on ? "Signed in" : "Signed out"}</StateBadge>
+                    {on && s.isApprovedStudioDevice && <ToneBadge tone="info">Studio device</ToneBadge>}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {[`${s.browser} on ${s.os}`, s.ipAddress, s.lastActiveAt && `last active ${tableDate(s.lastActiveAt, timezone)}`].filter(Boolean).join(" · ")}
+                  </p>
                 </div>
-              );
-            })
-          )}
-        </div>
-
-        {/* Modal Footer Note */}
-        <div className="px-6 py-3 border-t border-border bg-muted/10 flex items-center justify-between text-xs text-muted-foreground">
-          <span>
-            💡 <strong>Approved Studio Terminals</strong> stay logged in 24/7 during live broadcasts.
-          </span>
-          <button
-            onClick={onClose}
-            className="px-3 py-1 text-xs font-medium rounded-lg bg-muted/40 hover:bg-muted text-foreground transition-colors"
-          >
-            Close
-          </button>
-        </div>
-      </div>
-    </div>
+              </div>
+              {on && (
+                <div className="flex flex-wrap gap-2">
+                  <GhostAction onClick={() => toggle(s)} disabled={busy === s.sessionId}>{s.isApprovedStudioDevice ? "Remove approval" : "Approve for studio"}</GhostAction>
+                  <GhostAction className="text-danger-ink" onClick={() => setAsking(s)}>Sign out</GhostAction>
+                </div>
+              )}
+            </section>
+          );
+        })}
+      </VaDialog>
+      {asking && (
+        <ConfirmDialog
+          title={asking === "all" ? "Sign out all devices" : "Sign out device"}
+          action="Sign out"
+          done={asking === "all" ? "All devices were signed out." : "The device was signed out."}
+          run={() => (asking === "all" ? signOutAll(user.id) : signOut(asking.sessionId)).unwrap()}
+          onClose={() => setAsking(null)}
+        >
+          <p>
+            {asking === "all"
+              ? `Sign ${user.name} out of ${active.length === 1 ? "1 device" : `${active.length} devices`}?`
+              : `Sign ${user.name} out of ${deviceName(asking)}?`}
+          </p>
+          <p className="text-muted-foreground">This happens straight away, also during a live show.</p>
+        </ConfirmDialog>
+      )}
+    </>
   );
 }
