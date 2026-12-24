@@ -42,7 +42,7 @@ export const supportApi = baseApi.injectEndpoints({
         url: `/support/conversations/${id}/claim`,
         method: "PATCH",
       }),
-      invalidatesTags: ["SupportTicket"],
+      invalidatesTags: (_result, _error, id) => [{ type: "SupportMessage", id }, "SupportTicket"],
     }),
 
     closeTicket: builder.mutation({
@@ -50,7 +50,7 @@ export const supportApi = baseApi.injectEndpoints({
         url: `/support/conversations/${id}/close`,
         method: "PATCH",
       }),
-      invalidatesTags: ["SupportTicket"],
+      invalidatesTags: (_result, _error, id) => [{ type: "SupportMessage", id }, "SupportTicket"],
     }),
 
     sendSupportMessage: builder.mutation({
@@ -87,6 +87,15 @@ export const supportApi = baseApi.injectEndpoints({
       ],
     }),
 
+    // The full number of the listener on the agent's own open ticket. Every use is logged.
+    revealListenerPhone: builder.mutation<{ data: { phone: string } }, { id: string; reason: string }>({
+      query: ({ id, reason }) => ({
+        url: `/support/conversations/${id}/reveal-phone`,
+        method: "POST",
+        body: { reason },
+      }),
+    }),
+
     searchSupportEntities: builder.query({
       query: (query: string) => `/support/search?query=${encodeURIComponent(query)}`,
     }),
@@ -106,6 +115,7 @@ export const {
   useClaimTicketMutation,
   useCloseTicketMutation,
   useSendSupportMessageMutation,
+  useRevealListenerPhoneMutation,
   useSearchSupportEntitiesQuery,
   useGetSupportStatsQuery,
 } = supportApi;

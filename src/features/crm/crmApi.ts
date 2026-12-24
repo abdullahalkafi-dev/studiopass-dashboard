@@ -30,4 +30,4 @@ export const crmApi = createApi({
   }),
 });
 
-export const { useGetListenersQuery, useGetListenerByIdQuery, useGetListenerVotesQuery } = crmApi;
+export const { useGetListenersQuery, useLazyGetListenersQuery, useGetListenerByIdQuery, useGetListenerVotesQuery } = crmApi;

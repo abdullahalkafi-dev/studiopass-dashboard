@@ -1,196 +1,110 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import {
-  Star,
-  MessageSquare,
-  Phone,
-  Eye,
-  Users,
-} from "lucide-react";
-import { KpiCard } from "@/components/shared/kpi-card";
-import { StatusBadge, sv } from "@/components/shared/section-header";
+import { Avatar } from "@/components/shared/section-header";
+import { PageTools } from "@/components/va/page-frame";
+import { DownloadButton, SearchBox } from "@/components/va/toolbar";
+import { CountTabs, EmptyRow, IconAction, StateBadge, TableWrap } from "@/components/va/pieces";
+import { initialsOf } from "@/components/crm-content";
 import { useGetTopFansQuery } from "@/features/user/userApi";
+import { useTimezone } from "@/hooks/use-timezone";
+import { count, saveFile, tableDate, toCsv } from "@/utils/table-format";
 
 interface TopFan {
   id: string;
-  name: string;
-  phone: string;
-  rank: number;
-  status: string;
-  messages: number;
-  calls: number;
-  polls: number;
-  favouriteShow?: string;
-  joinedDate: string;
-  lastActive: string;
-  recentActivity?: { action: string; time: string; icon: string }[];
+  name?: string;
+  phone?: string;
+  rank?: number;
+  status?: string;
+  messages?: number;
+  calls?: number;
+  lastActive?: string;
 }
 
-const RANK_COLORS: Record<number, string> = {
-  1: "bg-amber-100 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400",
-  2: "bg-muted text-muted-foreground dark:bg-white/10",
-  3: "bg-orange-50 text-orange-400 dark:bg-orange-950/40 dark:text-orange-400",
-};
-
-const AVATAR_COLORS = [
-  "bg-primary text-white",
-  "bg-emerald-500 text-white",
-  "bg-amber-500 text-white",
-  "bg-violet-500 text-white",
-  "bg-rose-500 text-white",
-  "bg-cyan-500 text-white",
-  "bg-orange-500 text-white",
-  "bg-teal-500 text-white",
-];
+type Tab = "all" | "active" | "inactive";
 
 export default function TopFansContent() {
-  const [tab, setTab] = useState<"all" | "active" | "inactive">("all");
-  const { data: topFansResponse, isLoading } = useGetTopFansQuery({});
+  const timezone = useTimezone();
+  const [tab, setTab] = useState<Tab>("all");
+  const [search, setSearch] = useState("");
+  const { data, isLoading, isError } = useGetTopFansQuery({});
+  const fans: TopFan[] = data?.data ?? [];
 
-  const allFans: TopFan[] = (topFansResponse?.data || []).map((f: any) => ({
-    id: f.id || f._id,
-    name: f.name || "Anonymous Fan",
-    phone: f.phone || "N/A",
-    rank: f.rank || 1,
-    status: f.status || "Active",
-    messages: f.messages || 0,
-    calls: f.calls || 0,
-    polls: f.polls || 0,
-    favouriteShow: f.favouriteShow || "General Program",
-    joinedDate: f.joinedDate || "2026-01-01",
-    lastActive: f.lastActive || new Date().toISOString(),
-    recentActivity: f.recentActivity || [],
-  }));
+  // The list is a short ranking sent in one answer, so searching it here covers all of it
+  const q = search.trim().toLowerCase();
+  const found = q ? fans.filter((f) => `${f.name ?? ""} ${f.phone ?? ""}`.toLowerCase().includes(q)) : fans;
+  const inactive = found.filter((f) => f.status === "Inactive");
+  const active = found.filter((f) => f.status !== "Inactive");
+  const rows = tab === "active" ? active : tab === "inactive" ? inactive : found;
 
-  const activeFans = allFans.filter((f) => f.status === "Active");
-  const inactiveFans = allFans.filter((f) => f.status === "Inactive");
+  const messages = rows.reduce((sum, f) => sum + (f.messages ?? 0), 0);
+  const calls = rows.reduce((sum, f) => sum + (f.calls ?? 0), 0);
 
-  const filtered = useMemo(() => {
-    if (tab === "active") return activeFans;
-    if (tab === "inactive") return inactiveFans;
-    return allFans;
-  }, [tab, activeFans, inactiveFans, allFans]);
-
-  const totalMessages = allFans.reduce((sum, f) => sum + f.messages, 0);
-  const totalCalls = allFans.reduce((sum, f) => sum + f.calls, 0);
+  const download = () => {
+    const head = ["Rank", "Listener", "Phone", "Messages", "Calls", "Last active", "Status"];
+    const body = rows.map((f) => [f.rank, f.name, f.phone, f.messages ?? 0, f.calls ?? 0, tableDate(f.lastActive, timezone), f.status ?? "Active"]);
+    saveFile(toCsv([head, ...body]), "top-fans.csv");
+  };
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div>
-        <h1 className="text-xl font-bold text-foreground">Top Fans</h1>
-        <p className="text-sm text-muted-foreground mt-0.5">
-          View and track the most engaged listeners for your station
-        </p>
-      </div>
+    <>
+      <PageTools>
+        <SearchBox value={search} onChange={setSearch} placeholder="Name or phone" />
+        <DownloadButton onClick={download} disabled={!rows.length} label="Download top fans" />
+      </PageTools>
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <KpiCard
-          label="Active Fans"
-          value={String(activeFans.length)}
-          icon={<Star size={16} className="text-emerald-500" />}
-          iconBg="bg-emerald-50"
-        />
-        <KpiCard
-          label="Messages Sent Today"
-          value={String(totalMessages)}
-          icon={<MessageSquare size={16} className="text-link" />}
-          iconBg="bg-tint"
-        />
-        <KpiCard
-          label="Calls Participated"
-          value={String(totalCalls)}
-          icon={<Phone size={16} className="text-amber-500" />}
-          iconBg="bg-amber-50"
-        />
-      </div>
+      <CountTabs<Tab>
+        value={tab}
+        onChange={setTab}
+        items={[
+          { id: "all", label: "All", count: found.length },
+          { id: "active", label: "Active", count: active.length, tone: "ok" },
+          { id: "inactive", label: "Inactive", count: inactive.length, tone: "bad" },
+        ]}
+      />
 
-      {/* Tab Filters + Table */}
-      <div className="bg-card rounded-xl border border-border shadow-sm overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-4">
-            <span className="text-xs font-semibold text-foreground">All Fans <span className="text-muted-foreground font-normal">{allFans.length}</span></span>
-            <div className="flex items-center gap-1">
-              {(["all", "active", "inactive"] as const).map((t) => (
-                <button
-                  key={t}
-                  onClick={() => setTab(t)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                    tab === t
-                      ? "bg-primary text-white"
-                      : "text-muted-foreground hover:bg-muted"
-                  }`}
-                >
-                  {t.charAt(0).toUpperCase() + t.slice(1)}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <div className="overflow-x-auto rounded-xl border border-border">
-          <table className="w-full min-w-[650px] text-sm">
-            <thead>
-              <tr className="border-b border-border bg-muted/40">
-                <th className="px-5 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wide">Rank</th>
-                <th className="px-5 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wide">Listener Name</th>
-                <th className="px-5 py-3 text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">Messages</th>
-                <th className="px-5 py-3 text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">Calls</th>
-                <th className="px-5 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wide">Last Active</th>
-                <th className="px-5 py-3 text-center text-xs font-semibold text-muted-foreground uppercase tracking-wide">Action</th>
+      <TableWrap stickyActions>
+        <table className="min-w-[720px]">
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>Listener</th>
+              <th>Messages</th>
+              <th>Calls</th>
+              <th>Last active</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((fan) => (
+              <tr key={fan.id}>
+                <td>{fan.rank}</td>
+                <td>
+                  <span className="flex items-center gap-2.5">
+                    <Avatar initials={initialsOf(fan.name)} />
+                    <Link href={`/top-fans/${fan.id}`} className="whitespace-nowrap hover:underline">{fan.name || "Anonymous fan"}</Link>
+                  </span>
+                </td>
+                <td>{count(fan.messages ?? 0)}</td>
+                <td>{count(fan.calls ?? 0)}</td>
+                <td className="whitespace-nowrap">{tableDate(fan.lastActive, timezone)}</td>
+                <td><StateBadge on={fan.status !== "Inactive"}>{fan.status || "Active"}</StateBadge></td>
+                <td><IconAction kind="view" label={`View ${fan.name || "fan"}`} href={`/top-fans/${fan.id}`} /></td>
               </tr>
-            </thead>
-            <tbody>
-              {filtered.map((fan, i) => (
-                <tr key={fan.id} className="border-b border-border last:border-0 hover:bg-muted/20 transition-colors">
-                  <td className="px-5 py-3.5">
-                    <div className="flex items-center gap-2">
-                      {fan.rank <= 3 ? (
-                        <div className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold ${RANK_COLORS[fan.rank]}`}>
-                          {fan.rank}
-                        </div>
-                      ) : (
-                        <span className="text-xs text-muted-foreground tabular-nums ml-1">#{fan.rank}</span>
-                      )}
-                    </div>
-                  </td>
-                  <td className="px-5 py-3.5">
-                    <div className="flex items-center gap-3">
-                      <div className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold ${AVATAR_COLORS[i % AVATAR_COLORS.length]}`}>
-                        {fan.name.split(" ").map((n) => n[0]).join("")}
-                      </div>
-                      <div>
-                        <p className="text-xs font-semibold text-foreground">{fan.name}</p>
-                        <StatusBadge label={fan.status} variant={sv(fan.status)} />
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-5 py-3.5 text-right">
-                    <span className="text-xs font-semibold text-foreground tabular-nums">{fan.messages}</span>
-                  </td>
-                  <td className="px-5 py-3.5 text-right">
-                    <span className="text-xs font-semibold text-foreground tabular-nums">{fan.calls}</span>
-                  </td>
-                  <td className="px-5 py-3.5">
-                    <span className="text-xs text-muted-foreground">{fan.lastActive}</span>
-                  </td>
-                  <td className="px-5 py-3.5 text-center">
-                    <Link
-                      href={`/top-fans/${fan.id}`}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border text-xs font-semibold text-foreground hover:bg-muted transition-colors"
-                    >
-                      <Eye size={12} /> View
-                    </Link>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
+            ))}
+            {!rows.length && (
+              <EmptyRow colSpan={7}>{isLoading ? "Loading top fans…" : isError ? "Top fans could not be loaded. Please try again." : "No fans found."}</EmptyRow>
+            )}
+          </tbody>
+        </table>
+      </TableWrap>
+      {rows.length > 0 && (
+        <p className="px-4 py-[9px] text-sm text-muted-foreground max-sm:px-1">
+          {count(rows.length)} fans · {count(messages)} messages · {count(calls)} calls
+        </p>
+      )}
+    </>
   );
 }

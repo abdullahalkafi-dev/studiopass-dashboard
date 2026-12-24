@@ -1,310 +1,249 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import {
-  Database,
-  Download,
-  Search,
-  Eye,
-  Users,
-  MessageSquare,
-  Phone,
-  TrendingUp,
-  BarChart3,
-} from "lucide-react";
-import { KpiCard } from "@/components/shared/kpi-card";
-import { FilterSelect } from "@/components/shared/filter-select";
+import { toast } from "sonner";
 import { TablePagination } from "@/components/shared/table-pagination";
-import { StatusBadge, sv, Avatar } from "@/components/shared/section-header";
+import { Avatar } from "@/components/shared/section-header";
 import { ImageModal } from "@/components/shared/image-modal";
+import { PageHeading, PageTools } from "@/components/va/page-frame";
+import { DownloadButton, FilterButton, SearchBox } from "@/components/va/toolbar";
+import { DialogCancel, DialogConfirm, Field, SelectInput, VaDialog } from "@/components/va/dialog";
+import { EmptyRow, IconAction, StateBadge, TableWrap } from "@/components/va/pieces";
 import { useRole } from "@/contexts/role-context";
-import { useGetListenersQuery } from "@/features/crm/crmApi";
+import { useGetListenersQuery, useLazyGetListenersQuery } from "@/features/crm/crmApi";
 import { useGetCountriesQuery } from "@/features/country/countryApi";
 import { useGetStatementKPIsQuery } from "@/features/statement/statementApi";
-import { formatDate } from "@/utils/time-utils";
 import { useTimezone } from "@/hooks/use-timezone";
-import { resolveUrl } from "@/lib/utils";
 import { useChannelType } from "@/hooks/use-channel-type";
+import { useDebounced } from "@/hooks/use-debounced";
+import { resolveUrl } from "@/lib/utils";
+import { fetchAllRows } from "@/utils/fetch-all";
+import { count, saveFile, tableDay, toCsv } from "@/utils/table-format";
 
 const PER_PAGE = 20;
+
+interface Listener {
+  id: string;
+  fullName?: string;
+  phone?: string;
+  operator?: string;
+  avatar?: string | null;
+  countryName?: string;
+  isBlocked?: boolean;
+  createdAt?: string;
+  messageCount?: number;
+  callCount?: number;
+  voteCount?: number;
+}
+
+interface Filters {
+  country: string;
+  status: string;
+}
+const NO_FILTERS: Filters = { country: "", status: "" };
+
+export const initialsOf = (name?: string) =>
+  (name || "")
+    .split(" ")
+    .map((n) => n[0])
+    .filter(Boolean)
+    .join("")
+    .slice(0, 2)
+    .toUpperCase() || "L";
+
+function FilterDialog({ value, withCountry, onApply, onClose }: { value: Filters; withCountry: boolean; onApply: (f: Filters) => void; onClose: () => void }) {
+  const [draft, setDraft] = useState(value);
+  const { data } = useGetCountriesQuery(undefined, { skip: !withCountry });
+  const countries: { _id?: string; id?: string; name: string }[] = data?.data ?? [];
+  const active = Object.values(value).some(Boolean);
+  return (
+    <VaDialog
+      title="Filter"
+      size="sm"
+      onClose={onClose}
+      onSubmit={(e) => {
+        e.preventDefault();
+        onApply(draft);
+      }}
+      footer={
+        <>
+          <DialogCancel onClick={active ? () => onApply(NO_FILTERS) : onClose}>{active ? "Clear filters" : "Cancel"}</DialogCancel>
+          <DialogConfirm type="submit">Filter</DialogConfirm>
+        </>
+      }
+    >
+      {withCountry && (
+        <Field label="Country">
+          <SelectInput value={draft.country} onChange={(e) => setDraft((d) => ({ ...d, country: e.target.value }))}>
+            <option value="">All countries</option>
+            {countries.map((c) => (
+              <option key={c._id ?? c.id} value={c._id ?? c.id}>{c.name}</option>
+            ))}
+          </SelectInput>
+        </Field>
+      )}
+      <Field label="Status">
+        <SelectInput value={draft.status} onChange={(e) => setDraft((d) => ({ ...d, status: e.target.value }))}>
+          <option value="">All</option>
+          <option value="true">Active</option>
+          <option value="false">Inactive</option>
+        </SelectInput>
+      </Field>
+    </VaDialog>
+  );
+}
 
 export default function CrmContent() {
   const timezone = useTimezone();
   const role = useRole();
   const { isPollChannel } = useChannelType();
-  const isSuperAdmin = role === "super_admin";
-  const isPartnerAdmin = role === "partner_admin";
-  const showCountry = isSuperAdmin;
+  const showCountry = role === "super_admin";
+  const masked = role !== "super_admin";
 
   const [search, setSearch] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [countryFilter, setCountryFilter] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
+  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  const [filtering, setFiltering] = useState(false);
   const [pg, setPg] = useState(1);
   const [viewerImage, setViewerImage] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const term = useDebounced(search.trim());
 
-  const { data: countriesData } = useGetCountriesQuery();
-  const { data: kpiData } = useGetStatementKPIsQuery({});
-  const countryOptions = (countriesData?.data || []).map((c: any) => ({
-    value: c._id || c.id,
-    label: c.name,
-  }));
+  const scope = {
+    search: term || undefined,
+    isActive: filters.status || undefined,
+    country: filters.country || undefined,
+  };
+  const { data, isLoading, isError, isFetching } = useGetListenersQuery({ page: pg, limit: PER_PAGE, ...scope });
+  const { data: kpiData } = useGetStatementKPIsQuery({}, { skip: isPollChannel });
+  const [loadListeners] = useLazyGetListenersQuery();
 
-  const { data, isLoading } = useGetListenersQuery({
-    page: pg,
-    limit: PER_PAGE,
-    search: debouncedSearch || undefined,
-    isActive: statusFilter || undefined,
-    country: countryFilter || undefined,
-  });
-
-  const listeners = data?.data || [];
+  const rows: Listener[] = data?.data ?? [];
   const meta = data?.meta;
-  const total = meta?.total || 0;
-  const totalPgs = meta?.totalPage || 1;
+  const total: number = meta?.total ?? 0;
+  const pages: number = meta?.totalPage ?? 1;
+  const people = isPollChannel ? "voters" : "listeners";
+  const columns = 7 + (isPollChannel ? 0 : 1) + (showCountry ? 1 : 0);
 
-  const activeCount = listeners.filter((l: any) => !l.isBlocked).length;
-  const inactiveCount = listeners.filter((l: any) => l.isBlocked).length;
-  const totalVotes = listeners.reduce((acc: number, l: any) => acc + (l.voteCount || 0), 0);
+  const note = [
+    meta?.activeTotal !== undefined ? `${count(meta.activeTotal)} active` : "",
+    meta?.inactiveTotal !== undefined ? `${count(meta.inactiveTotal)} inactive` : "",
+    !isPollChannel && kpiData?.data?.totalMessages !== undefined ? `${count(kpiData.data.totalMessages)} messages in all` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
-  const colCount = (showCountry ? 1 : 0) + (isPollChannel ? 5 : 6);
+  const download = async () => {
+    setExporting(true);
+    try {
+      const { rows: all, cut } = await fetchAllRows<Listener>((page, limit) => loadListeners({ page, limit, ...scope }).unwrap());
+      if (!all.length) {
+        toast.info("There is nothing to download for this search.");
+        return;
+      }
+      const head = ["S/N", "Name", "Phone", "Operator", ...(isPollChannel ? ["Poll votes"] : ["Messages", "Calls"]), ...(showCountry ? ["Country"] : []), "Status", "Registered"];
+      const body = all.map((l, i) => [
+        i + 1,
+        l.fullName,
+        l.phone,
+        l.operator,
+        ...(isPollChannel ? [l.voteCount ?? 0] : [l.messageCount ?? 0, l.callCount ?? 0]),
+        ...(showCountry ? [l.countryName] : []),
+        l.isBlocked ? "Inactive" : "Active",
+        tableDay(l.createdAt, timezone),
+      ]);
+      saveFile(toCsv([head, ...body]), `${people}.csv`);
+      if (cut) toast.warning("The list is very long. Only the first part was downloaded; narrow the search for the rest.");
+      else toast.success("CRM data downloaded.");
+    } catch {
+      toast.error("The download didn't work. Please try again.");
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  // A masked role can only match a number by what it can see, or by the whole number
+  const numberHint = masked && /^\+?[\d\s]+$/.test(term) ? " Numbers are partly hidden for you: search by the full number, its first 4 digits or its last 3." : "";
 
   return (
-    <div className="space-y-6">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-tint flex items-center justify-center text-link shrink-0">
-            <Database size={18} />
-          </div>
-          <div>
-            <h1 className="text-lg sm:text-xl font-bold text-foreground">CRM</h1>
-            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-              {isPollChannel
-                ? "Manage voter profiles and poll interaction history across the channel."
-                : "Manage listener profiles and interaction history across the platform."}
-            </p>
-          </div>
-        </div>
-        <button className="flex items-center justify-center gap-2 px-4 py-2.5 bg-primary text-white rounded-lg text-sm font-semibold hover:bg-primary-hover transition-colors shadow-sm w-full sm:w-auto">
-          <Download size={14} /> Export CRM Data
-        </button>
-      </div>
+    <>
+      <PageHeading note={note || undefined} />
+      <PageTools>
+        <SearchBox value={search} onChange={(v) => { setSearch(v); setPg(1); }} placeholder="Name, phone or country" />
+        <FilterButton onClick={() => setFiltering(true)} active={[filters.country, filters.status].filter(Boolean).length} />
+        <DownloadButton onClick={download} loading={exporting} disabled={!rows.length} label="Download CRM data" />
+      </PageTools>
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <KpiCard
-          label={isPollChannel ? "Total Voters" : "Total Listeners"}
-          value={String(total)}
-          sub={isPollChannel ? "Channel poll voters" : "All registered listeners"}
-          icon={<Users size={16} className="text-link" />}
-          iconBg="bg-tint"
-        />
-        <KpiCard
-          label={isPollChannel ? "Active Voters" : "Active Listeners"}
-          value={String(activeCount)}
-          sub="Active accounts"
-          icon={<TrendingUp size={16} className="text-emerald-500" />}
-          iconBg="bg-emerald-50"
-        />
-        <KpiCard
-          label={isPollChannel ? "Inactive Voters" : "Inactive Listeners"}
-          value={String(inactiveCount)}
-          sub="Blocked accounts"
-          icon={<Users size={16} className="text-amber-500" />}
-          iconBg="bg-amber-50"
-        />
-        {isPollChannel ? (
-          <KpiCard
-            label="Total Votes"
-            value={totalVotes.toLocaleString()}
-            sub="Total votes cast by listeners"
-            icon={<BarChart3 size={16} className="text-emerald-500" />}
-            iconBg="bg-emerald-50"
-          />
-        ) : (
-          <KpiCard
-            label="Total Messages"
-            value={kpiData?.data?.totalMessages != null ? kpiData.data.totalMessages.toLocaleString() : "0"}
-            sub="All-time listener messages"
-            icon={<MessageSquare size={16} className="text-violet-500" />}
-            iconBg="bg-violet-50"
-          />
-        )}
-      </div>
-
-      {/* Search & Filters */}
-      <div className="bg-card rounded-xl border border-border shadow-sm p-4">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-          <div className="relative flex-1 w-full">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <input
-              type="text"
-              placeholder="Search by name, phone, or country..."
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPg(1);
-                clearTimeout((window as any).__crmSearchTimer);
-                (window as any).__crmSearchTimer = setTimeout(() => setDebouncedSearch(e.target.value), 300);
-              }}
-              className="w-full pl-9 pr-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all"
-            />
-          </div>
-          {showCountry && (
-            <FilterSelect
-              value={countryFilter}
-              onChange={(v) => { setCountryFilter(v); setPg(1); }}
-              options={countryOptions}
-              placeholder="All Countries"
-              className="w-full sm:w-40"
-            />
-          )}
-          <FilterSelect
-            value={statusFilter}
-            onChange={(v) => { setStatusFilter(v); setPg(1); }}
-            options={[
-              { value: "true", label: "Active" },
-              { value: "false", label: "Inactive" },
-            ]}
-            placeholder="All Status"
-            className="w-full sm:w-40"
-          />
-        </div>
-      </div>
-
-      {/* Table */}
-      <div className="bg-card rounded-xl border border-border shadow-sm overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-border">
-          <span className="text-xs font-semibold text-muted-foreground">
-            {isLoading ? "Loading..." : `Showing ${listeners.length} of ${total} listeners`}
-          </span>
-          <span className="text-xs text-muted-foreground">
-            Page {pg} of {totalPgs}
-          </span>
-        </div>
-
-        <div className="overflow-x-auto rounded-xl border border-border">
-          <table className="w-full min-w-[750px] text-sm">
-            <thead>
-              <tr className="border-b border-border bg-muted/40">
-                <th className="px-5 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wide w-12">S/N</th>
-                <th className="px-5 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wide">Name</th>
-                <th className="px-5 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wide">Phone</th>
-                {showCountry && (
-                  <th className="px-5 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wide">Country</th>
-                )}
+      <TableWrap stickyActions>
+        <table className="min-w-[900px]" aria-busy={isFetching}>
+          <thead>
+            <tr>
+              <th>S/N</th>
+              <th>Name</th>
+              <th>Phone</th>
+              {isPollChannel ? (
+                <th>Poll votes</th>
+              ) : (
+                <>
+                  <th>Messages</th>
+                  <th>Calls</th>
+                </>
+              )}
+              {showCountry && <th>Country</th>}
+              <th>Status</th>
+              <th>Registered</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row, i) => (
+              <tr key={row.id}>
+                <td>{(pg - 1) * PER_PAGE + i + 1}</td>
+                <td>
+                  <span className="flex items-center gap-2.5">
+                    {row.avatar ? (
+                      <button type="button" aria-label="View picture" className="rounded-full" onClick={() => setViewerImage(resolveUrl(row.avatar) || null)}>
+                        <Avatar src={row.avatar} initials={initialsOf(row.fullName)} />
+                      </button>
+                    ) : (
+                      <Avatar initials={initialsOf(row.fullName)} />
+                    )}
+                    <span className="whitespace-nowrap">{row.fullName || "—"}</span>
+                  </span>
+                </td>
+                <td className="whitespace-nowrap">{row.phone || "—"}</td>
                 {isPollChannel ? (
-                  <th className="px-5 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wide">Poll Votes</th>
+                  <td>{count(row.voteCount ?? 0)}</td>
                 ) : (
                   <>
-                    <th className="px-5 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wide">Messages</th>
-                    <th className="px-5 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wide">Calls</th>
+                    <td>{count(row.messageCount)}</td>
+                    <td>{count(row.callCount)}</td>
                   </>
                 )}
-                <th className="px-5 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wide">Status</th>
-                <th className="px-5 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wide">Registered</th>
-                <th className="px-5 py-3 text-center text-xs font-semibold text-muted-foreground uppercase tracking-wide">Actions</th>
+                {showCountry && <td>{row.countryName || "—"}</td>}
+                <td><StateBadge on={!row.isBlocked}>{row.isBlocked ? "Inactive" : "Active"}</StateBadge></td>
+                <td className="whitespace-nowrap">{tableDay(row.createdAt, timezone)}</td>
+                <td>
+                  <IconAction kind="view" label={`View ${row.fullName || row.phone || "listener"}`} href={`/crm/${row.id}`} />
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {isLoading ? (
-                <tr>
-                  <td colSpan={colCount + 1} className="px-5 py-12 text-center text-sm text-muted-foreground">
-                    Loading...
-                  </td>
-                </tr>
-              ) : listeners.length === 0 ? (
-                <tr>
-                  <td colSpan={colCount + 1} className="px-5 py-12 text-center text-sm text-muted-foreground">
-                    No listeners found.
-                  </td>
-                </tr>
-              ) : (
-                listeners.map((row: any, snIdx: number) => (
-                  <tr key={row.id} className="border-b border-border last:border-0 hover:bg-muted/20 transition-colors">
-                    <td className="px-5 py-3.5">
-                      <span className="text-xs text-muted-foreground tabular-nums">{String((pg - 1) * PER_PAGE + snIdx + 1).padStart(2, "0")}</span>
-                    </td>
-                    <td className="px-5 py-3.5">
-                      <div className="flex items-center gap-2.5">
-                        <Avatar
-                          src={row.avatar}
-                          initials={row.fullName?.split(" ").map((n: string) => n[0]).join("").slice(0, 2).toUpperCase() || "L"}
-                          size="sm"
-                          onClick={row.avatar ? () => setViewerImage(resolveUrl(row.avatar) || null) : undefined}
-                        />
-                        <span className="text-xs font-semibold text-foreground">{row.fullName || "—"}</span>
-                      </div>
-                    </td>
-                    <td className="px-5 py-3.5">
-                      <span className="text-xs font-medium text-foreground tabular-nums">{row.phone || "—"}</span>
-                    </td>
-                    {showCountry && (
-                      <td className="px-5 py-3.5">
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-xs">🌍</span>
-                          <span className="text-xs text-muted-foreground">{row.countryName || "—"}</span>
-                        </div>
-                      </td>
-                    )}
-                    {isPollChannel ? (
-                      <td className="px-5 py-3.5">
-                        <div className="flex items-center gap-1.5">
-                          <BarChart3 size={12} className="text-emerald-500" />
-                          <span className="text-xs font-medium text-foreground">{row.voteCount ?? 0}</span>
-                        </div>
-                      </td>
-                    ) : (
-                      <>
-                        <td className="px-5 py-3.5">
-                          <div className="flex items-center gap-1.5">
-                            <MessageSquare size={12} className="text-violet-400" />
-                            <span className="text-xs font-medium text-foreground">{row.messageCount ?? "—"}</span>
-                          </div>
-                        </td>
-                        <td className="px-5 py-3.5">
-                          <div className="flex items-center gap-1.5">
-                            <Phone size={12} className="text-emerald-400" />
-                            <span className="text-xs font-medium text-foreground">{row.callCount ?? "—"}</span>
-                          </div>
-                        </td>
-                      </>
-                    )}
-                    <td className="px-5 py-3.5">
-                      <StatusBadge
-                        label={row.isBlocked ? "Inactive" : "Active"}
-                        variant={sv(row.isBlocked ? "Inactive" : "Active")}
-                      />
-                    </td>
-                    <td className="px-5 py-3.5">
-                      <span className="text-xs text-muted-foreground tabular-nums">
-                        {row.createdAt ? formatDate(row.createdAt, timezone) : "—"}
-                      </span>
-                    </td>
-                    <td className="px-5 py-3.5">
-                      <div className="flex items-center justify-center">
-                        <Link
-                          href={`/crm/${row.id}`}
-                          className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-tint text-muted-foreground hover:text-link transition-all"
-                          title="View"
-                        >
-                          <Eye size={14} />
-                        </Link>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+            ))}
+            {!rows.length && (
+              <EmptyRow colSpan={columns}>{isLoading ? `Loading ${people}…` : isError ? `The ${people} could not be loaded. Please try again.` : `No ${people} found.${numberHint}`}</EmptyRow>
+            )}
+          </tbody>
+        </table>
+      </TableWrap>
+      <TablePagination pg={pg} totalPages={pages} totalItems={total} itemLabel={people} setPg={setPg} shown={rows.length} />
 
-        <TablePagination pg={pg} totalPages={totalPgs} totalItems={total} itemLabel="listeners" setPg={setPg} />
-      </div>
-
+      {filtering && (
+        <FilterDialog
+          value={filters}
+          withCountry={showCountry}
+          onClose={() => setFiltering(false)}
+          onApply={(f) => { setFilters(f); setPg(1); setFiltering(false); }}
+        />
+      )}
       <ImageModal src={viewerImage} onClose={() => setViewerImage(null)} />
-    </div>
+    </>
   );
 }
