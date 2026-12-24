@@ -1,18 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Loader2, Save } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { DialogConfirm, Field, TextInput } from "@/components/va/dialog";
+import { Panel } from "@/components/va/pieces";
 import { useGetPayoutLimitsQuery, useUpdatePayoutLimitsMutation } from "@/features/payment/paymentApi";
+import { money } from "@/utils/table-format";
 
 const errorMessage = (err: unknown, fallback: string) =>
   (err as { data?: { message?: string } })?.data?.message || fallback;
-
-const formatUgx = (n: number) => `UGX ${n.toLocaleString("en-US")}`;
 
 export function PayoutLimitsPanel() {
   const { data, isLoading, isError, refetch } = useGetPayoutLimitsQuery();
@@ -39,78 +35,58 @@ export function PayoutLimitsPanel() {
     try {
       await updateLimits({ maxPerWinnerUgx: max, dailyLimitUgx: daily }).unwrap();
       setDraft({});
-      toast.success("Payout limits saved");
+      toast.success("Payout limits saved.");
     } catch (err) {
-      toast.error(errorMessage(err, "Could not save the limits. Please try again."));
+      toast.error(errorMessage(err, "The limits could not be saved. Please try again."));
     }
   };
 
   return (
-    <Card className="p-5 bg-card border-border shadow-sm max-w-2xl">
-      <h2 className="text-base font-bold text-foreground">Prize Payout Limits</h2>
-      <p className="text-xs text-muted-foreground mt-1">
-        Safety limits for challenge prizes that are paid out automatically (Airtel Money and airtime). They protect the
-        payout wallet from a mistaken or oversized prize. Changes apply immediately.
+    <Panel title="Prize payout limits" className="max-w-[720px]">
+      <p className="-mt-2 mb-[18px] text-[13px] text-muted-foreground">
+        Safety limits for challenge prizes that are paid automatically (Airtel Money and airtime). They protect the payout wallet from a mistaken or oversized prize. Changes apply straight away.
       </p>
-
       {isLoading ? (
-        <div className="py-10 text-center text-muted-foreground">
-          <Loader2 size={20} className="animate-spin mx-auto mb-2 text-link" /> Loading limits...
-        </div>
+        <p className="py-8 text-center text-[13px] text-muted-foreground">Loading limits…</p>
       ) : isError ? (
-        <div className="py-8 text-center text-xs text-destructive">
-          Could not load the limits.{" "}
-          <button onClick={() => refetch()} className="underline font-semibold">
-            Try again
-          </button>
-        </div>
+        <p className="py-8 text-center text-[13px] text-muted-foreground">
+          The limits could not be loaded. <button type="button" onClick={() => refetch()} className="text-link underline">Try again</button>
+        </p>
       ) : (
-        <div className="mt-5 space-y-5">
-          <div className="space-y-1.5">
-            <Label htmlFor="max-per-winner">Maximum prize per winner (UGX)</Label>
-            <Input
-              id="max-per-winner"
-              type="number"
-              min={1}
-              step={1}
-              value={maxPerWinner}
-              onChange={(e) => setMaxPerWinner(e.target.value)}
-            />
-            <p className="text-[11px] text-muted-foreground">
-              A challenge with a mobile money or airtime prize above this amount cannot be created, and is never paid.
-              {maxOk && <> Currently {formatUgx(max)}.</>}
-            </p>
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="daily-limit">Maximum total paid out per day (UGX)</Label>
-            <Input
-              id="daily-limit"
-              type="number"
-              min={0}
-              step={1}
-              value={dailyLimit}
-              onChange={(e) => setDailyLimit(e.target.value)}
-            />
-            <p className="text-[11px] text-muted-foreground">
-              Mobile money and airtime prizes count together, per day in Uganda time. Enter 0 for no limit. When the
-              limit is reached, remaining prizes wait and are paid automatically once the day resets.
-            </p>
-            {dailyOk && maxOk && !dailyAboveMax && (
-              <p className="text-[11px] text-destructive">
-                The daily limit cannot be lower than the maximum per winner, or a single prize could never be paid.
-              </p>
-            )}
-          </div>
-
+        <form
+          className="space-y-[15px]"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (canSave) void handleSave();
+          }}
+        >
+          <Field
+            label="Maximum prize per winner (UGX)"
+            required
+            hint={`A challenge with a mobile money or airtime prize above this amount cannot be created, and is never paid.${maxOk ? ` Now ${money(max)}.` : ""}`}
+            error={maxPerWinner !== "" && !maxOk ? "Whole number, UGX 1 to 10,000,000." : undefined}
+          >
+            <TextInput type="number" min={1} step={1} value={maxPerWinner} aria-invalid={maxPerWinner !== "" && !maxOk} onChange={(e) => setMaxPerWinner(e.target.value)} />
+          </Field>
+          <Field
+            label="Maximum total paid out per day (UGX)"
+            required
+            hint="Mobile money and airtime prizes count together, per day in Uganda time. Enter 0 for no limit. When the limit is reached, the other prizes wait and are paid automatically the next day."
+            error={
+              dailyLimit !== "" && !dailyOk
+                ? "Whole number, 0 or more."
+                : !dailyAboveMax
+                  ? "The daily limit cannot be lower than the maximum per winner, or a single prize could never be paid."
+                  : undefined
+            }
+          >
+            <TextInput type="number" min={0} step={1} value={dailyLimit} aria-invalid={!dailyAboveMax || (dailyLimit !== "" && !dailyOk)} onChange={(e) => setDailyLimit(e.target.value)} />
+          </Field>
           <div className="flex justify-end">
-            <Button onClick={handleSave} disabled={!canSave} className="bg-primary hover:bg-primary-hover text-white">
-              {isSaving ? <Loader2 size={14} className="animate-spin mr-1.5" /> : <Save size={14} className="mr-1.5" />}
-              Save limits
-            </Button>
+            <DialogConfirm type="submit" loading={isSaving} disabled={!canSave}>Save limits</DialogConfirm>
           </div>
-        </div>
+        </form>
       )}
-    </Card>
+    </Panel>
   );
 }

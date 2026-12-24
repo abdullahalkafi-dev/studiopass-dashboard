@@ -79,6 +79,7 @@ export const disbursementApi = createApi({
 
 export const {
   useGetDisbursementsQuery,
+  useLazyGetDisbursementsQuery,
   useRetryDisbursementMutation,
   useMarkDisbursementPaidMutation,
 } = disbursementApi;

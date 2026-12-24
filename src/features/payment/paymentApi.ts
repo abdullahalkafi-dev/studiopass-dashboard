@@ -27,12 +27,67 @@ export interface PayoutLimits {
   dailyLimitUgx: number;
 }
 
+export type MobileMoneyOperator = "MTN" | "Airtel";
+export type PaymentGroup = "successful" | "pending" | "failed";
+
+export interface MobileMoneyPayment {
+  _id: string;
+  transactionId: string;
+  /** Number entered for the payment. Can differ from the login number. */
+  phoneNumber: string;
+  operator: MobileMoneyOperator | null;
+  operatorSource: "confirmed" | "prefix" | "unknown";
+  operatorConflict: boolean;
+  prefixOperator: string | null;
+  confirmedOperator: MobileMoneyOperator | null;
+  amount: number;
+  currency: string;
+  credits: number;
+  status: PaymentGroup;
+  failureReason: string | null;
+  provider: "payleo" | "airtel";
+  providerReference: string | null;
+  payerName: string | null;
+  /** Super admin only */
+  loginPhone?: string | null;
+  country: string | null;
+  createdAt: string;
+  completedAt: string | null;
+}
+
+export interface MobileMoneyParams {
+  status?: PaymentGroup;
+  conflict?: true;
+  operator?: string;
+  country?: string;
+  search?: string;
+  startDate?: string;
+  endDate?: string;
+  page?: number;
+  limit?: number;
+}
+
+export interface MobileMoneyResponse {
+  data: MobileMoneyPayment[];
+  meta: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPage: number;
+    amount: number;
+    counts: { successful: number; pending: number; failed: number; conflicts: number };
+  };
+}
+
 export const paymentApi = createApi({
   refetchOnReconnect: true,
   reducerPath: "paymentApi",
   baseQuery,
   tagTypes: ["CreditPackage", "PayoutLimits"],
   endpoints: (builder) => ({
+    getMobileMoneyPayments: builder.query<MobileMoneyResponse, MobileMoneyParams>({
+      query: (params) => ({ url: "/payment/admin/transactions", params }),
+    }),
     getCreditPackages: builder.query<{ success: boolean; data: CreditPackageAdmin[] }, void>({
       query: () => "/payment/admin/packages",
       providesTags: ["CreditPackage"],
@@ -60,6 +115,8 @@ export const paymentApi = createApi({
 });
 
 export const {
+  useGetMobileMoneyPaymentsQuery,
+  useLazyGetMobileMoneyPaymentsQuery,
   useGetCreditPackagesQuery,
   useCreateCreditPackageMutation,
   useUpdateCreditPackageMutation,

@@ -48,6 +48,7 @@ export const creditApi = createApi({
         country?: string;
         partner?: string;
         status?: string;
+        type?: string;
         startDate?: string;
         endDate?: string;
         page?: number;
@@ -59,6 +60,7 @@ export const creditApi = createApi({
         if (params?.country) sp.set("country", params.country);
         if (params?.partner) sp.set("partner", params.partner);
         if (params?.status) sp.set("status", params.status);
+        if (params?.type) sp.set("type", params.type);
         if (params?.startDate) sp.set("startDate", params.startDate);
         if (params?.endDate) sp.set("endDate", params.endDate);
         if (params?.page) sp.set("page", String(params.page));
@@ -75,4 +77,5 @@ export const {
   useAddCreditsMutation,
   useDeductCreditsMutation,
   useGetTransactionsQuery,
+  useLazyGetTransactionsQuery,
 } = creditApi;

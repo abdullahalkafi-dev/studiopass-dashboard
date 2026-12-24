@@ -1,715 +1,416 @@
 "use client";
 
-import { useState } from "react";
-import { KpiCard } from "@/components/shared/kpi-card";
-import { StatusBadge, sv } from "@/components/shared/section-header";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
-import { CreditCard, MessageSquare, Phone, Activity, Megaphone, Download, Filter, RefreshCw, BarChart3, Globe, ArrowUpRight, ChevronDown } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { toast } from "sonner";
+import { TablePagination } from "@/components/shared/table-pagination";
+import { DialogCancel, DialogConfirm, Field, SelectInput, VaDialog } from "@/components/va/dialog";
+import { PageTools } from "@/components/va/page-frame";
+import { ButtonTabs, EmptyRow, Panel, StateBadge, TableWrap } from "@/components/va/pieces";
+import { SearchSelect } from "@/components/va/pickers";
+import { DownloadButton, FilterButton, ToolSelect } from "@/components/va/toolbar";
 import { useRole } from "@/contexts/role-context";
-import { useAppSelector } from "@/store/hooks";
+import { useGetChannelPollsQuery } from "@/features/channelPoll/channelPollApi";
 import { useGetCountriesQuery } from "@/features/country/countryApi";
-import { useGetPartnersQuery } from "@/features/partner/partnerApi";
-import { useGetStationsQuery } from "@/features/station/stationApi";
-import { useGetStatementKPIsQuery } from "@/features/statement/statementApi";
 import {
+  useGetCallActivityQuery,
+  useGetCampaignActivityQuery,
+  useGetCampaignStatsQuery,
+  useGetCountryRevenueQuery,
   useGetDashboardStatsQuery,
+  useGetListenerActivityQuery,
   useGetMessageActivityQuery,
   useGetRevenueActivityQuery,
-  useGetListenerActivityQuery,
-  useGetCampaignActivityQuery,
-  useGetCallActivityQuery,
-  useGetCountryRevenueQuery,
   useGetStationOverviewQuery,
-  useGetCampaignStatsQuery,
 } from "@/features/dashboard/dashboardApi";
-import { useGetChannelPollsQuery } from "@/features/channelPoll/channelPollApi";
+import { useGetPartnersQuery } from "@/features/partner/partnerApi";
+import { useGetStationsQuery } from "@/features/station/stationApi";
 import { useChannelType } from "@/hooks/use-channel-type";
+import { useAppSelector } from "@/store/hooks";
+import { count, money, saveFile, toCsv } from "@/utils/table-format";
 
-const TAB_DEFS = [
-  { key: "revenue", label: "Revenue", icon: CreditCard, iconColor: "text-emerald-600", iconBg: "bg-emerald-50" },
-  { key: "polls", label: "Polls & Voting", icon: BarChart3, iconColor: "text-emerald-600", iconBg: "bg-emerald-50" },
-  { key: "messages", label: "Messages", icon: MessageSquare, iconColor: "text-blue-600", iconBg: "bg-blue-50" },
-  { key: "calls", label: "Calls", icon: Phone, iconColor: "text-purple-600", iconBg: "bg-purple-50" },
-  { key: "listeners", label: "Listener Activity", icon: Activity, iconColor: "text-amber-600", iconBg: "bg-amber-50" },
-  { key: "campaigns", label: "Campaign", icon: Megaphone, iconColor: "text-rose-600", iconBg: "bg-rose-50" },
-];
+type Tab = "polls" | "revenue" | "messages" | "calls" | "listeners" | "campaigns";
+type Group = "weekly" | "monthly" | "quarterly" | "yearly";
+type Point = { label: string; value: number };
 
-export default function ReportsPage() {
+const TABS: Record<Tab, { label: string; color: string; unit: string; total: string }> = {
+  polls: { label: "Polls & Voting", color: "#0abb90", unit: "Votes", total: "Total votes" },
+  revenue: { label: "Revenue", color: "#5fb365", unit: "Revenue", total: "Total revenue" },
+  messages: { label: "Messages", color: "#1682f8", unit: "Messages", total: "Total messages" },
+  calls: { label: "Calls", color: "#9649ff", unit: "Calls", total: "Total calls" },
+  listeners: { label: "Listener Activity", color: "#d99b16", unit: "Listeners", total: "Messages and calls" },
+  campaigns: { label: "Campaign", color: "#f97836", unit: "Views", total: "Total campaign views" },
+};
+const RANGES: Record<string, string> = { "": "All time", "30days": "Last 30 days", "90days": "Last 90 days", month: "This month", quarter: "This quarter", year: "This year" };
+const GROUPS: Record<Group, string> = { weekly: "Weekly", monthly: "Monthly", quarterly: "Quarterly", yearly: "Yearly" };
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const PER_PAGE = 10;
+
+/** "2026-12" or "2026-W51" from the API as a label for the chosen grouping */
+function bucketLabel(date: string, group: Group): string {
+  const [year, part = ""] = date.split("-");
+  if (part.startsWith("W")) return `Week ${Number(part.slice(1))}, ${year}`;
+  const month = Number(part);
+  if (group === "yearly") return year;
+  if (group === "quarterly") return `Q${Math.ceil(month / 3)} ${year}`;
+  return `${MONTHS[month - 1] ?? part} ${year}`;
+}
+
+function toPoints(rows: { date: string; count?: number }[], group: Group): Point[] {
+  const sums = new Map<string, number>();
+  for (const r of rows) {
+    const label = bucketLabel(r.date, group);
+    sums.set(label, (sums.get(label) ?? 0) + (r.count ?? 0));
+  }
+  return Array.from(sums, ([label, value]) => ({ label, value }));
+}
+
+const compact = (n: number) => (n >= 10_000 ? new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(n) : n.toLocaleString("en-US"));
+
+function ReportChart({ points, color, unit, format, dim }: { points: Point[]; color: string; unit: string; format: (n: number) => string; dim: boolean }) {
+  const axis = { fontSize: 12, fill: "var(--muted-foreground)" };
+  return (
+    <div className="h-[280px] transition-opacity" style={{ opacity: dim ? 0.5 : 1 }}>
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={points} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+          <CartesianGrid vertical={false} stroke="var(--border)" />
+          <XAxis dataKey="label" tick={axis} tickLine={false} axisLine={{ stroke: "var(--border)" }} minTickGap={12} />
+          <YAxis width={52} tick={axis} tickLine={false} axisLine={false} allowDecimals={false} tickFormatter={compact} />
+          <Tooltip
+            cursor={{ fill: "var(--tint)" }}
+            content={({ active, payload, label }) =>
+              active && payload?.length ? (
+                <div className="rounded-lg border border-border bg-popover px-3 py-2 text-xs shadow-lg">
+                  <p className="text-muted-foreground">{label}</p>
+                  <p className="mt-1 flex items-center gap-2">
+                    <span className="h-0.5 w-3 rounded" style={{ background: color }} />
+                    <strong className="text-sm font-semibold text-foreground">{format(Number(payload[0].value ?? 0))}</strong>
+                    <span className="text-muted-foreground">{unit}</span>
+                  </p>
+                </div>
+              ) : null
+            }
+          />
+          <Bar dataKey="value" name={unit} fill={color} maxBarSize={24} radius={[4, 4, 0, 0]} isAnimationActive={false} />
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+interface Filters {
+  range: string;
+  country: string;
+  partner: string;
+  station: string;
+}
+const NO_FILTERS: Filters = { range: "", country: "", partner: "", station: "" };
+type Named = { _id?: string; id?: string; name: string };
+const idOf = (n: Named) => n._id ?? n.id ?? "";
+
+function FilterDialog({ value, show, onApply, onClose }: { value: Filters; show: { country: boolean; partner: boolean; station: boolean }; onApply: (f: Filters) => void; onClose: () => void }) {
+  const [draft, setDraft] = useState(value);
+  const { data: countriesData } = useGetCountriesQuery(undefined, { skip: !show.country });
+  const { data: partnersData } = useGetPartnersQuery({ limit: 100, country: draft.country || undefined }, { skip: !show.partner });
+  const { data: stationsData, isFetching } = useGetStationsQuery(
+    { limit: 100, partner: draft.partner || undefined, country: draft.country || undefined },
+    { skip: !show.station },
+  );
+  const active = Object.values(value).some(Boolean);
+  const list = (data?: { data?: Named[] }) => (data?.data ?? []).map((n) => <option key={idOf(n)} value={idOf(n)}>{n.name}</option>);
+  return (
+    <VaDialog
+      title="Filter"
+      onClose={onClose}
+      onSubmit={(e) => {
+        e.preventDefault();
+        onApply(draft);
+      }}
+      footer={
+        <>
+          <DialogCancel onClick={active ? () => onApply(NO_FILTERS) : onClose}>{active ? "Clear filters" : "Cancel"}</DialogCancel>
+          <DialogConfirm type="submit">Filter</DialogConfirm>
+        </>
+      }
+    >
+      <Field label="Period">
+        <SelectInput value={draft.range} onChange={(e) => setDraft({ ...draft, range: e.target.value })}>
+          {Object.entries(RANGES).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+        </SelectInput>
+      </Field>
+      {show.country && (
+        <Field label="Country">
+          <SelectInput value={draft.country} onChange={(e) => setDraft({ ...draft, country: e.target.value, partner: "", station: "" })}>
+            <option value="">All</option>
+            {list(countriesData)}
+          </SelectInput>
+        </Field>
+      )}
+      {show.partner && (
+        <Field label="Partner">
+          <SelectInput value={draft.partner} onChange={(e) => setDraft({ ...draft, partner: e.target.value, station: "" })}>
+            <option value="">All</option>
+            {list(partnersData)}
+          </SelectInput>
+        </Field>
+      )}
+      {show.station && (
+        <Field label="Station" htmlFor="report-station">
+          <SearchSelect
+            id="report-station"
+            value={draft.station}
+            onChange={(station) => setDraft({ ...draft, station })}
+            options={((stationsData?.data ?? []) as Named[]).map((s) => ({ value: idOf(s), label: s.name }))}
+            loading={isFetching}
+          />
+        </Field>
+      )}
+    </VaDialog>
+  );
+}
+
+interface StationRow {
+  stationName?: string;
+  messagesToday?: number;
+  deliveredMessages?: number;
+  pendingMessages?: number;
+  callsToday?: number;
+  answeredCalls?: number;
+  missedCalls?: number;
+  activeListeners?: number;
+  activeCampaigns?: number;
+  totalCampaignViews?: number;
+}
+interface CountryRow {
+  countryName?: string;
+  stations?: number;
+  revenue?: number;
+  messages?: number;
+}
+interface PollRow {
+  title: string;
+  categories?: { nominees?: unknown[] }[];
+  totalVotes?: number;
+  billingMode?: string;
+  creditCost?: number;
+  status?: string;
+}
+
+type Cell = string | number;
+interface Report {
+  title: string;
+  head: string[];
+  rows: Cell[][];
+  /** Set when the figures do not follow the chosen period */
+  allTime?: boolean;
+}
+
+function buildReport(tab: Tab, countries: CountryRow[], stations: StationRow[], polls: PollRow[]): Report {
+  const byStation = (title: string, head: string[], pick: (s: StationRow) => (number | undefined)[], allTime = false): Report => ({
+    title,
+    head: ["Station", ...head],
+    rows: stations.map((s) => [s.stationName || "—", ...pick(s).map((n) => n ?? "Unavailable")]),
+    allTime,
+  });
+  switch (tab) {
+    case "revenue":
+      return {
+        title: "Revenue by country",
+        head: ["Country", "Stations", "Revenue", "Messages and calls"],
+        rows: countries.map((c) => [c.countryName || "Unknown", c.stations ?? "Unavailable", c.revenue ?? "Unavailable", c.messages ?? "Unavailable"]),
+        allTime: true,
+      };
+    case "messages":
+      return byStation("Messages by station", ["Messages", "Delivered", "Pending"], (s) => [s.messagesToday, s.deliveredMessages, s.pendingMessages]);
+    case "calls":
+      return byStation("Calls by station", ["Total calls", "Answered", "Missed"], (s) => [s.callsToday, s.answeredCalls, s.missedCalls]);
+    case "listeners":
+      return byStation("Listener activity by station", ["Active listeners", "Messages", "Calls"], (s) => [s.activeListeners, s.messagesToday, s.callsToday]);
+    case "campaigns":
+      return byStation("Campaigns by station", ["Active campaigns", "Total views"], (s) => [s.activeCampaigns, s.totalCampaignViews], true);
+    case "polls":
+      return {
+        title: "Polls",
+        head: ["Poll", "Categories", "Nominees", "Total votes", "Billing", "Status"],
+        rows: polls.map((p) => [
+          p.title,
+          p.categories?.length ?? 0,
+          (p.categories ?? []).reduce((n, c) => n + (c.nominees?.length ?? 0), 0),
+          p.totalVotes ?? 0,
+          p.billingMode === "credits" ? `${p.creditCost ?? 0} credit${p.creditCost === 1 ? "" : "s"}` : "Free",
+          (p.status ?? "active").replace(/^./, (c) => c.toUpperCase()),
+        ]),
+        allTime: true,
+      };
+  }
+}
+
+export default function ReportsContent() {
   const role = useRole();
-  const user = useAppSelector((state) => state.auth.user);
+  const user = useAppSelector((s) => s.auth.user) as { partnerId?: string; stationId?: string } | null;
   const { isPollChannel, stationId: myStationId } = useChannelType();
-
   const isSuperAdmin = role === "super_admin";
   const isPartnerAdmin = role === "partner_admin";
-  const isStationAdmin = role === "station_admin" || role === "media_station" || role === "presenter";
+  const isStationRole = !isSuperAdmin && !isPartnerAdmin;
 
-  const showCountryFilter = isSuperAdmin;
-  const showPartnerFilter = isSuperAdmin || isPartnerAdmin;
-  const showStationFilter = isSuperAdmin || isPartnerAdmin || role === "customer_care";
+  const [picked, setPicked] = useState<Tab | null>(null);
+  const [pickedGroup, setGroup] = useState<Group>("monthly");
+  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  const [filtering, setFiltering] = useState(false);
+  const [page, setPage] = useState(1);
 
-  const visibleTabs = TAB_DEFS.filter((t) => (isPollChannel ? !["messages", "calls"].includes(t.key) : t.key !== "polls"));
+  const visible = (Object.keys(TABS) as Tab[]).filter((t) => (isPollChannel ? t !== "messages" && t !== "calls" : t !== "polls"));
+  const tab = picked && visible.includes(picked) ? picked : visible[0];
+  const info = TABS[tab];
 
-  const [activeTab, setActiveTab] = useState(isPollChannel ? "polls" : "revenue");
-  const [period, setPeriod] = useState("monthly");
+  // The API returns weeks and months, at most 30 of them. Quarters and years are added up from the
+  // months, which works for amounts but not for listeners: one listener can be active in many months.
+  const groups: Group[] = [
+    ...(filters.range && filters.range !== "year" ? (["weekly"] as const) : []),
+    "monthly",
+    ...(tab === "listeners" ? [] : (["quarterly", "yearly"] as const)),
+  ];
+  const group = groups.includes(pickedGroup) ? pickedGroup : "monthly";
 
-  const [selectedCountry, setSelectedCountry] = useState("");
-  const [selectedPartner, setSelectedPartner] = useState("");
-  const [selectedStation, setSelectedStation] = useState("");
-  const [dateRange, setDateRange] = useState("");
+  const scope = {
+    country: filters.country || undefined,
+    partnerId: (isPartnerAdmin ? user?.partnerId : filters.partner) || undefined,
+    stationId: (isStationRole ? user?.stationId || myStationId : filters.station) || undefined,
+    dateRange: filters.range || undefined,
+  };
+  const series = { ...scope, period: group === "weekly" ? "weekly" : "monthly" };
+  const stats = useGetDashboardStatsQuery(scope, { skip: tab === "campaigns" || tab === "polls" });
+  const revenue = useGetRevenueActivityQuery(series, { skip: tab !== "revenue" });
+  const messages = useGetMessageActivityQuery(series, { skip: tab !== "messages" });
+  const calls = useGetCallActivityQuery(series, { skip: tab !== "calls" });
+  const listeners = useGetListenerActivityQuery(series, { skip: tab !== "listeners" });
+  const campaigns = useGetCampaignActivityQuery(series, { skip: tab !== "campaigns" });
+  const campaignStats = useGetCampaignStatsQuery(scope, { skip: tab !== "campaigns" });
+  const countryRevenue = useGetCountryRevenueQuery(scope, { skip: tab !== "revenue" });
+  const stations = useGetStationOverviewQuery(scope, { skip: tab === "revenue" || tab === "polls" });
+  const polls = useGetChannelPollsQuery({ station: scope.stationId, limit: 100 }, { skip: tab !== "polls" });
 
-  // Dynamic filter dropdown queries
-  const { data: countriesRes } = useGetCountriesQuery(undefined, { skip: !showCountryFilter });
-  const countriesList = countriesRes?.data || [];
+  const pollRows: PollRow[] = polls.data?.data ?? [];
+  const report = buildReport(tab, countryRevenue.data?.data ?? [], stations.data?.data ?? [], pollRows);
+  const chart = { polls, revenue, messages, calls, listeners, campaigns }[tab];
+  const table = tab === "revenue" ? countryRevenue : tab === "polls" ? polls : stations;
+  const points = tab === "polls" ? pollRows.map((p) => ({ label: p.title, value: p.totalVotes ?? 0 })) : toPoints(chart.data?.data ?? [], group);
 
-  const effectivePartnerForQuery = isPartnerAdmin ? user?.partnerId : selectedPartner;
-  const { data: partnersRes } = useGetPartnersQuery(
-    { country: selectedCountry || undefined },
-    { skip: !showPartnerFilter || isPartnerAdmin }
-  );
-  const partnersList = partnersRes?.data || [];
-
-  const { data: stationsRes } = useGetStationsQuery(
-    {
-      partner: effectivePartnerForQuery || undefined,
-      country: selectedCountry || undefined,
-    },
-    { skip: !showStationFilter || isStationAdmin }
-  );
-  const stationsList = stationsRes?.data || [];
-
-  // Effective params passed to dashboard analytics APIs
-  const effectivePartnerId = isPartnerAdmin ? user?.partnerId : selectedPartner;
-  const effectiveStationId = isStationAdmin ? user?.stationId : selectedStation;
-
-  const queryParams = {
-    period,
-    country: selectedCountry || undefined,
-    partnerId: effectivePartnerId || undefined,
-    stationId: effectiveStationId || undefined,
-    dateRange: dateRange || undefined,
+  const s = stats.data?.data as { totalRevenue: number | null; totalMessages: number | null; totalCalls: number | null } | undefined;
+  const total: Record<Tab, number | null | undefined> = {
+    polls: polls.data ? pollRows.reduce((n, p) => n + (p.totalVotes ?? 0), 0) : undefined,
+    revenue: s?.totalRevenue,
+    messages: s?.totalMessages,
+    calls: s?.totalCalls,
+    listeners: s && s.totalMessages !== null && s.totalCalls !== null ? s.totalMessages + s.totalCalls : null,
+    campaigns: campaignStats.data?.data?.campaignViews,
+  };
+  const format = (n?: number | null) => (tab === "revenue" ? money(n) : count(n));
+  const cell = (v: Cell, column: number): ReactNode => {
+    if (tab === "polls" && column === 5) return <StateBadge on={v === "Active"}>{v}</StateBadge>;
+    if (typeof v === "string") return v;
+    return tab === "revenue" && column === 2 ? money(v) : count(v);
   };
 
-  const { data: kpiData } = useGetStatementKPIsQuery({ station: effectiveStationId || undefined });
-  const { data: statsData } = useGetDashboardStatsQuery(queryParams);
-  const { data: msgActivity } = useGetMessageActivityQuery(queryParams);
-  const { data: revenueActivity } = useGetRevenueActivityQuery(queryParams);
-  const { data: listenerActivity } = useGetListenerActivityQuery(queryParams);
-  const { data: campaignActivity } = useGetCampaignActivityQuery(queryParams);
-  const { data: callActivity } = useGetCallActivityQuery(queryParams);
-  const { data: countryRevenueData } = useGetCountryRevenueQuery(queryParams);
-  const { data: stationOverviewData } = useGetStationOverviewQuery(queryParams);
-  const { data: campaignStatsData } = useGetCampaignStatsQuery(queryParams);
-  const { data: channelPollsRes } = useGetChannelPollsQuery(
-    { station: effectiveStationId || myStationId },
-    { skip: !isPollChannel && !effectiveStationId }
-  );
-  const channelPolls = channelPollsRes?.data || [];
+  const pages = Math.max(1, Math.ceil(report.rows.length / PER_PAGE));
+  const current = Math.min(page, pages);
+  const shown = report.rows.slice((current - 1) * PER_PAGE, current * PER_PAGE);
+  const range = RANGES[filters.range];
 
-  const handleCountryChange = (val: string) => {
-    setSelectedCountry(val);
-    setSelectedPartner("");
-    setSelectedStation("");
-  };
-
-  const handlePartnerChange = (val: string) => {
-    setSelectedPartner(val);
-    setSelectedStation("");
-  };
-
-  const handleResetFilters = () => {
-    setSelectedCountry("");
-    if (!isPartnerAdmin) setSelectedPartner("");
-    if (!isStationAdmin) setSelectedStation("");
-    setDateRange("");
-  };
-
-  const dynamicChartData: Record<string, { n: string; v: number }[]> = {
-    revenue: (revenueActivity?.data || []).map((d: any) => ({ n: d.date, v: d.count || 0 })),
-    polls: (revenueActivity?.data || []).map((d: any) => ({ n: d.date, v: d.count || 0 })),
-    messages: (msgActivity?.data || []).map((d: any) => ({ n: d.date, v: d.count || 0 })),
-    calls: (callActivity?.data || []).map((d: any) => ({ n: d.date, v: d.count || 0 })),
-    listeners: (listenerActivity?.data || []).map((d: any) => ({ n: d.date, v: d.count || 0 })),
-    campaigns: (campaignActivity?.data || []).map((d: any) => ({ n: d.date, v: d.count || 0 })),
-  };
-
-  const dynamicRevenueRows = (countryRevenueData?.data || []).map((r: any) => ({
-    flag: "🌐",
-    country: r.countryName || r.name || "Unknown",
-    partner: r.partnerName || "Media Network",
-    stations: r.stations || 0,
-    revenue: (r.revenue || 0).toLocaleString(),
-    messages: r.messages || 0,
-  }));
-
-  const dynamicMessagesRows = (stationOverviewData?.data || []).map((s: any) => ({
-    station: s.stationName || "Station",
-    messages: s.messagesToday || 0,
-    delivered: s.deliveredMessages ?? 0,
-    pending: s.pendingMessages ?? 0,
-  }));
-
-  const dynamicCallsRows = (stationOverviewData?.data || []).map((s: any) => ({
-    station: s.stationName || "Station",
-    total: s.callsToday || 0,
-    answered: s.answeredCalls ?? 0,
-    missed: s.missedCalls ?? 0,
-  }));
-
-  const dynamicListenersRows = (stationOverviewData?.data || []).map((s: any) => ({
-    station: s.stationName || "Station",
-    listeners: s.activeListeners ?? 0,
-    messages: s.messagesToday || 0,
-    calls: s.callsToday || 0,
-  }));
-
-  const dynamicCampaignsRows = (stationOverviewData?.data || []).map((s: any) => ({
-    station: s.stationName || "Station",
-    activeCampaigns: s.activeCampaigns ?? 0,
-    views: s.totalCampaignViews ?? s.campaignViews ?? 0,
-  }));
-
-  if (typeof window !== "undefined") {
-    console.log("[Reports Debug] stationOverviewData:", stationOverviewData?.data);
-    console.log("[Reports Debug] campaignStatsData:", campaignStatsData?.data);
-    console.log("[Reports Debug] dynamicCampaignsRows:", dynamicCampaignsRows);
-  }
-
-  const renderChart = () => {
-    const data = dynamicChartData[activeTab] || [];
-
-    if (!data || data.length === 0) {
-      return (
-        <div className="flex h-[300px] flex-col items-center justify-center rounded-lg border border-dashed border-border bg-muted/10 text-center">
-          <BarChart3 className="h-8 w-8 text-muted-foreground/40 mb-2" />
-          <p className="text-sm font-medium text-muted-foreground">No chart analytics available</p>
-          <p className="text-xs text-muted-foreground/60 mt-0.5">No performance records found for the selected scope or period.</p>
-        </div>
-      );
-    }
-
-    const yDomain: [number, number] = (() => {
-      const maxVal = Math.max(...data.map(d => d.v || 0), 10);
-      return [0, Math.ceil(maxVal * 1.2)];
-    })();
-
-    if (activeTab === "messages" || activeTab === "calls") {
-      return (
-        <ResponsiveContainer width="100%" height={300}>
-          <BarChart data={data}>
-            <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-            <XAxis dataKey="n" tick={{ fontSize: 12 }} tickLine={false} axisLine={false} />
-            <YAxis domain={yDomain} tick={{ fontSize: 12 }} tickLine={false} axisLine={false} />
-            <Tooltip />
-            <Bar dataKey="v" fill="#6366F1" radius={[4, 4, 0, 0]} />
-          </BarChart>
-        </ResponsiveContainer>
-      );
-    }
-
-    const colorMap: Record<string, { stroke: string; fill: string }> = {
-      revenue: { stroke: "#10B981", fill: "#10B981" },
-      listeners: { stroke: "#02B2FF", fill: "#02B2FF" },
-      campaigns: { stroke: "#F59E0B", fill: "#F59E0B" },
-    };
-    const { stroke, fill } = colorMap[activeTab] ?? { stroke: "#02B2FF", fill: "#02B2FF" };
-
-    return (
-      <ResponsiveContainer width="100%" height={300}>
-        <AreaChart data={data}>
-          <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-          <XAxis dataKey="n" tick={{ fontSize: 12 }} tickLine={false} axisLine={false} />
-          <YAxis domain={yDomain} tick={{ fontSize: 12 }} tickLine={false} axisLine={false} />
-          <Tooltip />
-          <Area type="monotone" dataKey="v" stroke={stroke} fill={fill} fillOpacity={0.1} strokeWidth={2} />
-        </AreaChart>
-      </ResponsiveContainer>
+  const download = () => {
+    const chartRange = tab === "polls" ? RANGES[""] : range;
+    saveFile(
+      toCsv([
+        [report.title, report.allTime ? RANGES[""] : range],
+        report.head,
+        ...report.rows,
+        [],
+        [tab === "polls" ? "Votes by poll" : `${GROUPS[group]} ${info.unit.toLowerCase()}`, chartRange],
+        [tab === "polls" ? "Poll" : "Period", info.unit],
+        ...points.map((p) => [p.label, p.value]),
+      ]),
+      `report-${tab}.csv`,
     );
+    toast.success("Report downloaded.");
   };
 
-  const renderTable = () => {
-    const mono = "tabular-nums";
-
-    if (activeTab === "revenue") {
-      return (
-        <table className="w-full min-w-[650px] text-sm">
-          <thead>
-            <tr className="border-b border-border bg-muted/40">
-              <th className="px-5 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wide w-12">S/N</th>
-              <th className="px-5 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wide">Country</th>
-              <th className="px-5 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wide">Partner</th>
-              <th className="px-5 py-3 text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">Stations</th>
-              <th className="px-5 py-3 text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">Revenue</th>
-              <th className="px-5 py-3 text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">Messages</th>
-            </tr>
-          </thead>
-          <tbody>
-            {dynamicRevenueRows.length > 0 ? (
-              dynamicRevenueRows.map((row: any, idx: number) => (
-                <tr key={row.country + idx} className="border-b border-border last:border-0 hover:bg-muted/20 transition-colors">
-                  <td className="px-5 py-3.5">
-                    <span className="text-xs text-muted-foreground tabular-nums">{String(idx + 1).padStart(2, "0")}</span>
-                  </td>
-                  <td className="px-5 py-3.5">
-                    <div className="flex items-center gap-2">
-                      <span className="text-lg">{row.flag}</span>
-                      <span className="text-xs font-semibold text-foreground">{row.country}</span>
-                      <Globe size={11} className="text-muted-foreground"/>
-                    </div>
-                  </td>
-                  <td className="px-5 py-3.5 text-xs text-muted-foreground">{row.partner}</td>
-                  <td className={`px-5 py-3.5 text-right text-xs font-medium ${mono}`}>{row.stations}</td>
-                  <td className={`px-5 py-3.5 text-right text-xs font-bold ${mono}`}>{row.revenue}</td>
-                  <td className={`px-5 py-3.5 text-right text-xs font-medium ${mono}`}>{row.messages.toLocaleString()}</td>
-                </tr>
-              ))
-            ) : (
-              <tr>
-                <td colSpan={5} className="px-5 py-8 text-center text-xs text-muted-foreground">
-                  No revenue data available for the selected filters.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      );
-    }
-
-    if (activeTab === "polls") {
-      return (
-        <table className="w-full min-w-[700px] text-sm">
-          <thead>
-            <tr className="border-b border-border bg-muted/40">
-              <th className="px-5 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wide w-12">S/N</th>
-              <th className="px-5 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wide">Poll Title</th>
-              <th className="px-5 py-3 text-center text-xs font-semibold text-muted-foreground uppercase tracking-wide">Categories</th>
-              <th className="px-5 py-3 text-center text-xs font-semibold text-muted-foreground uppercase tracking-wide">Nominees</th>
-              <th className="px-5 py-3 text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">Total Votes</th>
-              <th className="px-5 py-3 text-center text-xs font-semibold text-muted-foreground uppercase tracking-wide">Billing Mode</th>
-              <th className="px-5 py-3 text-center text-xs font-semibold text-muted-foreground uppercase tracking-wide">Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {channelPolls.length > 0 ? (
-              channelPolls.map((poll: any, snIdx: number) => {
-                const categoryCount = poll.categories?.length || 0;
-                const totalNominees = (poll.categories || []).reduce((acc: number, c: any) => acc + (c.nominees?.length || 0), 0);
-                return (
-                  <tr key={poll._id || poll.id} className="border-b border-border last:border-0 hover:bg-muted/20 transition-colors">
-                    <td className="px-5 py-3.5">
-                      <span className="text-xs text-muted-foreground tabular-nums">{String(snIdx + 1).padStart(2, "0")}</span>
-                    </td>
-                    <td className="px-5 py-3.5 text-xs font-semibold text-foreground">{poll.title}</td>
-                    <td className={`px-5 py-3.5 text-center text-xs ${mono}`}>{categoryCount}</td>
-                    <td className={`px-5 py-3.5 text-center text-xs ${mono}`}>{totalNominees}</td>
-                    <td className={`px-5 py-3.5 text-right text-xs font-semibold text-link ${mono}`}>{poll.totalVotes || 0}</td>
-                    <td className="px-5 py-3.5 text-center text-xs">
-                      <span className={`px-2 py-0.5 text-[10px] font-bold rounded-full uppercase ${poll.billingMode === "credits" ? "bg-amber-500/10 text-amber-500" : "bg-emerald-500/10 text-emerald-500"}`}>
-                        {poll.billingMode === "credits" ? `${poll.creditCost || 0} Credits` : "Free"}
-                      </span>
-                    </td>
-                    <td className="px-5 py-3.5 text-center text-xs">
-                      <StatusBadge label={poll.status || "active"} variant={sv(poll.status || "active")} />
-                    </td>
-                  </tr>
-                );
-              })
-            ) : (
-              <tr>
-                <td colSpan={6} className="px-5 py-8 text-center text-xs text-muted-foreground">
-                  No channel poll records available.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      );
-    }
-
-    if (activeTab === "messages") {
-      return (
-        <table className="w-full min-w-[550px] text-sm">
-          <thead>
-            <tr className="border-b border-border bg-muted/40">
-              <th className="px-5 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wide w-12">S/N</th>
-              <th className="px-5 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wide">Station</th>
-              <th className="px-5 py-3 text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">Messages</th>
-              <th className="px-5 py-3 text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">Delivered</th>
-              <th className="px-5 py-3 text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">Pending</th>
-            </tr>
-          </thead>
-          <tbody>
-            {dynamicMessagesRows.length > 0 ? (
-              dynamicMessagesRows.map((row: any, idx: number) => (
-                <tr key={row.station + idx} className="border-b border-border last:border-0 hover:bg-muted/20 transition-colors">
-                  <td className="px-5 py-3.5">
-                    <span className="text-xs text-muted-foreground tabular-nums">{String(idx + 1).padStart(2, "0")}</span>
-                  </td>
-                  <td className="px-5 py-3.5 text-xs font-semibold text-foreground">{row.station}</td>
-                  <td className={`px-5 py-3.5 text-right text-xs font-medium ${mono}`}>{row.messages.toLocaleString()}</td>
-                  <td className={`px-5 py-3.5 text-right text-xs ${mono}`}>{row.delivered.toLocaleString()}</td>
-                  <td className={`px-5 py-3.5 text-right text-xs ${mono}`}>{row.pending.toLocaleString()}</td>
-                </tr>
-              ))
-            ) : (
-              <tr>
-                <td colSpan={4} className="px-5 py-8 text-center text-xs text-muted-foreground">
-                  No message activity available for the selected filters.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      );
-    }
-
-    if (activeTab === "calls") {
-      return (
-        <table className="w-full min-w-[550px] text-sm">
-          <thead>
-            <tr className="border-b border-border bg-muted/40">
-              <th className="px-5 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wide w-12">S/N</th>
-              <th className="px-5 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wide">Station</th>
-              <th className="px-5 py-3 text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">Total Calls</th>
-              <th className="px-5 py-3 text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">Answered</th>
-              <th className="px-5 py-3 text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">Missed</th>
-            </tr>
-          </thead>
-          <tbody>
-            {dynamicCallsRows.length > 0 ? (
-              dynamicCallsRows.map((row: any, idx: number) => (
-                <tr key={row.station + idx} className="border-b border-border last:border-0 hover:bg-muted/20 transition-colors">
-                  <td className="px-5 py-3.5">
-                    <span className="text-xs text-muted-foreground tabular-nums">{String(idx + 1).padStart(2, "0")}</span>
-                  </td>
-                  <td className="px-5 py-3.5 text-xs font-semibold text-foreground">{row.station}</td>
-                  <td className={`px-5 py-3.5 text-right text-xs font-medium ${mono}`}>{row.total.toLocaleString()}</td>
-                  <td className={`px-5 py-3.5 text-right text-xs ${mono}`}>{row.answered.toLocaleString()}</td>
-                  <td className={`px-5 py-3.5 text-right text-xs ${mono}`}>{row.missed.toLocaleString()}</td>
-                </tr>
-              ))
-            ) : (
-              <tr>
-                <td colSpan={4} className="px-5 py-8 text-center text-xs text-muted-foreground">
-                  No call records available for the selected filters.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      );
-    }
-
-    if (activeTab === "listeners") {
-      return (
-        <table className="w-full min-w-[600px] text-sm">
-          <thead>
-            <tr className="border-b border-border bg-muted/40">
-              <th className="px-5 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wide w-12">S/N</th>
-              <th className="px-5 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wide">Station</th>
-              <th className="px-5 py-3 text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">Active Listeners</th>
-              <th className="px-5 py-3 text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">Messages</th>
-              <th className="px-5 py-3 text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">Calls</th>
-            </tr>
-          </thead>
-          <tbody>
-            {dynamicListenersRows.length > 0 ? (
-              dynamicListenersRows.map((row: any, idx: number) => (
-                <tr key={row.station + idx} className="border-b border-border last:border-0 hover:bg-muted/20 transition-colors">
-                  <td className="px-5 py-3.5">
-                    <span className="text-xs text-muted-foreground tabular-nums">{String(idx + 1).padStart(2, "0")}</span>
-                  </td>
-                  <td className="px-5 py-3.5 text-xs font-semibold text-foreground">{row.station}</td>
-                  <td className={`px-5 py-3.5 text-right text-xs font-medium ${mono}`}>{row.listeners.toLocaleString()}</td>
-                  <td className={`px-5 py-3.5 text-right text-xs ${mono}`}>{row.messages.toLocaleString()}</td>
-                  <td className={`px-5 py-3.5 text-right text-xs ${mono}`}>{row.calls.toLocaleString()}</td>
-                </tr>
-              ))
-            ) : (
-              <tr>
-                <td colSpan={4} className="px-5 py-8 text-center text-xs text-muted-foreground">
-                  No listener activity available for the selected filters.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      );
-    }
-
-    if (activeTab === "campaigns") {
-      return (
-        <table className="w-full min-w-[500px] text-sm">
-          <thead>
-            <tr className="border-b border-border bg-muted/40">
-              <th className="px-5 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wide w-12">S/N</th>
-              <th className="px-5 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wide">Station</th>
-              <th className="px-5 py-3 text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">Active Campaigns</th>
-              <th className="px-5 py-3 text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">Total Campaign Views</th>
-            </tr>
-          </thead>
-          <tbody>
-            {dynamicCampaignsRows.length > 0 ? (
-              dynamicCampaignsRows.map((row: any, idx: number) => (
-                <tr key={row.station + idx} className="border-b border-border last:border-0 hover:bg-muted/20 transition-colors">
-                  <td className="px-5 py-3.5">
-                    <span className="text-xs text-muted-foreground tabular-nums">{String(idx + 1).padStart(2, "0")}</span>
-                  </td>
-                  <td className="px-5 py-3.5 text-xs font-semibold text-foreground">{row.station}</td>
-                  <td className={`px-5 py-3.5 text-right text-xs font-medium ${mono}`}>{row.activeCampaigns.toLocaleString()}</td>
-                  <td className={`px-5 py-3.5 text-right text-xs ${mono}`}>{row.views.toLocaleString()}</td>
-                </tr>
-              ))
-            ) : (
-              <tr>
-                <td colSpan={3} className="px-5 py-8 text-center text-xs text-muted-foreground">
-                  No active campaigns available for the selected filters.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      );
-    }
-
-    return null;
-  };
+  const active = [filters.range, filters.country, filters.partner, filters.station].filter(Boolean).length;
 
   return (
-    <div className="space-y-7">
-      {/* 1. Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50 shrink-0">
-            <BarChart3 className="h-5 w-5 text-link" />
-          </div>
-          <div>
-            <h1 className="text-lg sm:text-xl font-bold text-foreground">Reports</h1>
-            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-              {isSuperAdmin && "Analyse platform performance across all countries, partners, stations, campaigns, messages, calls, listeners and revenue."}
-              {isPartnerAdmin && "Analyse performance for your partner stations and media networks."}
-              {isStationAdmin && "Analyse performance for your assigned radio or TV station."}
-              {!isSuperAdmin && !isPartnerAdmin && !isStationAdmin && "Analyse performance across stations, campaigns, messages, and calls."}
-            </p>
-          </div>
-        </div>
-        <Button variant="default" className="gap-1.5 bg-primary text-white hover:bg-primary/90 w-full sm:w-auto justify-center">
-          <Download size={16} />
-          Export Report
-        </Button>
-      </div>
+    <>
+      <PageTools>
+        <FilterButton onClick={() => setFiltering(true)} active={active} />
+        <DownloadButton onClick={download} disabled={chart.isFetching || table.isFetching || (!report.rows.length && !points.length)} label="Download report" />
+      </PageTools>
 
-      {/* 2. Dynamic Filters Row */}
-      <Card>
-        <CardContent className="flex flex-col sm:flex-row flex-wrap sm:items-center gap-3 sm:gap-4 p-4">
-          <div className="flex items-center gap-2 text-sm font-medium text-foreground shrink-0">
-            <Filter size={16} className="text-muted-foreground" />
-            Filters
-          </div>
+      <ButtonTabs<Tab>
+        label="Report"
+        items={visible.map((id) => ({ id, label: TABS[id].label }))}
+        value={tab}
+        onChange={(t) => { setPicked(t); setPage(1); }}
+      />
 
-          {/* Country Filter (Super Admin only) */}
-          {showCountryFilter && (
-            <div className="relative w-full sm:w-auto">
-              <select
-                value={selectedCountry}
-                onChange={(e) => handleCountryChange(e.target.value)}
-                className="w-full sm:w-auto appearance-none pr-8 px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all cursor-pointer"
-              >
-                <option value="">All Countries</option>
-                {countriesList.map((c: any) => (
-                  <option key={c._id} value={c._id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
-            </div>
-          )}
-
-          {/* Partner Filter (Super Admin & Partner Admin) */}
-          {showPartnerFilter && !isPartnerAdmin && (
-            <div className="relative w-full sm:w-auto">
-              <select
-                value={selectedPartner}
-                onChange={(e) => handlePartnerChange(e.target.value)}
-                className="w-full sm:w-auto appearance-none pr-8 px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all cursor-pointer"
-              >
-                <option value="">All Partners</option>
-                {partnersList.map((p: any) => (
-                  <option key={p._id} value={p._id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
-            </div>
-          )}
-
-          {/* Station Filter (Super Admin & Partner Admin) */}
-          {showStationFilter && !isStationAdmin && (
-            <div className="relative w-full sm:w-auto">
-              <select
-                value={selectedStation}
-                onChange={(e) => setSelectedStation(e.target.value)}
-                className="w-full sm:w-auto appearance-none pr-8 px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all cursor-pointer"
-              >
-                <option value="">All Stations</option>
-                {stationsList.map((s: any) => (
-                  <option key={s._id} value={s._id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
-            </div>
-          )}
-
-          {/* Date Range Filter */}
-          <div className="relative w-full sm:w-auto">
-            <select
-              value={dateRange}
-              onChange={(e) => setDateRange(e.target.value)}
-              className="w-full sm:w-auto appearance-none pr-8 px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all cursor-pointer"
-            >
-              <option value="">Date Range</option>
-              <option value="year">This Year</option>
-              <option value="30days">Last 30 Days</option>
-              <option value="90days">Last 90 Days</option>
-              <option value="month">This Month</option>
-              <option value="quarter">This Quarter</option>
-            </select>
-            <ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
-          </div>
-
-          <div className="hidden sm:block sm:flex-1" />
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleResetFilters}
-            className="w-full sm:w-auto gap-1 justify-center"
-          >
-            <RefreshCw size={12} />
-            Reset
-          </Button>
-        </CardContent>
-      </Card>
-
-      {/* 3. Summary KPI Cards */}
-      <div className="grid grid-cols-1 gap-3 sm:gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
-        <KpiCard
-          label="Revenue Report"
-          value={(statsData?.data?.totalRevenue || 0).toLocaleString()}
-          icon={<CreditCard size={18} className="text-emerald-600" />}
-          iconBg="bg-emerald-50"
-          selected={activeTab === "revenue"}
-          onClick={() => setActiveTab("revenue")}
-        />
-        <KpiCard
-          label="Messages Report"
-          value={(statsData?.data?.totalMessages || 0).toLocaleString()}
-          icon={<MessageSquare size={18} className="text-blue-600" />}
-          iconBg="bg-blue-50"
-          selected={activeTab === "messages"}
-          onClick={() => setActiveTab("messages")}
-        />
-        <KpiCard
-          label="Calls Report"
-          value={(statsData?.data?.totalCalls || 0).toLocaleString()}
-          icon={<Phone size={18} className="text-purple-600" />}
-          iconBg="bg-purple-50"
-          selected={activeTab === "calls"}
-          onClick={() => setActiveTab("calls")}
-        />
-        <KpiCard
-          label="Listener Activity Report"
-          value={(kpiData?.data?.totalInteractions || 0).toLocaleString()}
-          icon={<Activity size={18} className="text-amber-600" />}
-          iconBg="bg-amber-50"
-          selected={activeTab === "listeners"}
-          onClick={() => setActiveTab("listeners")}
-        />
-        <KpiCard
-          label="Campaign Performance Report"
-          value={(campaignStatsData?.data?.campaignViews || 0).toLocaleString()}
-          icon={<Megaphone size={18} className="text-rose-600" />}
-          iconBg="bg-rose-50"
-          selected={activeTab === "campaigns"}
-          onClick={() => setActiveTab("campaigns")}
-        />
-      </div>
-
-      {/* 4. Tab Bar + Period Filter */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border pb-2 sm:pb-0">
-        <div className="flex -mb-px gap-0 overflow-x-auto no-scrollbar">
-          {visibleTabs.map((tab) => {
-            const Icon = tab.icon;
-            const isActive = activeTab === tab.key;
-            return (
-              <button
-                key={tab.key}
-                onClick={() => setActiveTab(tab.key)}
-                className={`flex items-center gap-1.5 border-b-2 px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-medium transition-colors whitespace-nowrap ${
-                  isActive
-                    ? "border-ring text-link"
-                    : "border-transparent text-muted-foreground hover:text-foreground hover:border-gray-300"
-                }`}
-              >
-                <Icon size={14} className={isActive ? tab.iconColor : ""} />
-                {tab.label}
-              </button>
-            );
-          })}
-        </div>
-        <div className="flex gap-1 bg-muted dark:bg-white/10 rounded-lg p-0.5 self-start sm:self-center shrink-0">
-          {["monthly", "quarterly", "yearly"].map((p) => (
-            <button
-              key={p}
-              onClick={() => setPeriod(p)}
-              className={`px-3 py-1 rounded-md text-xs font-semibold capitalize transition-all ${
-                period === p ? "bg-background dark:bg-white/15 text-link shadow-sm" : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {p}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* 5. Chart Area */}
-      <Card>
-        <CardContent className="p-6">
-          <div className="mb-4">
-            <h3 className="text-base font-bold text-foreground">
-              {activeTab === "revenue" && "Revenue Report"}
-              {activeTab === "messages" && "Messages Report"}
-              {activeTab === "calls" && "Calls Report"}
-              {activeTab === "listeners" && "Listener Activity Report"}
-              {activeTab === "campaigns" && "Campaign Performance Report"}
-            </h3>
-            <p className="text-xs text-muted-foreground mt-0.5">Performance trend — {period}</p>
-          </div>
-          <div className="h-[300px]">
-            {renderChart()}
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* 6. Data Table */}
-      <div>
-        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">
-          {activeTab === "revenue" && "Revenue Report — Data Table"}
-          {activeTab === "messages" && "Messages Report — Data Table"}
-          {activeTab === "calls" && "Calls Report — Data Table"}
-          {activeTab === "listeners" && "Listener Activity Report — Data Table"}
-          {activeTab === "campaigns" && "Campaign Performance Report — Data Table"}
+      <Panel
+        className="mb-5"
+        title={tab === "polls" ? "Votes by poll" : `${info.unit} over time`}
+        action={
+          tab !== "polls" && (
+            <ToolSelect aria-label="Group by" value={group} onChange={(e) => setGroup(e.target.value as Group)}>
+              {groups.map((g) => <option key={g} value={g}>{GROUPS[g]}</option>)}
+            </ToolSelect>
+          )
+        }
+      >
+        <p className="-mt-2 mb-4 flex flex-wrap items-baseline gap-x-2.5 text-[13px] text-muted-foreground">
+          <strong className="text-[26px] font-[650] leading-[39px] tracking-[-0.8px] text-foreground">{format(total[tab])}</strong>
+          {info.total} · {tab === "polls" ? RANGES[""] : range}
         </p>
-        <div className="bg-card rounded-xl border border-border shadow-sm overflow-hidden">
-          <div className="overflow-x-auto rounded-xl border border-border">
-            {renderTable()}
-          </div>
-        </div>
-      </div>
-    </div>
+        {points.length ? (
+          <ReportChart points={points} color={info.color} unit={info.unit} format={format} dim={chart.isFetching} />
+        ) : (
+          <p className="grid h-[280px] place-items-center text-center text-[13px] text-muted-foreground">
+            {chart.isFetching ? "Loading chart…" : chart.isError ? "The chart could not be loaded. Please try again." : "Nothing was recorded in this period."}
+          </p>
+        )}
+      </Panel>
+
+      <h2 className="mb-3 text-[17px] font-semibold leading-[25.5px] tracking-[-0.25px]">
+        {report.title}
+        {report.allTime && filters.range && <span className="ml-2 text-[13px] font-normal tracking-normal text-muted-foreground">All time, not limited to the chosen period</span>}
+      </h2>
+      <TableWrap>
+        <table className="min-w-[640px]" aria-busy={table.isFetching}>
+          <thead>
+            <tr>
+              <th>S/N</th>
+              {report.head.map((h) => <th key={h}>{h}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((row, i) => (
+              <tr key={i}>
+                <td>{(current - 1) * PER_PAGE + i + 1}</td>
+                {row.map((v, c) => <td key={c}>{cell(v, c)}</td>)}
+              </tr>
+            ))}
+            {!shown.length && (
+              <EmptyRow colSpan={report.head.length + 1}>
+                {table.isFetching ? "Loading report…" : table.isError ? "The report could not be loaded. Please try again." : "No records found."}
+              </EmptyRow>
+            )}
+          </tbody>
+        </table>
+      </TableWrap>
+      <TablePagination pg={current} totalPages={pages} totalItems={report.rows.length} itemLabel="rows" setPg={setPage} shown={shown.length} />
+
+      {filtering && (
+        <FilterDialog
+          value={filters}
+          show={{ country: isSuperAdmin, partner: isSuperAdmin, station: !isStationRole }}
+          onClose={() => setFiltering(false)}
+          onApply={(f) => { setFilters(f); setPage(1); setFiltering(false); }}
+        />
+      )}
+    </>
   );
 }
