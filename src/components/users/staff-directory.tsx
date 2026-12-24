@@ -253,7 +253,7 @@ export function StaffDirectory({ only }: { only?: StaffRole }) {
 
       {/* Several actions would cover most of a phone screen if they stayed pinned */}
       <TableWrap stickyActions>
-        <table className={only ? "min-w-[900px]" : "min-w-[1040px]"} aria-busy={isFetching}>
+        <table className={only ? "min-w-[900px]" : "min-w-[1040px] [&_:is(th,td)]:!px-[10px]"} aria-busy={isFetching}>
           <thead>
             <tr>
               <th>S/N</th>

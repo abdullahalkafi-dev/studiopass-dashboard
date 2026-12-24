@@ -228,6 +228,16 @@
   }
 }
 
+/* Small laptops: tighter columns, so pinned actions do not cover the status */
+@media (min-width: 1280px) and (max-width: 1439px) {
+  .va-main .va-table-wrap table {
+    min-width: 100% !important;
+  }
+  .va-main .va-table-wrap table :is(th, td) {
+    padding-inline: 8px !important;
+  }
+}
+
 /* Day chips: one colour per weekday */
 .va-main[data-flat="true"] {
   background: var(--card);
