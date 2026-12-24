@@ -220,16 +220,16 @@ export function useSocket() {
       const debouncedThreadRefresh = () => {
         if (msgInvalidateTimer) return;
         msgInvalidateTimer = setTimeout(() => {
-          dispatch(messageApi.util.invalidateTags(["Thread"]));
+          dispatch(messageApi.util.invalidateTags(["Thread", "Pending"]));
           msgInvalidateTimer = null;
         }, 1500);
       };
 
       socket.on("new-user-message", (data: any) => {
         const msg = data?.message;
-        if (msg && msg.stationId && msg.msisdn) {
+        if (msg && msg.stationId && msg.threadId) {
           (dispatch as any)(
-            messageApi.util.updateQueryData("getThread" as any, { stationId: msg.stationId, msisdn: msg.msisdn } as any, (draft: any) => {
+            messageApi.util.updateQueryData("getThread" as any, { stationId: msg.stationId, threadId: msg.threadId } as any, (draft: any) => {
               const list = draft?.data?.messages || draft?.data;
               if (Array.isArray(list)) {
                 if (!list.some((m: any) => (m._id || m.id) === (msg._id || msg.id))) {
@@ -244,9 +244,9 @@ export function useSocket() {
 
       socket.on("new-message", (data: any) => {
         const msg = data?.message;
-        if (msg && msg.stationId && msg.msisdn) {
+        if (msg && msg.stationId && msg.threadId) {
           (dispatch as any)(
-            messageApi.util.updateQueryData("getThread" as any, { stationId: msg.stationId, msisdn: msg.msisdn } as any, (draft: any) => {
+            messageApi.util.updateQueryData("getThread" as any, { stationId: msg.stationId, threadId: msg.threadId } as any, (draft: any) => {
               const list = draft?.data?.messages || draft?.data;
               if (Array.isArray(list)) {
                 if (!list.some((m: any) => (m._id || m.id) === (msg._id || msg.id))) {
@@ -273,6 +273,11 @@ export function useSocket() {
       socket.on("message-sent-to-output", () => {
         dispatch(messageApi.util.invalidateTags(["Pending", "Message", "Thread"]));
       });
+
+      // A listener or a colleague changed or removed a message that may be on screen
+      for (const event of ["message-edited", "message-deleted-for-everyone", "message-deleted"]) {
+        socket.on(event, () => dispatch(messageApi.util.invalidateTags(["Pending", "Message", "Thread"])));
+      }
 
       socket.on("show-started", () => {
         dispatch(showApi.util.invalidateTags(["Show", "LiveStats"]));

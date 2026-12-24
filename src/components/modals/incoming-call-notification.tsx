@@ -1,11 +1,9 @@
 "use client";
 
-import { useEffect, useState, useRef, useCallback } from "react";
-import { Phone, PhoneOff, Clock, X } from "lucide-react";
-import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { resolveUrl } from "@/lib/utils";
-
-// ─── Types ───────────────────────────────────────────────────────────────────
+import { useEffect, useState } from "react";
+import { ArrowRightLeft, Loader2, Phone, PhoneOff, X } from "lucide-react";
+import { ListenerAvatar } from "@/components/messages/parts";
+import { cn } from "@/lib/utils";
 
 export interface IncomingCallData {
   callId: string;
@@ -29,217 +27,86 @@ interface IncomingCallNotificationProps {
   onDismiss: (callId: string) => void;
 }
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
+const waited = (since: number) => {
+  const s = Math.max(0, Math.floor((Date.now() - since) / 1000));
+  return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${s % 60}s`;
+};
 
-const AVATAR_COLORS = [
-  "bg-primary text-white",
-  "bg-emerald-500 text-white",
-  "bg-violet-500 text-white",
-  "bg-amber-500 text-white",
-];
+const BUTTON = "inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-lg px-3 text-sm disabled:cursor-default disabled:opacity-45";
 
-function getInitials(name: string): string {
-  return name
-    .split(" ")
-    .map((n) => n[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
-}
+function CallCard({ call, isOnCall, onAccept, onDecline, onDismiss }: { call: IncomingCallData; isOnCall?: boolean; onAccept: (id: string) => void; onDecline: (id: string) => void; onDismiss: (id: string) => void }) {
+  const [waiting, setWaiting] = useState(() => waited(call.arrivedAt));
+  const [busy, setBusy] = useState<"accept" | "decline" | null>(null);
 
-function formatWait(seconds: number): string {
-  if (seconds < 60) return `${seconds}s`;
-  const m = Math.floor(seconds / 60);
-  const s = seconds % 60;
-  return `${m}m ${s}s`;
-}
-
-// ─── Single notification card ────────────────────────────────────────────────
-
-function CallCard({
-  call,
-  index,
-  isOnCall,
-  onAccept,
-  onDecline,
-  onDismiss,
-}: {
-  call: IncomingCallData;
-  index: number;
-  isOnCall?: boolean;
-  onAccept: (id: string) => void;
-  onDecline: (id: string) => void;
-  onDismiss: (id: string) => void;
-}) {
-  const [waitSecs, setWaitSecs] = useState(
-    Math.floor((Date.now() - call.arrivedAt) / 1000),
-  );
-  const [isAccepting, setIsAccepting] = useState(false);
-  const [isDeclining, setIsDeclining] = useState(false);
-
-  // Live wait-time counter
   useEffect(() => {
-    const id = setInterval(() => {
-      setWaitSecs(Math.floor((Date.now() - call.arrivedAt) / 1000));
-    }, 1000);
-    return () => clearInterval(id);
+    const timer = setInterval(() => setWaiting(waited(call.arrivedAt)), 1000);
+    return () => clearInterval(timer);
   }, [call.arrivedAt]);
 
-  const handleAccept = async () => {
-    setIsAccepting(true);
-    onAccept(call.callId);
-  };
-
-  const handleDecline = async () => {
-    setIsDeclining(true);
-    onDecline(call.callId);
-  };
-
   return (
-    <div
-      className={`
-        relative bg-card border border-border rounded-xl shadow-lg overflow-hidden
-        w-72 animate-in slide-in-from-right-8 fade-in-0 duration-300
-      `}
-    >
-      {/* Accent stripe */}
-      <div className={`absolute left-0 top-0 bottom-0 w-1 rounded-l-xl ${isOnCall ? "bg-amber-500" : "bg-primary"}`} />
+    <div className="w-80 max-w-full rounded-[15px] border border-border bg-card p-4 text-foreground shadow-2xl animate-in slide-in-from-right-8 fade-in-0 duration-300">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <span className="inline-flex items-center gap-2 text-[13px] font-semibold text-link">
+          <span className="h-2 w-2 animate-pulse rounded-full bg-current" />
+          {isOnCall ? "Another caller is waiting" : "Incoming call"}
+        </span>
+        <button type="button" onClick={() => onDismiss(call.callId)} aria-label="Hide this call" title="Hide this call" className="-mr-2 grid h-[33px] w-[33px] shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-tint">
+          <X size={16} />
+        </button>
+      </div>
 
-      <div className="pl-4 pr-3 pt-3 pb-3">
-        {/* Top row: label + dismiss */}
-        <div className="flex items-center justify-between mb-2.5">
-          <div className="flex items-center gap-1.5">
-            <span className={`w-1.5 h-1.5 rounded-full animate-pulse ${isOnCall ? "bg-amber-500" : "bg-primary"}`} />
-            <span className={`text-[10px] font-bold uppercase tracking-wide ${isOnCall ? "text-amber-500" : "text-link"}`}>
-              {isOnCall ? "Incoming (On Air)" : "Incoming Call"}
-            </span>
-          </div>
-          <button
-            onClick={() => onDismiss(call.callId)}
-            className="p-0.5 rounded hover:bg-muted text-muted-foreground transition-colors"
-            title="Dismiss notification"
-          >
-            <X size={12} />
-          </button>
+      <div className="mb-3.5 flex items-center gap-3">
+        <ListenerAvatar name={call.callerName} src={call.callerAvatar} className="h-11 w-11" />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold">{call.callerName}</p>
+          {call.callerPhone && <p className="truncate text-xs text-muted-foreground">{call.callerPhone}</p>}
+          {call.showName && <p className="truncate text-xs text-muted-foreground">{call.showName}</p>}
         </div>
+        <span className="shrink-0 self-start text-xs tabular-nums text-muted-foreground">{waiting}</span>
+      </div>
 
-        {/* Caller info */}
-        <div className="flex items-center gap-3 mb-3">
-          <Avatar className="w-11 h-11 shrink-0 ring-2 ring-ring/30">
-            {call.callerAvatar && (
-              <AvatarImage
-                src={resolveUrl(call.callerAvatar)}
-                alt={call.callerName}
-              />
-            )}
-            <AvatarFallback
-              className={`text-xs font-bold ${AVATAR_COLORS[index % AVATAR_COLORS.length]}`}
-            >
-              {getInitials(call.callerName)}
-            </AvatarFallback>
-          </Avatar>
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-bold text-foreground truncate">
-              {call.callerName}
-            </p>
-            {call.callerPhone && (
-              <p className="text-xs text-muted-foreground tabular-nums truncate">
-                {call.callerPhone}
-              </p>
-            )}
-            {call.showName && (
-              <p className="text-[10px] text-muted-foreground truncate mt-0.5">
-                📻 {call.showName}
-              </p>
-            )}
-          </div>
-          {/* Wait time */}
-          <div className="flex flex-col items-end gap-0.5 shrink-0">
-            <Clock size={10} className="text-amber-500" />
-            <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400 tabular-nums">
-              {formatWait(waitSecs)}
-            </span>
-          </div>
-        </div>
-
-        {/* Action buttons */}
-        <div className="flex gap-2">
-          <button
-            onClick={handleAccept}
-            disabled={isAccepting || isDeclining}
-            className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg
-              text-white text-xs font-semibold active:scale-95 transition-all
-              disabled:opacity-60 disabled:cursor-not-allowed ${
-                isOnCall ? "bg-amber-500 hover:bg-amber-600" : "bg-primary hover:bg-primary-hover"
-              }`}
-          >
-            {isAccepting ? (
-              <div className="h-3 w-3 rounded-full border-2 border-white border-t-transparent animate-spin" />
-            ) : (
-              <Phone size={11} />
-            )}
-            {isOnCall ? "Switch" : "Accept"}
-          </button>
-          <button
-            onClick={handleDecline}
-            disabled={isAccepting || isDeclining}
-            className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg
-              border border-red-200 bg-red-50 text-red-600 text-xs font-semibold
-              hover:bg-red-100 active:scale-95 transition-all
-              dark:bg-red-950/40 dark:border-red-800 dark:text-red-400
-              disabled:opacity-60 disabled:cursor-not-allowed"
-          >
-            {isDeclining ? (
-              <div className="h-3 w-3 rounded-full border-2 border-red-500 border-t-transparent animate-spin" />
-            ) : (
-              <PhoneOff size={11} />
-            )}
-            Decline
-          </button>
-        </div>
+      <div className="flex gap-2">
+        <button
+          type="button"
+          disabled={!!busy}
+          title={isOnCall ? "Switch to this caller. The current call ends." : "Accept and connect now"}
+          onClick={() => {
+            setBusy("accept");
+            onAccept(call.callId);
+          }}
+          className={cn(BUTTON, "bg-primary font-semibold text-primary-foreground hover:brightness-110")}
+        >
+          {busy === "accept" ? <Loader2 size={16} className="animate-spin" /> : isOnCall ? <ArrowRightLeft size={16} /> : <Phone size={16} />}
+          {isOnCall ? "Switch" : "Accept"}
+        </button>
+        <button
+          type="button"
+          disabled={!!busy}
+          title="Decline and refund the caller"
+          onClick={() => {
+            setBusy("decline");
+            onDecline(call.callId);
+          }}
+          className={cn(BUTTON, "border border-border text-danger-ink hover:bg-tint")}
+        >
+          {busy === "decline" ? <Loader2 size={16} className="animate-spin" /> : <PhoneOff size={16} />}
+          Decline
+        </button>
       </div>
     </div>
   );
 }
 
-// ─── Container: stacked cards bottom-right ───────────────────────────────────
-
-export function IncomingCallNotification({
-  calls,
-  isOnCall,
-  onAccept,
-  onDecline,
-  onDismiss,
-}: IncomingCallNotificationProps) {
+export function IncomingCallNotification({ calls, isOnCall, onAccept, onDecline, onDismiss }: IncomingCallNotificationProps) {
   if (calls.length === 0) return null;
-
-  // Show up to 3 stacked notifications
-  const visible = calls.slice(0, 3);
+  const more = calls.length - 3;
 
   return (
-    <div
-      className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-[200] flex flex-col gap-2 items-end max-w-[calc(100vw-2rem)]"
-      role="region"
-      aria-label="Incoming call notifications"
-    >
-      {visible.map((call, i) => (
-        <CallCard
-          key={call.callId}
-          call={call}
-          index={i}
-          isOnCall={isOnCall}
-          onAccept={onAccept}
-          onDecline={onDecline}
-          onDismiss={onDismiss}
-        />
+    <div role="region" aria-label="Incoming calls" className="fixed bottom-4 right-4 z-[200] flex max-w-[calc(100vw-2rem)] flex-col items-end gap-2 sm:bottom-6 sm:right-6">
+      {calls.slice(0, 3).map((call) => (
+        <CallCard key={call.callId} call={call} isOnCall={isOnCall} onAccept={onAccept} onDecline={onDecline} onDismiss={onDismiss} />
       ))}
-      {/* Overflow indicator */}
-      {calls.length > 3 && (
-        <div className="text-[10px] text-muted-foreground text-center w-72">
-          +{calls.length - 3} more caller{calls.length - 3 !== 1 ? "s" : ""}{" "}
-          waiting — see Calls page
-        </div>
-      )}
+      {more > 0 && <p className="w-80 max-w-full rounded-lg border border-border bg-card px-3 py-2 text-center text-xs text-muted-foreground">{more} more waiting. Open Calls to see everyone.</p>}
     </div>
   );
 }

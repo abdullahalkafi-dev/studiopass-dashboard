@@ -1,6 +1,17 @@
 import { createApi } from "@reduxjs/toolkit/query/react";
 import { baseQuery } from "@/features/api/baseApi";
 
+/**
+ * Which conversation is meant. Staff see masked numbers and two listeners can share a mask, so always send
+ * the `threadId` that comes with every thread and message. `msisdn` alone only works while exactly one
+ * listener fits it; otherwise the server answers 409 instead of guessing.
+ */
+export interface ThreadRef {
+  stationId?: string | null;
+  threadId?: string | null;
+  msisdn?: string | null;
+}
+
 export const messageApi = createApi({
   refetchOnReconnect: true,
   reducerPath: "messageApi",
@@ -27,22 +38,30 @@ export const messageApi = createApi({
     }),
 
     getThread: builder.query({
-      query: ({ stationId, msisdn, page = 1, limit = 50 }) => {
+      query: ({ stationId, threadId, msisdn, page = 1, limit = 50 }: ThreadRef & { page?: number; limit?: number }) => {
         const params = new URLSearchParams();
-        params.set("stationId", stationId);
-        params.set("msisdn", msisdn);
+        params.set("stationId", stationId ?? "");
+        if (threadId) params.set("threadId", threadId);
+        else params.set("msisdn", msisdn ?? "");
         params.set("page", String(page));
         params.set("limit", String(limit));
+        // Page 1 is the newest messages. The server still answers each page oldest first.
+        params.set("order", "desc");
         return `/message/thread?${params.toString()}`;
+      },
+      // One cache entry per conversation: two listeners with the same mask must never share one
+      serializeQueryArgs: ({ endpointName, queryArgs }) => {
+        const { stationId, threadId, msisdn, page = 1, limit = 50 } = queryArgs;
+        return `${endpointName}(${stationId}|${threadId || msisdn}|${page}|${limit})`;
       },
       providesTags: ["Message", "Thread"],
     }),
 
     sendReply: builder.mutation({
-      query: ({ stationId, msisdn, content, templateUsed }) => ({
+      query: ({ stationId, threadId, msisdn, content, templateUsed }: ThreadRef & { content?: string; templateUsed?: string }) => ({
         url: "/message/reply",
         method: "POST",
-        body: { stationId, msisdn, content, templateUsed },
+        body: { stationId, ...(threadId ? { threadId } : { msisdn }), content, templateUsed },
       }),
       invalidatesTags: ["Message", "Thread"],
     }),
@@ -111,10 +130,9 @@ export const messageApi = createApi({
     }),
 
     exportMessages: builder.query({
-      query: ({ stationId, format = "csv" }) => {
-        const params = new URLSearchParams();
-        if (stationId) params.set("stationId", stationId);
-        params.set("format", format);
+      query: ({ format = "csv", ...filters }: { stationId?: string; country?: string; show?: string; status?: string; search?: string; format?: string }) => {
+        const params = new URLSearchParams({ format });
+        for (const [key, value] of Object.entries(filters)) if (value) params.set(key, value);
         return {
           url: `/message/export?${params.toString()}`,
           responseHandler: (response) => response.text(),

@@ -1,145 +1,67 @@
 "use client";
 
-import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Phone, PhoneOff, Mic, MicOff, Users, ExternalLink, Radio } from "lucide-react";
+import { ExternalLink, Loader2, Mic, MicOff, PhoneOff, Users } from "lucide-react";
+import { ListenerAvatar } from "@/components/messages/parts";
 import { useCallContext } from "@/contexts/call-context";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { resolveUrl } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { formatDuration } from "@/utils/time-utils";
 
+const SQUARE = "grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-border hover:bg-tint";
+
+/** Keeps the call on air in reach on every page except Calls, which has its own controls. */
 export function PersistentCallBar() {
   const pathname = usePathname();
-  const {
-    isInCall,
-    activeCall,
-    callDuration,
-    isMuted,
-    isEnding,
-    waitingCallsCount,
-    toggleMute,
-    endActiveCall,
-  } = useCallContext();
+  const { isInCall, activeCall, callDuration, isMuted, isEnding, waitingCallsCount, toggleMute, endActiveCall } = useCallContext();
 
-  // Only show when in a call and not currently on the dedicated /calls page
-  if (!isInCall || !activeCall || pathname === "/calls") {
-    return null;
-  }
+  if (!isInCall || !activeCall || pathname === "/calls") return null;
 
-  const callerName = activeCall.callerName || "Listener";
-  const callerPhone = activeCall.callerPhone;
-  const callerAvatar = activeCall.callerAvatar;
-
-  const initials = callerName
-    .split(" ")
-    .map((n) => n[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
-
+  const waiting = `${waitingCallsCount} waiting`;
   return (
     <div
-      className="fixed bottom-5 left-1/2 -translate-x-1/2 z-[100] w-[95%] max-w-2xl
-        bg-background/90 backdrop-blur-xl border border-border/80 shadow-2xl rounded-2xl
-        p-3.5 flex items-center justify-between gap-4 animate-in slide-in-from-bottom-6 duration-300"
       role="region"
-      aria-label="Active voice call bar"
+      aria-label="Call on air"
+      className="fixed bottom-4 left-1/2 z-[100] flex w-[calc(100%-24px)] max-w-2xl -translate-x-1/2 items-center justify-between gap-3 rounded-[15px] border border-border bg-card p-3 text-foreground shadow-2xl animate-in slide-in-from-bottom-6 duration-300 sm:gap-4"
     >
-      {/* Left: Live indicator + Caller info */}
-      <div className="flex items-center gap-3.5 min-w-0">
-        {/* Pulsing On-Air Indicator */}
-        <div className="relative shrink-0">
-          <Avatar className="w-11 h-11 ring-2 ring-ring/40 ring-offset-2 ring-offset-background">
-            {callerAvatar && (
-              <AvatarImage src={resolveUrl(callerAvatar)} alt={callerName} />
-            )}
-            <AvatarFallback className="bg-primary text-white text-xs font-bold">
-              {initials}
-            </AvatarFallback>
-          </Avatar>
-          <span className="absolute -top-1 -right-1 flex h-3.5 w-3.5">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-            <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-emerald-500 border-2 border-background" />
-          </span>
-        </div>
-
+      <div className="flex min-w-0 items-center gap-3">
+        <ListenerAvatar name={activeCall.callerName} src={activeCall.callerAvatar} className="h-11 w-11 max-sm:hidden" />
         <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <span className="px-1.5 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wider bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-              Live On Air
+          <p className="flex items-center gap-2 text-xs">
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap font-semibold text-[#cc2255] dark:text-[#ff8fae]">
+              <span className="h-2 w-2 animate-pulse rounded-full bg-current" />
+              On air
             </span>
-            <span className="text-xs tabular-nums font-bold text-foreground">
-              {formatDuration(callDuration)}
-            </span>
-          </div>
-          <p className="text-sm font-bold text-foreground truncate mt-0.5">
-            {callerName}
+            <span className="tabular-nums">{formatDuration(callDuration)}</span>
           </p>
-          {callerPhone && (
-            <p className="text-[11px] text-muted-foreground tabular-nums truncate">
-              {callerPhone}
-            </p>
-          )}
+          <p className="truncate text-sm font-semibold">{activeCall.callerName || "Listener"}</p>
+          {activeCall.callerPhone && <p className="truncate text-xs text-muted-foreground">{activeCall.callerPhone}</p>}
         </div>
       </div>
 
-      {/* Center: Waiting calls indicator */}
-      {waitingCallsCount > 0 && (
-        <Link
-          href="/calls"
-          className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full
-            bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400
-            hover:bg-amber-500/20 transition-colors shrink-0"
-          title="View waiting queue in Call Console"
-        >
-          <Users size={13} className="animate-pulse" />
-          <span className="text-xs font-semibold">
-            Waiting Calls ({waitingCallsCount})
-          </span>
-        </Link>
-      )}
-
-      {/* Right: Call controls */}
-      <div className="flex items-center gap-2 shrink-0">
-        {/* Mute Toggle */}
+      <div className="flex shrink-0 items-center gap-2">
+        {waitingCallsCount > 0 && (
+          <Link href="/calls" title="Open the waiting callers" className="inline-flex h-10 items-center gap-2 rounded-lg px-2.5 text-[13px] font-medium text-link hover:bg-tint max-sm:hidden">
+            <Users size={16} />
+            {waiting}
+          </Link>
+        )}
         <button
+          type="button"
           onClick={toggleMute}
-          className={`p-2.5 rounded-xl text-xs font-semibold transition-all active:scale-95 ${
-            isMuted
-              ? "bg-amber-100 text-amber-700 border border-amber-300 dark:bg-amber-950/60 dark:border-amber-700 dark:text-amber-300"
-              : "bg-muted text-foreground hover:bg-muted/80"
-          }`}
+          aria-pressed={isMuted}
+          aria-label={isMuted ? "Unmute microphone" : "Mute microphone"}
           title={isMuted ? "Unmute microphone" : "Mute microphone"}
+          className={cn(SQUARE, isMuted && "border-current text-[#b86800] dark:text-[#ffc566]")}
         >
-          {isMuted ? <MicOff size={16} /> : <Mic size={16} />}
+          {isMuted ? <MicOff size={18} /> : <Mic size={18} />}
         </button>
-
-        {/* End Call */}
-        <button
-          onClick={() => endActiveCall()}
-          disabled={isEnding}
-          className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold
-            bg-red-500 text-white hover:bg-red-600 active:scale-95 transition-all
-            disabled:opacity-50 disabled:cursor-not-allowed shadow-md shadow-red-500/20"
-          title="End live call"
-        >
-          {isEnding ? (
-            <div className="h-3.5 w-3.5 rounded-full border-2 border-white border-t-transparent animate-spin" />
-          ) : (
-            <PhoneOff size={14} />
-          )}
-          <span>End</span>
+        <button type="button" onClick={() => endActiveCall()} disabled={isEnding} className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#c23350] px-3.5 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-45">
+          {isEnding ? <Loader2 size={16} className="animate-spin" /> : <PhoneOff size={16} />}
+          End<span className="-ml-1 max-sm:hidden">call</span>
         </button>
-
-        {/* Open full console */}
-        <Link
-          href="/calls"
-          className="p-2.5 rounded-xl bg-tint text-link hover:bg-tint
-            border border-ring/30 transition-all active:scale-95"
-          title="Open Call Console"
-        >
-          <ExternalLink size={16} />
+        <Link href="/calls" aria-label={waitingCallsCount > 0 ? `Open Calls, ${waiting}` : "Open Calls"} title="Open Calls" className={cn(SQUARE, "text-link")}>
+          <ExternalLink size={18} />
         </Link>
       </div>
     </div>

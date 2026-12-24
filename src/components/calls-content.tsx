@@ -1,731 +1,288 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
-import {
-  Phone,
-  PhoneIncoming,
-  PhoneCall,
-  PhoneOff,
-  Clock,
-  Mic,
-  MicOff,
-  CheckCircle,
-  XCircle,
-  Users,
-  History,
-  ArrowRightLeft,
-  ChevronRight,
-} from "lucide-react";
-import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { resolveUrl } from "@/lib/utils";
-import { useAppSelector } from "@/store/hooks";
-import { formatTime12h, formatDuration } from "@/utils/time-utils";
-import { useGetStationCallsQuery } from "@/features/call/callApi";
-import {
-  useCallContext,
-  ActiveCallData,
-  WaitingCallItem,
-} from "@/contexts/call-context";
+import { useEffect, useState, type ReactNode } from "react";
+import { ArrowRightLeft, Loader2, Mic, MicOff, Phone, PhoneOff, RefreshCw } from "lucide-react";
+import { toast } from "sonner";
+import { ListenerAvatar } from "@/components/messages/parts";
+import { TablePagination } from "@/components/shared/table-pagination";
+import { PageTools } from "@/components/va/page-frame";
+import { CountTabs, EmptyRow, Panel, TableWrap, ToneBadge, type TabItem, type Tone } from "@/components/va/pieces";
+import { DownloadButton, GhostAction } from "@/components/va/toolbar";
+import { useCallContext, type ActiveCallData, type WaitingCallItem } from "@/contexts/call-context";
+import { callApi, useGetStationCallsQuery } from "@/features/call/callApi";
 import { useTimezone } from "@/hooks/use-timezone";
+import { cn } from "@/lib/utils";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { fetchAllRows } from "@/utils/fetch-all";
+import { saveFile, tableDate, toCsv } from "@/utils/table-format";
+import { formatDuration } from "@/utils/time-utils";
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
+const PER_PAGE = 10;
+const FINISHED = "completed,missed,rejected,cancelled";
 
-const AVATAR_COLORS = [
-  "bg-primary text-white",
-  "bg-emerald-500 text-white",
-  "bg-violet-500 text-white",
-  "bg-amber-500 text-white",
-  "bg-rose-500 text-white",
-  "bg-cyan-500 text-white",
-  "bg-orange-500 text-white",
-  "bg-teal-500 text-white",
-];
+interface CallRecord {
+  _id: string;
+  startedBy?: { fullName?: string; phone?: string; avatar?: string } | string;
+  show?: { name?: string } | string;
+  startedAt?: string;
+  status: string;
+  duration?: number | null;
+  stationTimezone?: string;
+}
 
-const STATUS_COLORS: Record<string, string> = {
-  queued: "bg-tint text-link",
-  answered: "bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400",
-  rejected: "bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400",
-  missed: "bg-amber-100 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400",
-  cancelled: "bg-muted text-muted-foreground",
-  completed: "bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400",
+const STATUS: Record<string, { label: string; tone: Tone }> = {
+  completed: { label: "Answered", tone: "ok" },
+  missed: { label: "Missed", tone: "bad" },
+  rejected: { label: "Declined", tone: "wait" },
+  cancelled: { label: "Cancelled", tone: "off" },
 };
 
-function getField(obj: any, ...keys: string[]): string {
-  if (!obj) return "";
-  for (const key of keys) {
-    if (typeof obj === "object" && obj[key]) return obj[key];
-  }
-  return typeof obj === "string" ? obj : "";
+const callId = (c: WaitingCallItem) => c._id || c.callId || "";
+
+const callerOf = (c: WaitingCallItem) => {
+  const by = typeof c.startedBy === "object" ? c.startedBy : undefined;
+  return { callerName: c.callerName || by?.fullName || "", callerPhone: c.callerPhone || by?.phone || "", callerAvatar: c.callerAvatar || by?.avatar || "", showName: c.showName };
+};
+
+const waited = (since: string | undefined, now: number) => {
+  const s = since ? Math.max(0, Math.floor((now - new Date(since).getTime()) / 1000)) : 0;
+  return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${s % 60}s`;
+};
+
+const BUTTON = "inline-flex h-10 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-semibold transition-[filter] hover:brightness-110 disabled:cursor-default disabled:opacity-45";
+const QUIET = "border border-border bg-card font-normal text-foreground hover:bg-tint hover:brightness-100";
+
+function Spinner({ on, children }: { on: boolean; children: ReactNode }) {
+  return on ? <Loader2 size={16} className="animate-spin" /> : children;
 }
 
-function getInitials(name: string): string {
-  if (!name) return "?";
-  return name
-    .split(" ")
-    .map((n) => n[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
-}
-
-function avatarColor(index: number) {
-  return AVATAR_COLORS[index % AVATAR_COLORS.length];
-}
-
-function secondsSince(dateStr?: string): number {
-  if (!dateStr) return 0;
-  return Math.max(0, Math.floor((Date.now() - new Date(dateStr).getTime()) / 1000));
-}
-
-function formatWait(seconds: number): string {
-  if (seconds < 60) return `${seconds}s`;
-  const m = Math.floor(seconds / 60);
-  const s = seconds % 60;
-  return `${m}m ${s}s`;
-}
-
-// ─── Sub-components ──────────────────────────────────────────────────────────
-
-/** Single card in the Waiting Queue panel */
-function WaitingCallerCard({
-  call,
-  index,
-  onAccept,
-  onDecline,
-  isAccepting,
-  isDeclining,
-  isOnCall,
-  tick,
-}: {
-  call: WaitingCallItem;
-  index: number;
-  onAccept: (call: WaitingCallItem) => void;
-  onDecline: (call: WaitingCallItem) => void;
-  isAccepting: boolean;
-  isDeclining: boolean;
-  isOnCall: boolean;
-  tick: number;
-}) {
-  const callerName =
-    call.callerName ||
-    (typeof call.startedBy === "object" ? call.startedBy?.fullName : "") ||
-    "Listener";
-  const callerPhone =
-    call.callerPhone ||
-    (typeof call.startedBy === "object" ? call.startedBy?.phone : "");
-  const callerAvatar =
-    call.callerAvatar ||
-    (typeof call.startedBy === "object" ? call.startedBy?.avatar : "");
-  const waitSecs = secondsSince(call.waitStartedAt || call.startedAt);
-
-  const callId = call._id || call.callId || "";
-
+/** A waiting caller. Accept connects at once; while on a call it switches to this caller and ends the current one. */
+function WaitingCaller({ call, now, onCall, accepting, declining, onAccept, onDecline }: { call: WaitingCallItem; now: number; onCall: boolean; accepting: boolean; declining: boolean; onAccept: () => void; onDecline: () => void }) {
+  const { callerName, callerPhone, callerAvatar, showName } = callerOf(call);
   return (
-    <div className="p-3 border-b border-border last:border-0 hover:bg-muted/30 transition-colors">
-      <div className="flex items-start gap-3">
-        {/* Avatar */}
-        <Avatar className="w-10 h-10 shrink-0 ring-1 ring-border">
-          {callerAvatar && (
-            <AvatarImage src={resolveUrl(callerAvatar)} alt={callerName} />
-          )}
-          <AvatarFallback className={`text-xs font-bold ${avatarColor(index)}`}>
-            {getInitials(callerName)}
-          </AvatarFallback>
-        </Avatar>
-
-        {/* Info */}
-        <div className="flex-1 min-w-0">
-          <p className="text-xs font-semibold text-foreground truncate">
-            {callerName}
-          </p>
-          {callerPhone && (
-            <p className="text-[11px] text-muted-foreground tabular-nums truncate">
-              {callerPhone}
-            </p>
-          )}
-          {/* Wait time badge */}
-          <div className="flex items-center gap-1 mt-1">
-            <Clock size={10} className="text-amber-500 shrink-0" />
-            <span className="text-[10px] font-semibold text-amber-600 dark:text-amber-400 tabular-nums">
-              {formatWait(waitSecs)}
-            </span>
-          </div>
-        </div>
+    <li className="flex flex-wrap items-center gap-3 border-b border-border py-3 last:border-0">
+      <ListenerAvatar name={callerName} src={callerAvatar} />
+      <div className="min-w-0 flex-1 basis-[130px]">
+        <p className="truncate text-sm font-medium">{callerName || "Listener"}</p>
+        <p className="truncate text-xs text-muted-foreground">{[callerPhone, showName].filter(Boolean).join(" · ")}</p>
+        <p className="text-xs tabular-nums text-muted-foreground">Waiting {waited(call.waitStartedAt || call.startedAt, now)}</p>
       </div>
-
-      {/* Action buttons */}
-      <div className="flex gap-2 mt-2.5">
-        {/* Accept / Switch */}
-        <button
-          onClick={() => onAccept(call)}
-          disabled={isAccepting || isDeclining}
-          title={isOnCall ? "Switch caller (ends current call)" : "Accept and connect immediately"}
-          className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg
-            text-white text-[11px] font-semibold active:scale-95 transition-all
-            disabled:opacity-50 disabled:cursor-not-allowed ${
-              isOnCall ? "bg-amber-500 hover:bg-amber-600" : "bg-primary hover:bg-primary-hover"
-            }`}
-        >
-          {isAccepting ? (
-            <div className="h-3 w-3 rounded-full border-2 border-white border-t-transparent animate-spin" />
-          ) : isOnCall ? (
-            <ArrowRightLeft size={11} />
-          ) : (
-            <Phone size={11} />
-          )}
-          {isOnCall ? "Switch" : "Accept"}
+      <div className="flex gap-2">
+        <button type="button" onClick={onAccept} disabled={accepting || declining} title={onCall ? "Switch to this caller. The current call ends." : "Accept and connect now"} className={cn(BUTTON, "bg-primary text-primary-foreground")}>
+          <Spinner on={accepting}>{onCall ? <ArrowRightLeft size={16} /> : <Phone size={16} />}</Spinner>
+          {onCall ? "Switch" : "Accept"}
         </button>
-
-        {/* Decline */}
-        <button
-          onClick={() => onDecline(call)}
-          disabled={isAccepting || isDeclining}
-          title="Decline & refund caller"
-          className="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg
-            border border-red-200 bg-red-50 text-red-600 text-[11px] font-semibold
-            hover:bg-red-100 active:scale-95 transition-all
-            dark:bg-red-950/40 dark:border-red-800 dark:text-red-400 dark:hover:bg-red-950/60
-            disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          {isDeclining ? (
-            <div className="h-3 w-3 rounded-full border-2 border-red-500 border-t-transparent animate-spin" />
-          ) : (
-            <PhoneOff size={11} />
-          )}
+        <button type="button" onClick={onDecline} disabled={accepting || declining} title="Decline and refund the caller" className={cn(BUTTON, QUIET, "text-danger-ink")}>
+          <Spinner on={declining}><PhoneOff size={16} /></Spinner>
           Decline
         </button>
       </div>
-    </div>
+    </li>
   );
 }
 
-/** Active call panel shown in the center when on a live call */
-function ActiveCallPanel({
-  call,
-  duration,
-  isMuted,
-  isEnding,
-  onToggleMute,
-  onEnd,
-  queueCount,
-}: {
-  call: ActiveCallData;
-  duration: number;
-  isMuted: boolean;
-  isEnding: boolean;
-  onToggleMute: () => void;
-  onEnd: () => void;
-  queueCount: number;
-}) {
-  const callerName = call.callerName || "Listener";
-  const callerPhone = call.callerPhone;
-  const callerAvatar = call.callerAvatar;
-
+function OnAirCall({ call, duration, muted, ending, onMute, onEnd }: { call: ActiveCallData; duration: number; muted: boolean; ending: boolean; onMute: () => void; onEnd: () => void }) {
   return (
-    <div className="flex flex-col items-center justify-center h-full p-6 gap-6">
-      {/* Live badge & waiting counter */}
-      <div className="flex items-center gap-3">
-        <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-900/30 border border-emerald-200 dark:border-emerald-800">
-          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-          <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wide">
-            Live On Air
-          </span>
-        </div>
-
-        {queueCount > 0 && (
-          <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800 animate-pulse">
-            <Users size={12} className="text-amber-600 dark:text-amber-400" />
-            <span className="text-xs font-bold text-amber-700 dark:text-amber-300 tabular-nums">
-              Waiting Calls ({queueCount})
-            </span>
-          </div>
-        )}
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-4">
+      <ListenerAvatar name={call.callerName} src={call.callerAvatar} className="h-16 w-16" />
+      <div className="min-w-0 flex-1 basis-[220px]">
+        <p className="truncate text-[17px] font-semibold">{call.callerName || "Listener"}</p>
+        <p className="truncate text-sm text-muted-foreground">{[call.callerPhone, call.showName].filter(Boolean).join(" · ")}</p>
+        <p className="mt-1 text-2xl font-semibold tabular-nums" aria-label="Call time">{formatDuration(duration)}</p>
       </div>
-
-      {/* Caller avatar — large with animated ring */}
-      <div className="relative">
-        <Avatar className="w-24 h-24 ring-4 ring-ring/30 ring-offset-2 ring-offset-background">
-          {callerAvatar && (
-            <AvatarImage src={resolveUrl(callerAvatar)} alt={callerName} />
-          )}
-          <AvatarFallback className="bg-primary text-white text-2xl font-bold">
-            {getInitials(callerName)}
-          </AvatarFallback>
-        </Avatar>
-        <span className="absolute inset-0 rounded-full border-2 border-ring/40 animate-ping" />
-      </div>
-
-      {/* Caller info */}
-      <div className="text-center">
-        <p className="text-lg font-bold text-foreground">{callerName}</p>
-        {callerPhone && (
-          <p className="text-sm text-muted-foreground tabular-nums mt-0.5">
-            {callerPhone}
-          </p>
-        )}
-      </div>
-
-      {/* Duration */}
-      <div className="text-center">
-        <p className="text-3xl font-bold text-foreground tabular-nums tracking-widest">
-          {formatDuration(duration)}
-        </p>
-        <p className="text-xs text-muted-foreground mt-1">Live Call Duration</p>
-      </div>
-
-      {/* Controls */}
-      <div className="flex gap-3 w-full max-w-xs">
-        <button
-          onClick={onToggleMute}
-          className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-semibold transition-all active:scale-95 ${
-            isMuted
-              ? "bg-amber-100 text-amber-700 border border-amber-200 hover:bg-amber-200 dark:bg-amber-900/40 dark:border-amber-700 dark:text-amber-300"
-              : "bg-muted text-foreground hover:bg-muted/80"
-          }`}
-        >
-          {isMuted ? <MicOff size={16} /> : <Mic size={16} />}
-          {isMuted ? "Unmute" : "Mute"}
+      <div className="flex gap-2">
+        <button type="button" onClick={onMute} aria-pressed={muted} className={cn(BUTTON, QUIET, muted && "border-current text-[#b86800] dark:text-[#ffc566]")}>
+          {muted ? <MicOff size={16} /> : <Mic size={16} />}
+          {muted ? "Unmute" : "Mute"}
         </button>
-        <button
-          onClick={onEnd}
-          disabled={isEnding}
-          className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-semibold
-            bg-red-500 text-white hover:bg-red-600 active:scale-95 transition-all
-            disabled:opacity-50 disabled:cursor-not-allowed shadow-md shadow-red-500/20"
-        >
-          {isEnding ? (
-            <div className="h-4 w-4 rounded-full border-2 border-white border-t-transparent animate-spin" />
-          ) : (
-            <PhoneOff size={16} />
-          )}
-          End Call
+        <button type="button" onClick={onEnd} disabled={ending} className={cn(BUTTON, "bg-[#c23350] text-white")}>
+          <Spinner on={ending}><PhoneOff size={16} /></Spinner>
+          End call
         </button>
       </div>
     </div>
   );
 }
 
-/** Idle center panel — no active call */
-function IdlePanel({
-  queueCount,
-  nextCaller,
-  onAcceptNext,
-  isAcceptingNext,
-}: {
-  queueCount: number;
-  nextCaller?: WaitingCallItem;
-  onAcceptNext: (call: WaitingCallItem) => void;
-  isAcceptingNext: boolean;
-}) {
-  const nextName =
-    nextCaller?.callerName ||
-    (typeof nextCaller?.startedBy === "object" ? nextCaller.startedBy?.fullName : "") ||
-    "Caller";
+function CallHistory({ stationId, timezone }: { stationId: string; timezone: string }) {
+  const [tab, setTab] = useState("all");
+  const [page, setPage] = useState(1);
+  const { data, isLoading, isError, isFetching } = useGetStationCallsQuery({ stationId, status: tab === "all" ? FINISHED : tab, page, limit: PER_PAGE });
+  const rows: CallRecord[] = data?.data ?? [];
+  const total: number = data?.meta?.total ?? rows.length;
+  const pages: number = data?.meta?.totalPage ?? 1;
+
+  const [loadCalls] = callApi.useLazyGetStationCallsQuery();
+  const [exporting, setExporting] = useState(false);
+  const download = async () => {
+    setExporting(true);
+    try {
+      const { rows: all, cut } = await fetchAllRows<CallRecord>((at, limit) => loadCalls({ stationId, status: tab === "all" ? FINISHED : tab, page: at, limit }).unwrap());
+      if (!all.length) {
+        toast.info("There is nothing to download.");
+        return;
+      }
+      const head = ["S/N", "Caller", "Phone", "Show", "Received", "Duration", "Status"];
+      const body = all.map((c, i) => {
+        const by = typeof c.startedBy === "object" ? c.startedBy : undefined;
+        return [i + 1, by?.fullName, by?.phone, typeof c.show === "object" ? c.show?.name : "", tableDate(c.startedAt, c.stationTimezone || timezone), c.duration ? formatDuration(c.duration) : "", STATUS[c.status]?.label ?? c.status];
+      });
+      saveFile(toCsv([head, ...body]), "calls.csv");
+      if (cut) toast.warning("The list is very long. Only the first part was downloaded.");
+      else toast.success("Calls downloaded.");
+    } catch {
+      toast.error("The download didn't work. Please try again.");
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  // The server has no summary for calls, so each tab reads its own total
+  const all = useGetStationCallsQuery({ stationId, status: FINISHED, page: 1, limit: 1 }).data?.meta?.total;
+  const completed = useGetStationCallsQuery({ stationId, status: "completed", page: 1, limit: 1 }).data?.meta?.total;
+  const missed = useGetStationCallsQuery({ stationId, status: "missed", page: 1, limit: 1 }).data?.meta?.total;
+  const rejected = useGetStationCallsQuery({ stationId, status: "rejected", page: 1, limit: 1 }).data?.meta?.total;
+  const cancelled = useGetStationCallsQuery({ stationId, status: "cancelled", page: 1, limit: 1 }).data?.meta?.total;
+  const tabs: TabItem<string>[] = [
+    { id: "all", label: "All calls", count: all },
+    { id: "completed", label: "Answered", count: completed, tone: "ok" },
+    { id: "missed", label: "Missed", count: missed, tone: "bad" },
+    { id: "rejected", label: "Declined", count: rejected },
+    { id: "cancelled", label: "Cancelled", count: cancelled },
+  ];
 
   return (
-    <div className="flex flex-col items-center justify-center h-full gap-4 text-center p-6">
-      <div className="w-20 h-20 rounded-full bg-muted flex items-center justify-center">
-        <Phone size={32} className="text-muted-foreground" />
-      </div>
-      <div>
-        <p className="text-base font-semibold text-foreground">
-          No Active Call
-        </p>
-        <p className="text-sm text-muted-foreground mt-1">
-          {queueCount > 0
-            ? `${queueCount} caller${queueCount !== 1 ? "s" : ""} waiting in the queue`
-            : "Waiting for incoming listener calls…"}
-        </p>
-      </div>
-
-      {queueCount > 0 && nextCaller && (
-        <button
-          onClick={() => onAcceptNext(nextCaller)}
-          disabled={isAcceptingNext}
-          className="mt-2 flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-white text-xs font-bold
-            hover:bg-primary-hover active:scale-95 transition-all shadow-lg shadow-ring/20
-            disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          {isAcceptingNext ? (
-            <div className="h-3.5 w-3.5 rounded-full border-2 border-white border-t-transparent animate-spin" />
-          ) : (
-            <Phone size={14} />
-          )}
-          <span>Connect Next: {nextName}</span>
-        </button>
-      )}
-
-      {queueCount === 0 && (
-        <div className="flex items-center gap-2 text-xs text-muted-foreground animate-pulse mt-2">
-          <span>Incoming calls will ring and appear directly here</span>
-        </div>
-      )}
-    </div>
+    <>
+      <PageTools>
+        <DownloadButton onClick={download} loading={exporting} disabled={!rows.length} label="Download calls" />
+      </PageTools>
+      <CountTabs items={tabs} value={tab} onChange={(t) => { setTab(t); setPage(1); }} label="Call status" />
+      <TableWrap>
+        <table className="min-w-[760px]" aria-busy={isFetching}>
+          <thead>
+            <tr>
+              <th>S/N</th>
+              <th>Caller</th>
+              <th>Show</th>
+              <th>Received</th>
+              <th>Duration</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((c, i) => {
+              const by = typeof c.startedBy === "object" ? c.startedBy : undefined;
+              return (
+                <tr key={c._id}>
+                  <td>{(page - 1) * PER_PAGE + i + 1}</td>
+                  <td>
+                    <span className="flex items-center gap-2.5 whitespace-nowrap">
+                      <ListenerAvatar name={by?.fullName ?? ""} src={by?.avatar} />
+                      <span>
+                        <span className="block">{by?.fullName || by?.phone || "Listener"}</span>
+                        {by?.fullName && by.phone && <span className="block text-xs text-muted-foreground">{by.phone}</span>}
+                      </span>
+                    </span>
+                  </td>
+                  <td>{(typeof c.show === "object" && c.show?.name) || "—"}</td>
+                  <td className="whitespace-nowrap">{tableDate(c.startedAt, c.stationTimezone || timezone)}</td>
+                  <td className="tabular-nums">{c.duration ? formatDuration(c.duration) : "—"}</td>
+                  <td><ToneBadge tone={STATUS[c.status]?.tone ?? "off"}>{STATUS[c.status]?.label ?? c.status}</ToneBadge></td>
+                </tr>
+              );
+            })}
+            {!rows.length && <EmptyRow colSpan={6}>{isLoading || isFetching ? "Loading calls…" : isError ? "Calls could not be loaded. Please try again." : "No calls here yet."}</EmptyRow>}
+          </tbody>
+        </table>
+      </TableWrap>
+      <TablePagination pg={page} totalPages={pages} totalItems={total} itemLabel="calls" setPg={setPage} shown={rows.length} />
+    </>
   );
 }
 
-/** History row for the right panel */
-function HistoryRow({
-  call,
-  index,
-  timezone,
-}: {
-  call: any;
-  index: number;
-  timezone: string;
-}) {
-  const callerName = getField(call.startedBy, "fullName") || "Listener";
-  const callerPhone = getField(call.startedBy, "phone");
-  const callerAvatar = getField(call.startedBy, "avatar");
-
-  return (
-    <div className="flex items-center gap-2.5 py-2.5 border-b border-border last:border-0">
-      <Avatar className="w-8 h-8 shrink-0">
-        {callerAvatar && (
-          <AvatarImage src={resolveUrl(callerAvatar)} alt={callerName} />
-        )}
-        <AvatarFallback className={`text-[10px] font-bold ${avatarColor(index)}`}>
-          {getInitials(callerName)}
-        </AvatarFallback>
-      </Avatar>
-      <div className="flex-1 min-w-0">
-        <p className="text-xs font-semibold text-foreground truncate">
-          {callerName}
-        </p>
-        <p className="text-[10px] text-muted-foreground tabular-nums">
-          {formatTime12h(call.startedAt, call.stationTimezone || timezone)}
-        </p>
-      </div>
-      <div className="text-right shrink-0">
-        <span
-          className={`inline-block px-1.5 py-0.5 rounded text-[9px] font-semibold ${
-            STATUS_COLORS[call.status] || "bg-muted text-muted-foreground"
-          }`}
-        >
-          {call.status}
-        </span>
-        {call.duration != null && call.duration > 0 && (
-          <p className="text-[9px] text-muted-foreground tabular-nums mt-0.5">
-            {formatDuration(call.duration)}
-          </p>
-        )}
-      </div>
-    </div>
-  );
-}
-
-// ─── Main Component ──────────────────────────────────────────────────────────
-
-export default function CallsContent() {
-  const user = useAppSelector((state) => state.auth.user);
-  const stationId = (user as any)?.stationId || "";
+function StudioCalls({ stationId }: { stationId: string }) {
   const timezone = useTimezone();
+  const { activeCall, isInCall, isMuted, callDuration, waitingCalls, waitingCallsCount, acceptingId, decliningId, isEnding, toggleMute, acceptCall, switchCall, endActiveCall, declineCall } = useCallContext();
+  const dispatch = useAppDispatch();
+  const { isFetching } = useGetStationCallsQuery({ stationId, status: FINISHED, page: 1, limit: 1 });
 
-  // Consume Global Call Context
-  const {
-    activeCall,
-    isInCall,
-    isMuted,
-    callDuration,
-    waitingCalls,
-    waitingCallsCount,
-    acceptingId,
-    decliningId,
-    isEnding,
-    toggleMute,
-    acceptCall,
-    switchCall,
-    endActiveCall,
-    declineCall,
-  } = useCallContext();
-
-  // Live wall-clock tick for wait-time countups
-  const [tick, setTick] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    const id = setInterval(() => setTick((t) => t + 1), 1000);
-    return () => clearInterval(id);
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
   }, []);
 
-  // RTK Query for Station History & KPIs
-  const { data, isLoading, refetch } = useGetStationCallsQuery(
-    { stationId, page: 1, limit: 100 },
-    { skip: !stationId },
-  );
-
-  const allCalls: any[] = (data as any)?.data || [];
-  const history = useMemo(
-    () =>
-      allCalls.filter(
-        (c) =>
-          c.status === "completed" ||
-          c.status === "missed" ||
-          c.status === "rejected" ||
-          c.status === "cancelled",
-      ),
-    [allCalls],
-  );
-
-  // KPIs
-  const answeredToday = useMemo(
-    () => allCalls.filter((c) => c.status === "completed" || c.status === "answered").length,
-    [allCalls],
-  );
-  const missedToday = useMemo(
-    () => allCalls.filter((c) => c.status === "missed").length,
-    [allCalls],
-  );
-
-  // Handlers
-  const handleAcceptOrSwitch = useCallback(
-    async (call: WaitingCallItem) => {
-      const id = call._id || call.callId || "";
-      if (isInCall) {
-        await switchCall(id, {
-          callerName: call.callerName || (typeof call.startedBy === "object" ? call.startedBy?.fullName : ""),
-          callerPhone: call.callerPhone || (typeof call.startedBy === "object" ? call.startedBy?.phone : ""),
-          callerAvatar: call.callerAvatar || (typeof call.startedBy === "object" ? call.startedBy?.avatar : ""),
-          showName: call.showName,
-        });
-      } else {
-        await acceptCall(id, {
-          callerName: call.callerName || (typeof call.startedBy === "object" ? call.startedBy?.fullName : ""),
-          callerPhone: call.callerPhone || (typeof call.startedBy === "object" ? call.startedBy?.phone : ""),
-          callerAvatar: call.callerAvatar || (typeof call.startedBy === "object" ? call.startedBy?.avatar : ""),
-          showName: call.showName,
-        });
-      }
-    },
-    [isInCall, switchCall, acceptCall],
-  );
-
-  const handleDecline = useCallback(
-    async (call: WaitingCallItem) => {
-      const id = call._id || call.callId || "";
-      await declineCall(id);
-    },
-    [declineCall],
-  );
-
-  // Guard: no station selected
-  if (!stationId) {
-    return (
-      <div className="space-y-6">
-        <div>
-          <h1 className="text-xl font-bold text-foreground">Calls</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            Manage incoming listener calls during live shows
-          </p>
-        </div>
-        <div className="flex items-center justify-center h-64 text-muted-foreground text-sm">
-          <div className="text-center">
-            <Phone size={32} className="mx-auto mb-3 opacity-50" />
-            <p>Select a station to view calls</p>
-            <p className="text-xs mt-1">
-              Station admins, media stations, and presenters see calls automatically
-            </p>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  const nextWaitingCaller = waitingCalls[0];
+  const take = (call: WaitingCallItem) => (isInCall ? switchCall : acceptCall)(callId(call), callerOf(call));
+  const next = waitingCalls[0];
+  const live = isInCall && activeCall;
 
   return (
-    <div className="space-y-5">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-lg sm:text-xl font-bold text-foreground">Live Studio Calls</h1>
-          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-            Direct 1-click caller connect with real-time waiting queue
-          </p>
-        </div>
-        <button
-          onClick={() => refetch()}
-          className="self-start sm:self-auto px-3 py-1.5 text-xs font-semibold rounded-lg border border-border hover:bg-muted transition-colors"
-        >
+    <>
+      <PageTools>
+        <GhostAction onClick={() => dispatch(callApi.util.invalidateTags(["Call"]))} disabled={isFetching}>
+          <RefreshCw size={16} className={cn(isFetching && "animate-spin")} />
           Refresh
-        </button>
-      </div>
+        </GhostAction>
+      </PageTools>
 
-      {/* KPI row */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-        {/* Waiting */}
-        <div className="bg-card rounded-xl border border-border shadow-sm p-4 flex items-center gap-3">
-          <div className="w-9 h-9 rounded-full bg-tint dark:bg-tint flex items-center justify-center shrink-0">
-            <PhoneIncoming size={16} className="text-link" />
-          </div>
-          <div>
-            <p className="text-[11px] text-muted-foreground font-medium">
-              Waiting in Queue
-            </p>
-            <p className="text-xl font-bold text-link">
-              {waitingCallsCount}
-            </p>
-          </div>
-        </div>
-        {/* Answered */}
-        <div className="bg-card rounded-xl border border-border shadow-sm p-4 flex items-center gap-3">
-          <div className="w-9 h-9 rounded-full bg-emerald-50 dark:bg-emerald-900/30 flex items-center justify-center shrink-0">
-            <PhoneCall size={16} className="text-emerald-500" />
-          </div>
-          <div>
-            <p className="text-[11px] text-muted-foreground font-medium">
-              Answered Today
-            </p>
-            <p className="text-xl font-bold text-emerald-500">
-              {answeredToday}
-            </p>
-          </div>
-        </div>
-        {/* Missed */}
-        <div className="bg-card rounded-xl border border-border shadow-sm p-4 flex items-center gap-3">
-          <div className="w-9 h-9 rounded-full bg-red-50 dark:bg-red-900/30 flex items-center justify-center shrink-0">
-            <PhoneOff size={16} className="text-red-500" />
-          </div>
-          <div>
-            <p className="text-[11px] text-muted-foreground font-medium">
-              Missed / Timed Out
-            </p>
-            <p className="text-xl font-bold text-red-500">{missedToday}</p>
-          </div>
-        </div>
-      </div>
-
-      {/* 3-Panel Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:h-[580px]">
-        {/* ── LEFT: Waiting Queue ───────────────────────────────────────── */}
-        <div className="col-span-1 lg:col-span-3 bg-card rounded-xl border border-border shadow-sm flex flex-col overflow-hidden max-h-[300px] lg:max-h-none">
-          {/* Panel header */}
-          <div className="px-4 py-3 border-b border-border flex items-center justify-between shrink-0">
-            <div className="flex items-center gap-2">
-              <PhoneIncoming size={14} className="text-link" />
-              <span className="text-xs font-bold text-foreground">
-                Waiting Queue
+      <div className="mb-[18px] grid items-start gap-[18px] lg:grid-cols-2">
+        <Panel
+          title="Live call"
+          action={
+            live ? (
+              <span className="inline-flex items-center gap-1.5 rounded-md bg-[#ef216014] px-[9px] py-[5px] text-xs font-semibold leading-[18px] text-[#cc2255] dark:bg-[#ef216033] dark:text-[#ff8fae]">
+                <span className="h-2 w-2 animate-pulse rounded-full bg-current" />
+                On air
               </span>
-            </div>
-            {waitingCallsCount > 0 && (
-              <span className="px-2 py-0.5 rounded-full bg-primary text-white text-[10px] font-bold">
-                {waitingCallsCount}
-              </span>
-            )}
-          </div>
-
-          {/* Queue list */}
-          <div className="flex-1 overflow-y-auto">
-            {waitingCallsCount === 0 && (
-              <div className="flex flex-col items-center justify-center h-full gap-2 text-center px-4 py-8">
-                <CheckCircle size={28} className="text-muted-foreground/50" />
-                <p className="text-xs text-muted-foreground">
-                  No callers waiting
-                </p>
-                <p className="text-[11px] text-muted-foreground/70">
-                  New calls appear here in real time
-                </p>
-              </div>
-            )}
-            {waitingCalls.map((call, i) => (
-              <WaitingCallerCard
-                key={call._id || call.callId || i}
-                call={call}
-                index={i}
-                onAccept={handleAcceptOrSwitch}
-                onDecline={handleDecline}
-                isAccepting={acceptingId === (call._id || call.callId)}
-                isDeclining={decliningId === (call._id || call.callId)}
-                isOnCall={isInCall}
-                tick={tick}
-              />
-            ))}
-          </div>
-        </div>
-
-        {/* ── CENTER: Active Call / Idle ────────────────────────────────── */}
-        <div className="col-span-1 lg:col-span-6 bg-card rounded-xl border border-border shadow-sm flex flex-col overflow-hidden min-h-[380px] lg:min-h-0">
-          {/* Panel header */}
-          <div className="px-4 py-3 border-b border-border flex items-center justify-between shrink-0">
-            <div className="flex items-center gap-2">
-              {isInCall ? (
-                <>
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                  <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wide">
-                    Live Call Console
-                  </span>
-                </>
-              ) : (
-                <>
-                  <Phone size={14} className="text-muted-foreground" />
-                  <span className="text-xs font-bold text-foreground">
-                    Call Console
-                  </span>
-                </>
+            ) : undefined
+          }
+        >
+          {live ? (
+            <OnAirCall call={activeCall} duration={callDuration} muted={isMuted} ending={isEnding} onMute={toggleMute} onEnd={() => endActiveCall()} />
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-muted-foreground">
+                {waitingCallsCount > 0 ? `No one is on air. ${waitingCallsCount} caller${waitingCallsCount === 1 ? " is" : "s are"} waiting.` : "No one is on air. New calls ring and show up here."}
+              </p>
+              {next && (
+                <button type="button" onClick={() => take(next)} disabled={acceptingId === callId(next)} className={cn(BUTTON, "bg-primary text-primary-foreground")}>
+                  <Spinner on={acceptingId === callId(next)}><Phone size={16} /></Spinner>
+                  Connect {callerOf(next).callerName || "next caller"}
+                </button>
               )}
             </div>
+          )}
+        </Panel>
 
-            {/* Waiting calls notification badge directly in the active call console header */}
-            {isInCall && waitingCallsCount > 0 && (
-              <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 flex items-center gap-1.5 animate-pulse">
-                <Users size={12} />
-                Waiting Calls ({waitingCallsCount})
-              </span>
-            )}
-          </div>
-
-          {/* Call content */}
-          <div className="flex-1 overflow-hidden">
-            {isInCall && activeCall ? (
-              <ActiveCallPanel
-                call={activeCall}
-                duration={callDuration}
-                isMuted={isMuted}
-                isEnding={isEnding}
-                onToggleMute={toggleMute}
-                onEnd={endActiveCall}
-                queueCount={waitingCallsCount}
-              />
-            ) : (
-              <IdlePanel
-                queueCount={waitingCallsCount}
-                nextCaller={nextWaitingCaller}
-                onAcceptNext={handleAcceptOrSwitch}
-                isAcceptingNext={acceptingId === (nextWaitingCaller?._id || nextWaitingCaller?.callId)}
-              />
-            )}
-          </div>
-        </div>
-
-        {/* ── RIGHT: Call History ───────────────────────────────────────── */}
-        <div className="col-span-1 lg:col-span-3 bg-card rounded-xl border border-border shadow-sm flex flex-col overflow-hidden max-h-[320px] lg:max-h-none">
-          {/* Panel header */}
-          <div className="px-4 py-3 border-b border-border flex items-center gap-2 shrink-0">
-            <History size={14} className="text-muted-foreground" />
-            <span className="text-xs font-bold text-foreground">
-              Call History
-            </span>
-          </div>
-
-          {/* History list */}
-          <div className="flex-1 overflow-y-auto px-3">
-            {!isLoading && history.length === 0 && (
-              <div className="flex flex-col items-center justify-center h-full gap-2 text-center py-8">
-                <XCircle size={28} className="text-muted-foreground/50" />
-                <p className="text-xs text-muted-foreground">
-                  No history yet
-                </p>
-              </div>
-            )}
-            {history.map((call, i) => (
-              <HistoryRow
-                key={call._id}
-                call={call}
-                index={i}
-                timezone={timezone}
-              />
-            ))}
-          </div>
-        </div>
+        <Panel title={`Waiting callers · ${waitingCallsCount}`}>
+          {waitingCalls.length > 0 ? (
+            <ul className="-my-3 max-h-[320px] overflow-y-auto">
+              {waitingCalls.map((c, i) => (
+                <WaitingCaller
+                  key={callId(c) || i}
+                  call={c}
+                  now={now}
+                  onCall={isInCall}
+                  accepting={acceptingId === callId(c)}
+                  declining={decliningId === callId(c)}
+                  onAccept={() => take(c)}
+                  onDecline={() => declineCall(callId(c))}
+                />
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted-foreground">No callers are waiting.</p>
+          )}
+        </Panel>
       </div>
-    </div>
+
+      <CallHistory stationId={stationId} timezone={timezone} />
+    </>
   );
+}
+
+export default function CallsContent() {
+  const stationId = useAppSelector((s) => s.auth.user?.stationId);
+  if (!stationId) return <p className="border-t border-border py-16 text-center text-sm text-muted-foreground">Calls belong to a station. Sign in with a station account to see them.</p>;
+  return <StudioCalls stationId={stationId} />;
 }
