@@ -22,7 +22,8 @@ export function useAccount(role: Role) {
 
   return {
     name: (live?.fullName as string) || ROLE_LABEL[role],
-    roleLabel: ROLE_LABEL[role],
+    // A person named after their role would otherwise show the same words twice
+    roleLabel: live?.fullName === ROLE_LABEL[role] ? "" : ROLE_LABEL[role],
     stationName: isStationRole ? (live?.stationName || live?.station?.name || embedded?.name || null) : null,
     avatar: (isStationRole ? live?.stationLogo || live?.station?.logo || embedded?.logo || live?.avatar : live?.avatar) || null,
     initials:
@@ -159,7 +160,7 @@ export function Sidebar({ pathname, role, onNavigate, onClose, onSignOut }: { pa
           onClick={() => setMenu((m) => !m)}
           className="flex h-[66px] w-full items-center gap-2.5 border-t border-border px-[22px] text-left hover:bg-tint"
         >
-          <Avatar src={account.avatar} initials={account.initials} size="md" />
+          <Avatar src={account.avatar} initials={account.initials} className="bg-[#dfe5ea] text-[#54657a] dark:bg-[#dfe5ea] dark:text-[#54657a]" size="md" />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm">{account.name}</span>
             <span className="block truncate text-xs text-muted-foreground">{account.stationName || account.roleLabel}</span>

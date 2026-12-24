@@ -188,7 +188,7 @@ export function Field({
 }) {
   const Tag = htmlFor ? "div" : "label";
   return (
-    <Tag className={cn("grid min-w-0 gap-1 text-[13px] font-medium text-foreground", className)}>
+    <Tag className={cn("grid min-w-0 content-start gap-1 text-[13px] font-medium text-foreground", className)}>
       {htmlFor ? (
         <label htmlFor={htmlFor}>{label} {required && <Star />}</label>
       ) : (

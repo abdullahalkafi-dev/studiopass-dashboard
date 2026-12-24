@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useState } from "react";
 import Cropper, { Area } from "react-easy-crop";
-import { X, ZoomIn, ZoomOut, Check, RotateCw } from "lucide-react";
+import { RotateCw, ZoomIn, ZoomOut } from "lucide-react";
 import { toast } from "sonner";
+import { DialogCancel, DialogConfirm, VaDialog } from "@/components/va/dialog";
 
 interface ImageCropModalProps {
   isOpen: boolean;
@@ -110,160 +111,94 @@ async function getCroppedImg(
   });
 }
 
-export function ImageCropModal({
-  isOpen,
+export function ImageCropModal(props: ImageCropModalProps) {
+  if (!props.isOpen || !props.imageSrc) return null;
+  // A new picture starts with a fresh crop, zoom and rotation
+  return <CropDialog key={props.imageSrc} {...props} imageSrc={props.imageSrc} />;
+}
+
+function CropDialog({
   imageSrc,
   file,
   aspect = 1,
   cropShape = "rect",
-  title = "Crop & Adjust Image",
+  title = "Crop picture",
   recommendedHint,
   preserveOriginal = false,
   onCropComplete,
   onCancel,
-}: ImageCropModalProps) {
+}: ImageCropModalProps & { imageSrc: string }) {
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
   const [rotation, setRotation] = useState(0);
-  const [croppedAreaPixels, setCroppedAreaPixels] = useState<Area | null>(null);
-  const [isProcessing, setIsProcessing] = useState(false);
+  const [area, setArea] = useState<Area | null>(null);
+  const [working, setWorking] = useState(false);
 
-  useEffect(() => {
-    if (isOpen) {
-      setCrop({ x: 0, y: 0 });
-      setZoom(1);
-      setRotation(0);
-      setCroppedAreaPixels(null);
-    }
-  }, [isOpen, imageSrc]);
-
-  const onCropChange = useCallback((newCrop: { x: number; y: number }) => {
-    setCrop(newCrop);
-  }, []);
-
-  const onCropCompleteCallback = useCallback(
-    (_croppedArea: Area, currentCroppedAreaPixels: Area) => {
-      setCroppedAreaPixels(currentCroppedAreaPixels);
-    },
-    []
-  );
-
-  const handleConfirmCrop = async () => {
-    if (!imageSrc || !croppedAreaPixels) return;
-
+  const confirm = async () => {
+    if (!area) return;
     try {
-      setIsProcessing(true);
-      const { file: croppedFile, url: previewUrl } = await getCroppedImg(
-        imageSrc,
-        croppedAreaPixels,
-        file,
-        rotation,
-        preserveOriginal
-      );
-      onCropComplete(croppedFile, previewUrl);
-    } catch (err: any) {
-      toast.error(err?.message || "Failed to crop image");
+      setWorking(true);
+      const result = await getCroppedImg(imageSrc, area, file, rotation, preserveOriginal);
+      onCropComplete(result.file, result.url);
+    } catch {
+      toast.error("The picture could not be cropped. Try another one.");
     } finally {
-      setIsProcessing(false);
+      setWorking(false);
     }
   };
 
-  if (!isOpen || !imageSrc) return null;
-
   return (
-    <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 animate-in fade-in duration-200"
-      onClick={onCancel}
+    <VaDialog
+      title={title}
+      onClose={onCancel}
+      note={recommendedHint}
+      footer={
+        <>
+          <DialogCancel onClick={onCancel}>Cancel</DialogCancel>
+          <DialogConfirm onClick={confirm} loading={working} disabled={!area}>Use picture</DialogConfirm>
+        </>
+      }
     >
-      <div
-        className="bg-card w-full max-w-lg rounded-2xl border border-border shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-border">
-          <div>
-            <h3 className="text-base font-bold text-foreground">{title}</h3>
-            {recommendedHint && (
-              <p className="text-xs text-muted-foreground mt-0.5">{recommendedHint}</p>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={onCancel}
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-          >
-            <X size={16} />
-          </button>
-        </div>
-
-        {/* Cropper Container */}
-        <div className="relative w-full h-80 bg-neutral-900 overflow-hidden">
-          <Cropper
-            image={imageSrc}
-            crop={crop}
-            zoom={zoom}
-            rotation={rotation}
-            aspect={aspect}
-            cropShape={cropShape}
-            showGrid={true}
-            onCropChange={onCropChange}
-            onZoomChange={setZoom}
-            onRotationChange={setRotation}
-            onCropComplete={onCropCompleteCallback}
-          />
-        </div>
-
-        {/* Controls */}
-        <div className="p-5 space-y-4 bg-card border-t border-border">
-          {/* Zoom Slider */}
-          <div className="flex items-center gap-3">
-            <ZoomOut size={16} className="text-muted-foreground flex-shrink-0" />
-            <input
-              type="range"
-              min={1}
-              max={3}
-              step={0.05}
-              value={zoom}
-              onChange={(e) => setZoom(Number(e.target.value))}
-              className="w-full h-1.5 bg-muted rounded-lg appearance-none cursor-pointer accent-[#02B2FF]"
-            />
-            <ZoomIn size={16} className="text-muted-foreground flex-shrink-0" />
-            <button
-              type="button"
-              onClick={() => setRotation((prev) => (prev + 90) % 360)}
-              className="p-1.5 rounded-lg border border-border text-muted-foreground hover:bg-muted hover:text-foreground transition-colors ml-1"
-              title="Rotate 90°"
-            >
-              <RotateCw size={14} />
-            </button>
-          </div>
-
-          <div className="flex items-center justify-between text-xs text-muted-foreground pt-1">
-            <span>Drag & scroll to adjust crop frame</span>
-            <span>Zoom: {Math.round(zoom * 100)}%</span>
-          </div>
-
-          {/* Action Buttons */}
-          <div className="flex items-center justify-end gap-2.5 pt-2">
-            <button
-              type="button"
-              onClick={onCancel}
-              className="px-4 py-2 text-sm font-semibold text-muted-foreground hover:text-foreground rounded-lg transition-colors"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              disabled={isProcessing}
-              onClick={handleConfirmCrop}
-              className="inline-flex items-center gap-2 px-5 py-2 text-sm font-semibold text-white bg-primary hover:bg-primary-hover rounded-lg shadow-sm transition-colors disabled:opacity-50"
-            >
-              <Check size={16} />
-              {isProcessing ? "Processing..." : "Apply & Save"}
-            </button>
-          </div>
-        </div>
+      <div className="relative h-72 w-full overflow-hidden rounded-lg bg-[#17191c] sm:h-80">
+        <Cropper
+          image={imageSrc}
+          crop={crop}
+          zoom={zoom}
+          rotation={rotation}
+          aspect={aspect}
+          cropShape={cropShape}
+          showGrid
+          onCropChange={setCrop}
+          onZoomChange={setZoom}
+          onRotationChange={setRotation}
+          onCropComplete={(_area, pixels) => setArea(pixels)}
+        />
       </div>
-    </div>
+      <div className="flex items-center gap-3 text-muted-foreground">
+        <ZoomOut size={18} className="shrink-0" aria-hidden="true" />
+        <input
+          type="range"
+          min={1}
+          max={3}
+          step={0.05}
+          value={zoom}
+          onChange={(e) => setZoom(Number(e.target.value))}
+          aria-label="Zoom"
+          className="h-6 w-full cursor-pointer accent-[var(--filter)]"
+        />
+        <ZoomIn size={18} className="shrink-0" aria-hidden="true" />
+        <span className="w-11 shrink-0 text-right text-[13px] tabular-nums">{Math.round(zoom * 100)}%</span>
+        <button
+          type="button"
+          onClick={() => setRotation((r) => (r + 90) % 360)}
+          aria-label="Rotate 90 degrees"
+          title="Rotate 90 degrees"
+          className="grid h-[39px] w-[39px] shrink-0 place-items-center rounded-lg border border-border text-foreground hover:bg-tint"
+        >
+          <RotateCw size={18} />
+        </button>
+      </div>
+      <p className="text-xs text-muted-foreground">Drag the picture to move it. Scroll or use the slider to zoom.</p>
+    </VaDialog>
   );
 }

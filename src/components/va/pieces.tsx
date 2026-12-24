@@ -221,7 +221,8 @@ export function EmptyRow({ colSpan, children = "No records found." }: { colSpan:
   return (
     <tr>
       <td colSpan={colSpan} className="!py-11 text-center text-muted-foreground">
-        {children}
+        {/* Stays in the middle of the visible part when the table is wider than the screen */}
+        <div className="sticky left-3 mx-auto w-fit max-w-[calc(100vw-72px)] whitespace-normal">{children}</div>
       </td>
     </tr>
   );

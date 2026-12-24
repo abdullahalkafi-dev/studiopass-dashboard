@@ -1,12 +1,15 @@
 "use client";
 
-import { useState, useRef, useEffect, useCallback, useMemo } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Clock } from "lucide-react";
+import { CONTROL } from "@/components/va/dialog";
+import { cn } from "@/lib/utils";
 
 const HOURS = ["12", "01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11"];
-/** Every minute 00–59 (not 5/15-min steps) — client feedback #16 */
+/** Every minute, not 5 or 15 minute steps */
 const MINUTES = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, "0"));
-const PERIODS = ["AM", "PM"];
+const PERIODS = ["AM", "PM"] as const;
+const PANEL_WIDTH = 280;
 
 function to12Hour(time24: string): { hour: string; minute: string; period: "AM" | "PM" } {
   if (!time24) return { hour: "12", minute: "00", period: "AM" };
@@ -52,181 +55,131 @@ export function TimePicker({
   align = "auto",
 }: TimePickerProps) {
   const [open, setOpen] = useState(false);
-  const parsed = to12Hour(value);
-  const [selHour, setSelHour] = useState(parsed.hour);
-  const [selMin, setSelMin] = useState(parsed.minute);
-  const [selPeriod, setSelPeriod] = useState<"AM" | "PM">(parsed.period);
-  const [alignRight, setAlignRight] = useState(align === "right");
+  const [alignRight, setAlignRight] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  const hourListRef = useRef<HTMLDivElement>(null);
-  const minListRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => {
-    const p = to12Hour(value);
-    setSelHour(p.hour);
-    setSelMin(p.minute);
-    setSelPeriod(p.period);
-  }, [value]);
-
-  useEffect(() => {
-    if (align === "right") {
-      setAlignRight(true);
-    } else if (align === "left") {
-      setAlignRight(false);
-    } else if (open && ref.current) {
-      const rect = ref.current.getBoundingClientRect();
-      const spaceOnRightWindow = window.innerWidth - rect.left;
-      const modalOrScrollParent = ref.current.closest(".overflow-y-auto, .overflow-hidden, [role='dialog'], .bg-popover, .bg-card");
-      let spaceOnRightContainer = Infinity;
-      if (modalOrScrollParent) {
-        const parentRect = modalOrScrollParent.getBoundingClientRect();
-        spaceOnRightContainer = parentRect.right - rect.left;
-      }
-      setAlignRight(spaceOnRightWindow < 280 || spaceOnRightContainer < 280);
-    }
-  }, [open, align]);
-
-  useEffect(() => {
-    function handleClickOutside(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    }
-    if (open) document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [open]);
-
-  // Scroll selected values into view when the panel opens
   useEffect(() => {
     if (!open) return;
-    const hourEl = hourListRef.current?.querySelector(`[data-hour="${selHour}"]`);
-    const minEl = minListRef.current?.querySelector(`[data-minute="${selMin}"]`);
-    hourEl?.scrollIntoView({ block: "center" });
-    minEl?.scrollIntoView({ block: "center" });
-  }, [open, selHour, selMin]);
+    const onDown = (e: MouseEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
+  }, [open]);
 
-  const handleOk = useCallback(() => {
-    onChange(to24Hour(selHour, selMin, selPeriod));
+  const toggle = () => {
+    if (!open && ref.current) {
+      const left = ref.current.getBoundingClientRect().left;
+      const box = ref.current.closest(".overflow-y-auto, .overflow-hidden, [role='dialog'], .bg-popover, .bg-card")?.getBoundingClientRect();
+      const room = Math.min(window.innerWidth - left, box ? box.right - left : Infinity);
+      setAlignRight(align === "right" || (align === "auto" && room < PANEL_WIDTH));
+    }
+    setOpen(!open);
+  };
+
+  const close = () => {
     setOpen(false);
-  }, [selHour, selMin, selPeriod, onChange]);
-
-  const displayValue = useMemo(() => {
-    if (!value) return "";
-    const p = to12Hour(value);
-    return `${p.hour}:${p.minute} ${p.period}`;
-  }, [value]);
+    buttonRef.current?.focus();
+  };
 
   return (
-    <div className={`relative ${className}`} ref={ref}>
-      {label && (
-        <label className="block text-xs font-semibold text-foreground mb-1.5">
-          {label}
-          {!optional && <span className="text-red-500 ml-0.5">*</span>}
-        </label>
-      )}
+    <div
+      className={cn("relative grid min-w-0 gap-1", className)}
+      ref={ref}
+      onKeyDown={(e) => {
+        if (open && e.key === "Escape") {
+          e.stopPropagation();
+          close();
+        }
+      }}
+    >
+      {label && <PickerLabel required={!optional}>{label}</PickerLabel>}
       <button
+        ref={buttonRef}
         type="button"
         disabled={disabled}
-        onClick={() => setOpen(!open)}
-        className={`w-full flex items-center justify-between px-3 py-2.5 text-sm rounded-lg border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${error ? "border-red-500" : "border-border"}`}
+        onClick={toggle}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-label={label ? `${label}: ${value ? formatTime12h(value) : "not set"}` : undefined}
+        className={cn(CONTROL, "flex h-[45px] items-center justify-between gap-2 text-left", error && "border-danger-ink")}
       >
-        <span className={value ? "text-foreground" : "text-muted-foreground"}>
-          {displayValue || placeholder}
-        </span>
-        <Clock size={15} className="text-muted-foreground" />
+        <span className={value ? "" : "font-normal text-muted-foreground"}>{formatTime12h(value) || placeholder}</span>
+        <Clock size={17} className="shrink-0 text-muted-foreground" />
       </button>
-      {error && <p className="text-xs text-red-500 mt-1">{error}</p>}
-
+      {error && <p role="alert" className="text-xs text-danger-ink">{error}</p>}
       {open && (
-        <div
-          className={`absolute z-50 mt-1 bg-[#1a1a2e] rounded-xl shadow-2xl border border-white/10 p-3 flex items-end gap-2 ${
-            alignRight ? "right-0" : "left-0"
-          }`}
-        >
-          {/* Hours */}
-          <div className="flex flex-col items-center">
-            <span className="text-[10px] text-gray-400 font-semibold mb-1 uppercase tracking-wide">Hour</span>
-            <div
-              ref={hourListRef}
-              className="h-[180px] w-[60px] overflow-y-auto rounded-lg bg-black/30 scrollbar-thin scrollbar-thumb-white/20"
-            >
-              {HOURS.map((h) => (
-                <button
-                  key={h}
-                  type="button"
-                  data-hour={h}
-                  onClick={() => setSelHour(h)}
-                  className={`w-full py-2 text-sm tabular-nums transition-colors ${
-                    selHour === h
-                      ? "bg-primary text-white font-bold"
-                      : "text-gray-300 hover:bg-white/10"
-                  }`}
-                >
-                  {h}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Separator */}
-          <span className="text-lg font-bold text-link pb-2">:</span>
-
-          {/* Minutes — 00–59 */}
-          <div className="flex flex-col items-center">
-            <span className="text-[10px] text-gray-400 font-semibold mb-1 uppercase tracking-wide">Min</span>
-            <div
-              ref={minListRef}
-              className="h-[180px] w-[60px] overflow-y-auto rounded-lg bg-black/30 scrollbar-thin scrollbar-thumb-white/20"
-            >
-              {MINUTES.map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  data-minute={m}
-                  onClick={() => setSelMin(m)}
-                  className={`w-full py-2 text-sm tabular-nums transition-colors ${
-                    selMin === m
-                      ? "bg-primary text-white font-bold"
-                      : "text-gray-300 hover:bg-white/10"
-                  }`}
-                >
-                  {m}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* AM/PM */}
-          <div className="flex flex-col items-center">
-            <span className="text-[10px] text-gray-400 font-semibold mb-1 uppercase tracking-wide">Period</span>
-            <div className="rounded-lg bg-black/30 overflow-hidden">
-              {PERIODS.map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  onClick={() => setSelPeriod(p as "AM" | "PM")}
-                  className={`w-[52px] py-2.5 text-sm font-bold transition-colors block ${
-                    selPeriod === p
-                      ? "bg-primary text-white"
-                      : "text-gray-300 hover:bg-white/10"
-                  }`}
-                >
-                  {p}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* OK Button */}
-          <button
-            type="button"
-            onClick={handleOk}
-            className="ml-1 px-3 py-2 bg-primary text-white text-xs font-bold rounded-lg hover:bg-primary-hover transition-colors"
-          >
-            OK
-          </button>
-        </div>
+        <TimePanel
+          value={value}
+          alignRight={alignRight}
+          onPick={(time) => {
+            onChange(time);
+            close();
+          }}
+        />
       )}
+    </div>
+  );
+}
+
+function PickerLabel({ required, children }: { required: boolean; children: string }) {
+  return (
+    <span className="text-[13px] font-medium text-foreground">
+      {children} {required && <span className="font-bold text-[#bf233c] dark:text-[#ff94a8]" aria-hidden="true">*</span>}
+    </span>
+  );
+}
+
+/** Mounted only while open, so it always starts from the saved time. */
+function TimePanel({ value, alignRight, onPick }: { value: string; alignRight: boolean; onPick: (time: string) => void }) {
+  const [start] = useState(() => to12Hour(value));
+  const [hour, setHour] = useState(start.hour);
+  const [minute, setMinute] = useState(start.minute);
+  const [period, setPeriod] = useState(start.period);
+
+  return (
+    <div
+      role="dialog"
+      aria-label="Choose a time"
+      className={cn("absolute top-full z-50 mt-1 flex items-end gap-2 rounded-xl border border-border bg-popover p-3 text-popover-foreground shadow-[0_10px_40px_#08183330]", alignRight ? "right-0" : "left-0")}
+    >
+      <TimeColumn label="Hour" items={HOURS} value={hour} onChange={setHour} />
+      <TimeColumn label="Min" items={MINUTES} value={minute} onChange={setMinute} />
+      <div className="grid gap-2">
+        <div role="group" aria-label="AM or PM" className="overflow-hidden rounded-lg border border-border">
+          {PERIODS.map((p) => (
+            <button key={p} type="button" aria-pressed={period === p} onClick={() => setPeriod(p)} className={cn("block h-10 w-[56px] text-sm", period === p ? "bg-primary font-semibold text-white" : "hover:bg-tint")}>
+              {p}
+            </button>
+          ))}
+        </div>
+        <button type="button" onClick={() => onPick(to24Hour(hour, minute, period))} className="h-[39px] rounded-lg bg-primary text-sm font-semibold text-white transition-[filter] hover:brightness-110">
+          OK
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function TimeColumn({ label, items, value, onChange }: { label: string; items: string[]; value: string; onChange: (v: string) => void }) {
+  const listRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // Scrolls this list only, never the page behind it
+    const list = listRef.current;
+    const chosen = list?.querySelector<HTMLElement>("[aria-pressed='true']");
+    if (list && chosen) list.scrollTop = chosen.offsetTop - list.clientHeight / 2 + chosen.clientHeight / 2;
+  }, []);
+  return (
+    <div className="grid gap-1 text-center">
+      <span className="text-xs text-muted-foreground">{label}</span>
+      <div ref={listRef} role="group" aria-label={label} className="relative h-[180px] w-[60px] overflow-y-auto rounded-lg border border-border [scrollbar-width:thin]">
+        {items.map((v) => (
+          <button key={v} type="button" aria-pressed={value === v} onClick={() => onChange(v)} className={cn("block h-9 w-full text-sm tabular-nums", value === v ? "bg-primary font-semibold text-white" : "hover:bg-tint")}>
+            {v}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
@@ -277,55 +230,35 @@ export function DateTimePicker({
   min,
   disabled = false,
   className = "",
-  placeholder,
-  timezone,
+  placeholder = "Select time",
 }: DateTimePickerProps) {
   const { date, time } = splitDateTime(value);
-  const minDate = min ? splitDateTime(min).date : undefined;
-  const minTime = min ? splitDateTime(min).time : undefined;
-
-  const handleDate = (nextDate: string) => {
-    onChange(joinDateTime(nextDate, time || "00:00"));
-  };
-
-  const handleTime = (nextTime: string) => {
-    onChange(joinDateTime(date || new Date().toISOString().slice(0, 10), nextTime));
-  };
+  const { date: minDate, time: minTime } = splitDateTime(min ?? "");
 
   return (
-    <div className={className}>
-      {label && (
-        <label className="block text-xs font-semibold text-foreground mb-1.5">
-          {label}
-          <span className="text-red-500 ml-0.5">*</span>
-        </label>
-      )}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+    <div className={cn("grid min-w-0 gap-1", className)}>
+      {label && <PickerLabel required>{label}</PickerLabel>}
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <input
           type="date"
+          aria-label={label ? `${label}: date` : "Date"}
           value={date}
-          min={minDate}
+          min={minDate || undefined}
           disabled={disabled}
-          onChange={(e) => handleDate(e.target.value)}
-          className="w-full px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all disabled:opacity-50"
+          onChange={(e) => onChange(joinDateTime(e.target.value, time || "00:00"))}
+          className={cn(CONTROL, "h-[45px]", error && "border-danger-ink")}
         />
         <TimePicker
-          value={time || ""}
-          onChange={handleTime}
-          placeholder="Select time"
+          value={time}
+          onChange={(next) => onChange(joinDateTime(date || new Date().toISOString().slice(0, 10), next))}
+          placeholder={placeholder}
           optional
           disabled={disabled || !date}
-          className={error ? "" : ""}
         />
       </div>
-      {/* When min is same day, block earlier times via min on date input only —
-          server still validates ordering. Time minTime is informational. */}
-      {minTime && date === minDate && (
-        <p className="text-[10px] text-muted-foreground mt-1">
-          Earliest today: {formatTime12h(minTime)}
-        </p>
-      )}
-      {error && <p className="text-xs text-red-500 mt-1">{error}</p>}
+      {/* The server checks the order of the times; this only tells the user what to expect */}
+      {minTime && date === minDate && <p className="text-xs text-muted-foreground">Earliest today: {formatTime12h(minTime)}</p>}
+      {error && <p role="alert" className="text-xs text-danger-ink">{error}</p>}
     </div>
   );
 }

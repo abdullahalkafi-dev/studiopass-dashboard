@@ -206,6 +206,7 @@
   border-right: 0;
 }
 .va-table-wrap {
+  position: relative;
   overflow-x: auto;
   border-top: 1px solid var(--border);
 }
@@ -214,15 +215,17 @@
   border-radius: 8px;
   background: var(--card);
 }
-/* Tables whose last column holds icon actions keep that column in view */
-.va-table-wrap.va-sticky-actions tr > :last-child {
-  position: sticky;
-  right: 0;
-  background: var(--card);
-  box-shadow: -1px 0 var(--border);
-}
-.va-table-wrap.va-sticky-actions th:last-child {
-  background: var(--background);
+/* Tables whose last column holds icon actions keep that column in view. On phones it would cover the other columns. */
+@media (min-width: 640px) {
+  .va-table-wrap.va-sticky-actions tr > :last-child:not([colspan]) {
+    position: sticky;
+    right: 0;
+    background: var(--card);
+    box-shadow: -1px 0 var(--border);
+  }
+  .va-table-wrap.va-sticky-actions th:last-child {
+    background: var(--background);
+  }
 }
 
 /* Day chips: one colour per weekday */

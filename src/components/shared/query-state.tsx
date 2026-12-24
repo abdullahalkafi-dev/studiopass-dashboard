@@ -1,7 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { AlertTriangle, RefreshCw } from "lucide-react";
+import { RefreshCw, TriangleAlert } from "lucide-react";
+import { Notice, NOTICE_BUTTON } from "@/components/shared/notice";
 import { Skeleton } from "@/components/ui/skeleton";
 
 interface QueryStateProps {
@@ -37,12 +38,12 @@ export function QueryState({
     return (
       <>
         {isError && (
-          <div className="mb-3 flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
-            <AlertTriangle size={14} />
+          <div role="status" className="mb-3 flex items-center gap-2.5 rounded-lg bg-[#ffedcc] px-3.5 py-2.5 text-[13px] text-[#854608]">
+            <TriangleAlert size={17} className="shrink-0" />
             <span className="flex-1">Couldn&apos;t refresh. Showing the last loaded data.</span>
             {onRetry && (
-              <button onClick={onRetry} className="font-semibold underline underline-offset-2">
-                Retry
+              <button type="button" onClick={onRetry} className="font-semibold underline underline-offset-2">
+                Try again
               </button>
             )}
           </div>
@@ -68,19 +69,14 @@ export function QueryState({
 
   if (isError) {
     return (
-      <div className="flex flex-col items-center justify-center py-14 text-center">
-        <AlertTriangle size={32} className="mb-3 text-amber-500" />
-        <p className="max-w-sm text-sm text-muted-foreground">{errorMessage}</p>
+      <Notice message={errorMessage}>
         {onRetry && (
-          <button
-            onClick={onRetry}
-            className="mt-4 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-hover"
-          >
-            <RefreshCw size={14} />
-            Retry
+          <button type="button" onClick={onRetry} className={NOTICE_BUTTON.main}>
+            <RefreshCw size={17} />
+            Try again
           </button>
         )}
-      </div>
+      </Notice>
     );
   }
 

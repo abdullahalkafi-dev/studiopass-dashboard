@@ -1,133 +1,89 @@
 "use client";
 
-import { useState } from "react";
-import { ShieldCheck, Copy, Check, Key, Loader2, ArrowRight } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import { Check, Copy } from "lucide-react";
 import { toast } from "sonner";
+import { DialogCancel, DialogConfirm, VaDialog } from "@/components/va/dialog";
+import { CodeField, StepButton } from "./code-field";
 
 interface TwoFactorSetupModalProps {
   qrCode: string;
   secret: string;
   isLoading: boolean;
   onVerify: (code: string) => Promise<void>;
+  /** Opened from Settings: shown as a dialog. Otherwise it is a step inside the login card. */
   isSettingsMode?: boolean;
+  onClose?: () => void;
 }
 
-export function TwoFactorSetupModal({
-  qrCode,
-  secret,
-  isLoading,
-  onVerify,
-  isSettingsMode = false,
-}: TwoFactorSetupModalProps) {
+export function TwoFactorSetupModal({ qrCode, secret, isLoading, onVerify, isSettingsMode = false, onClose }: TwoFactorSetupModalProps) {
   const [code, setCode] = useState("");
-  const [copiedKey, setCopiedKey] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const ready = code.length === 6;
 
-  const handleCopyKey = () => {
-    navigator.clipboard.writeText(secret);
-    setCopiedKey(true);
-    toast.success("Secret key copied to clipboard");
-    setTimeout(() => setCopiedKey(false), 2000);
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (code.trim().length !== 6) {
-      toast.error("Please enter a valid 6-digit code");
-      return;
+  const copyKey = async () => {
+    try {
+      await navigator.clipboard.writeText(secret);
+      setCopied(true);
+      toast.success("Key copied.");
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast.error("The key could not be copied. Select it and copy it by hand.");
     }
-    await onVerify(code.trim());
   };
 
-  return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="text-center space-y-1">
-        <div className="mx-auto w-12 h-12 rounded-full bg-tint text-link flex items-center justify-center mb-3">
-          <ShieldCheck className="w-6 h-6" />
-        </div>
-        <h2 className="text-xl font-semibold tracking-[-0.3px] text-foreground">
-          {isSettingsMode ? "Set Up Two-Factor Authentication" : "Secure Your Account"}
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          Scan the QR code with Google Authenticator, Microsoft Authenticator, or Authy.
-        </p>
-      </div>
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (ready && !isLoading) await onVerify(code);
+  };
 
-      {/* QR Code & Secret */}
-      <div className="flex flex-col sm:flex-row items-center justify-center gap-6 p-4 rounded-lg bg-muted/40 border border-border">
+  const steps = (
+    <>
+      <p className="text-sm text-muted-foreground">Scan this code with Google Authenticator, Microsoft Authenticator or Authy.</p>
+      <div className="flex flex-col items-center gap-4 rounded-[11px] border border-border bg-background p-4 min-[420px]:flex-row">
         {qrCode && (
-          <div className="bg-white p-2.5 rounded-lg border border-border shadow-sm shrink-0">
+          <div className="shrink-0 rounded-lg border border-border bg-white p-2">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={qrCode}
-              alt="2FA QR Code"
-              className="w-36 h-36 object-contain"
-            />
+            <img src={qrCode} alt="QR code for your authenticator app" className="h-32 w-32 object-contain" />
           </div>
         )}
-
-        <div className="flex-1 space-y-2 text-center sm:text-left">
-          <span className="text-xs font-semibold text-muted-foreground">
-            Manual Entry Secret Key
-          </span>
-          <div className="flex items-center gap-2 bg-background p-2 rounded-lg border border-border">
-            <Key className="w-4 h-4 text-muted-foreground shrink-0" />
-            <code className="text-xs font-mono font-bold text-foreground select-all break-all">
-              {secret}
-            </code>
-            <button
-              type="button"
-              onClick={handleCopyKey}
-              className="p-1 text-muted-foreground hover:text-foreground transition-colors ml-auto"
-              title="Copy secret key"
-            >
-              {copiedKey ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4" />}
+        <div className="w-full min-w-0 flex-1">
+          <p className="text-[13px] font-medium">Can&apos;t scan? Enter this key</p>
+          <div className="mt-1.5 flex items-center gap-2 rounded-lg border border-border bg-card py-1.5 pl-[13px] pr-1.5">
+            <code className="min-w-0 flex-1 select-all break-all font-sans text-[13px] tracking-wide text-foreground">{secret}</code>
+            <button type="button" onClick={copyKey} aria-label="Copy key" title="Copy key" className="grid h-[33px] w-[33px] shrink-0 place-items-center rounded-lg border border-border hover:bg-tint">
+              {copied ? <Check size={17} className="text-[#199967]" /> : <Copy size={17} />}
             </button>
           </div>
-          <p className="text-[11px] text-muted-foreground">
-            If you cannot scan, enter this key manually in your authenticator app.
-          </p>
         </div>
       </div>
+      <CodeField value={code} onChange={setCode} disabled={isLoading} label="6-digit code from the app" />
+    </>
+  );
 
-      {/* Verification Code Form */}
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <label className="block text-sm font-medium text-foreground mb-1">
-            Enter 6-digit Authenticator Code
-          </label>
-          <input
-            type="text"
-            inputMode="numeric"
-            pattern="[0-9]*"
-            maxLength={6}
-            value={code}
-            onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
-            placeholder="000000"
-            className="w-full text-center tracking-[0.5em] font-mono text-2xl font-bold px-4 py-3 border border-border rounded-lg focus:outline-none focus:border-ring bg-card"
-            autoFocus
-            disabled={isLoading}
-          />
-        </div>
+  if (isSettingsMode) {
+    return (
+      <VaDialog
+        title="Set up two-factor sign in"
+        onClose={onClose ?? (() => {})}
+        onSubmit={submit}
+        footer={
+          <>
+            <DialogCancel onClick={onClose}>Cancel</DialogCancel>
+            <DialogConfirm type="submit" loading={isLoading} disabled={!ready}>Verify and turn on</DialogConfirm>
+          </>
+        }
+      >
+        {steps}
+      </VaDialog>
+    );
+  }
 
-        <button
-          type="submit"
-          disabled={isLoading || code.trim().length !== 6}
-          className="w-full bg-primary hover:bg-primary-hover text-white font-medium py-2.5 px-4 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 text-sm"
-        >
-          {isLoading ? (
-            <>
-              <Loader2 className="w-4 h-4 animate-spin" />
-              Verifying...
-            </>
-          ) : (
-            <>
-              Verify & Enable
-              <ArrowRight className="w-4 h-4" />
-            </>
-          )}
-        </button>
-      </form>
-    </div>
+  return (
+    <form onSubmit={submit} noValidate className="grid gap-[18px]">
+      <h1 className="text-center text-xl font-semibold tracking-[-0.25px]">Set up two-factor sign in</h1>
+      {steps}
+      <StepButton loading={isLoading} disabled={!ready}>{isLoading ? "Checking..." : "Verify and turn on"}</StepButton>
+    </form>
   );
 }

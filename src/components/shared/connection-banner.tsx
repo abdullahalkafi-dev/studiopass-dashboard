@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { WifiOff } from "lucide-react";
 import { useSocketStatus } from "@/hooks/use-socket";
 
@@ -12,42 +12,36 @@ import { useSocketStatus } from "@/hooks/use-socket";
  * The socket must be down for a few seconds before this appears, so a quick reconnect shows nothing.
  */
 export function ConnectionBanner() {
-  const socketStatus = useSocketStatus();
-  const [browserOnline, setBrowserOnline] = useState(true);
-  const [socketDownLongEnough, setSocketDownLongEnough] = useState(false);
+  const browserOnline = useSyncExternalStore(watchOnline, () => navigator.onLine, () => true);
+  const connected = useSocketStatus() === "connected";
+  if (!browserOnline) return <Banner>You are offline. What you see may be out of date.</Banner>;
+  return connected ? null : <SocketDown />;
+}
 
-  useEffect(() => {
-    setBrowserOnline(typeof navigator === "undefined" ? true : navigator.onLine);
-    const goOnline = () => setBrowserOnline(true);
-    const goOffline = () => setBrowserOnline(false);
-    window.addEventListener("online", goOnline);
-    window.addEventListener("offline", goOffline);
-    return () => {
-      window.removeEventListener("online", goOnline);
-      window.removeEventListener("offline", goOffline);
-    };
-  }, []);
+function watchOnline(onChange: () => void) {
+  window.addEventListener("online", onChange);
+  window.addEventListener("offline", onChange);
+  return () => {
+    window.removeEventListener("online", onChange);
+    window.removeEventListener("offline", onChange);
+  };
+}
 
+/** Mounted while the socket is down, so its timer starts again on every disconnect. */
+function SocketDown() {
+  const [longEnough, setLongEnough] = useState(false);
   useEffect(() => {
-    if (socketStatus === "connected") {
-      setSocketDownLongEnough(false);
-      return;
-    }
-    const timer = setTimeout(() => setSocketDownLongEnough(true), 8000);
+    const timer = setTimeout(() => setLongEnough(true), 8000);
     return () => clearTimeout(timer);
-  }, [socketStatus]);
+  }, []);
+  return longEnough ? <Banner>Live updates are disconnected. Reconnecting… New messages and calls may not appear until it is back.</Banner> : null;
+}
 
-  if (browserOnline && !socketDownLongEnough) return null;
-
+function Banner({ children }: { children: ReactNode }) {
   return (
-    <div
-      role="alert"
-      className="flex items-center justify-center gap-2 bg-red-600 px-4 py-1.5 text-xs font-medium text-white"
-    >
-      <WifiOff size={14} />
-      {!browserOnline
-        ? "You are offline. What you see may be out of date."
-        : "Live updates are disconnected. Reconnecting… new messages and calls may not appear until it is back."}
+    <div role="alert" className="flex items-center justify-center gap-2.5 bg-[#c23350] px-4 py-2 text-[13px] font-medium text-white">
+      <WifiOff size={17} className="shrink-0" />
+      <span>{children}</span>
     </div>
   );
 }

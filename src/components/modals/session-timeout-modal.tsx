@@ -1,17 +1,10 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
+import { useEffect, useRef, useState } from "react";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { DialogCancel, DialogConfirm } from "@/components/va/dialog";
 import { WARNING_DURATION_MS } from "@/hooks/use-inactivity-timer";
-import { ShieldAlert, Clock } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 interface SessionTimeoutModalProps {
   open: boolean;
@@ -19,148 +12,78 @@ interface SessionTimeoutModalProps {
   onLogout: () => void;
 }
 
-export function SessionTimeoutModal({
-  open,
-  onStaySignedIn,
-  onLogout,
-}: SessionTimeoutModalProps) {
-  const totalSeconds = Math.round(WARNING_DURATION_MS / 1000);
-  const [secondsLeft, setSecondsLeft] = useState(totalSeconds);
-  const onLogoutRef = useRef(onLogout);
+const TOTAL = Math.round(WARNING_DURATION_MS / 1000);
+const RADIUS = 34;
+const CIRCLE = 2 * Math.PI * RADIUS;
 
-  useEffect(() => {
-    onLogoutRef.current = onLogout;
-  }, [onLogout]);
-
-  // Reset and start a countdown whenever the modal opens.
-  useEffect(() => {
-    if (!open) {
-      setSecondsLeft(totalSeconds);
-      return;
-    }
-
-    setSecondsLeft(totalSeconds);
-
-    const interval = setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(interval);
-          onLogoutRef.current();
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-
-    return () => clearInterval(interval);
-  }, [open, totalSeconds]);
-
-  // Percentage for the circular progress ring (0→1).
-  const progress = secondsLeft / totalSeconds;
-  const radius = 28;
-  const circumference = 2 * Math.PI * radius;
-  const strokeDashoffset = circumference * (1 - progress);
-
-  const isUrgent = secondsLeft <= 10;
-
+/** Only the two buttons answer it: Escape and a click outside do nothing. */
+export function SessionTimeoutModal({ open, onStaySignedIn, onLogout }: SessionTimeoutModalProps) {
   return (
-    <Dialog
-      open={open}
-      disablePointerDismissal
-      onOpenChange={(_open, details) => {
-        // Block Escape key and any other automatic dismiss reason.
-        details?.cancel?.();
-      }}
-    >
-      <DialogContent
-        showCloseButton={false}
-        className="sm:max-w-md"
-      >
-        <DialogHeader className="items-center text-center gap-3 pt-2">
-          {/* Icon */}
-          <div className="flex items-center justify-center w-14 h-14 rounded-full bg-amber-100 dark:bg-amber-900/30 ring-4 ring-amber-200 dark:ring-amber-800/40">
-            <ShieldAlert className="w-7 h-7 text-amber-600 dark:text-amber-400" />
-          </div>
-
-          <DialogTitle className="text-xl font-semibold">
-            Session Expiring Soon
-          </DialogTitle>
-
-          <DialogDescription className="text-sm text-muted-foreground max-w-xs">
-            Your session is about to expire due to inactivity. Would you like
-            to stay signed in?
-          </DialogDescription>
-        </DialogHeader>
-
-        {/* Countdown ring */}
-        <div className="flex flex-col items-center gap-1 py-4">
-          <div className="relative flex items-center justify-center">
-            <svg width="72" height="72" className="-rotate-90">
-              {/* Background track */}
-              <circle
-                cx="36"
-                cy="36"
-                r={radius}
-                fill="none"
-                strokeWidth="5"
-                className="stroke-muted"
-              />
-              {/* Progress arc */}
-              <circle
-                cx="36"
-                cy="36"
-                r={radius}
-                fill="none"
-                strokeWidth="5"
-                strokeLinecap="round"
-                strokeDasharray={circumference}
-                strokeDashoffset={strokeDashoffset}
-                className={
-                  isUrgent
-                    ? "stroke-destructive transition-all duration-1000"
-                    : "stroke-amber-500 transition-all duration-1000"
-                }
-              />
-            </svg>
-            {/* Number in the centre */}
-            <span
-              className={`absolute text-lg font-bold tabular-nums ${
-                isUrgent
-                  ? "text-destructive"
-                  : "text-foreground"
-              }`}
-            >
-              {secondsLeft}
-            </span>
-          </div>
-
-          {/* Label below the ring */}
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Clock className="w-3.5 h-3.5" />
-            <span>
-              {isUrgent
-                ? "Logging you out very soon…"
-                : `Logging out in ${secondsLeft} second${secondsLeft !== 1 ? "s" : ""}…`}
-            </span>
-          </div>
-        </div>
-
-        <DialogFooter className="flex-col sm:flex-row gap-2 pb-2">
-          <Button
-            variant="outline"
-            className="flex-1"
-            onClick={onLogout}
-          >
-            Logout
-          </Button>
-          <Button
-            className="flex-1 bg-amber-500 hover:bg-amber-600 text-white dark:bg-amber-500 dark:hover:bg-amber-600"
-            onClick={onStaySignedIn}
-          >
-            Stay Signed In
-          </Button>
-        </DialogFooter>
-      </DialogContent>
+    <Dialog open={open} disablePointerDismissal onOpenChange={(_open, details) => details?.cancel?.()}>
+      {open && (
+        <DialogContent
+          showCloseButton={false}
+          data-va-dialog=""
+          className="z-[80] max-w-[calc(100%-1.5rem)] gap-0 rounded-lg border border-border bg-card p-0 px-[13px] text-foreground shadow-2xl ring-0 sm:max-w-[430px] sm:px-[25px]"
+        >
+          <Countdown onStaySignedIn={onStaySignedIn} onLogout={onLogout} />
+        </DialogContent>
+      )}
     </Dialog>
+  );
+}
+
+function Countdown({ onStaySignedIn, onLogout }: Omit<SessionTimeoutModalProps, "open">) {
+  const [left, setLeft] = useState(TOTAL);
+  const logoutRef = useRef(onLogout);
+  useEffect(() => {
+    logoutRef.current = onLogout;
+  });
+
+  useEffect(() => {
+    // Counted from a fixed end time, because browsers slow timers down in a background tab
+    const end = Date.now() + TOTAL * 1000;
+    const timer = setInterval(() => {
+      const seconds = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+      setLeft(seconds);
+      if (seconds === 0) {
+        clearInterval(timer);
+        logoutRef.current();
+      }
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const urgent = left <= 10;
+  return (
+    <>
+      <DialogTitle className="border-b border-border py-[18px] text-xl font-semibold leading-[30px] tracking-[-0.25px]">You will be signed out soon</DialogTitle>
+      <div className="flex items-center gap-5 py-[22px]">
+        <div className="relative grid shrink-0 place-items-center" aria-hidden="true">
+          <svg width="80" height="80" className="-rotate-90">
+            <circle cx="40" cy="40" r={RADIUS} fill="none" strokeWidth="5" className="stroke-border" />
+            <circle
+              cx="40"
+              cy="40"
+              r={RADIUS}
+              fill="none"
+              strokeWidth="5"
+              strokeLinecap="round"
+              strokeDasharray={CIRCLE}
+              strokeDashoffset={CIRCLE * (1 - left / TOTAL)}
+              className={cn("transition-all duration-1000", urgent ? "stroke-danger-ink" : "stroke-ring")}
+            />
+          </svg>
+          <span className={cn("absolute text-xl font-semibold tabular-nums", urgent && "text-danger-ink")}>{left}</span>
+        </div>
+        <DialogDescription className="text-sm leading-normal text-muted-foreground">
+          You haven&apos;t used StudioPass for a while. You will be signed out in {left} second{left === 1 ? "" : "s"}. Do you want to stay signed in?
+        </DialogDescription>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-border py-[13px]">
+        <DialogCancel onClick={onLogout}>Sign out</DialogCancel>
+        <DialogConfirm onClick={onStaySignedIn}>Stay signed in</DialogConfirm>
+      </div>
+    </>
   );
 }

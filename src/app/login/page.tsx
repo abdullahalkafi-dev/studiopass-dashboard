@@ -151,7 +151,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="relative grid min-h-dvh place-items-center bg-[radial-gradient(circle_at_78%_22%,#d5eaff,transparent_48%)] bg-[#f2f5fa] p-2.5 text-foreground dark:bg-[radial-gradient(circle_at_78%_22%,#1b3558,transparent_48%)] dark:bg-[#17191c] min-[751px]:p-8">
+    <div className="relative grid min-h-dvh place-items-center bg-[radial-gradient(circle_at_78%_22%,#d5eaff,transparent_48%)] bg-[#f2f5fa] p-2.5 text-foreground dark:bg-[radial-gradient(circle_at_78%_22%,#1b3558,transparent_48%)] dark:bg-[#17191c] max-[750px]:py-[68px] min-[751px]:p-8">
       <button
         type="button"
         onClick={() => setTheme(dark ? "light" : "dark")}
@@ -195,7 +195,7 @@ export default function LoginPage() {
                     autoComplete="current-password"
                     required
                     disabled={isLoggingIn}
-                    className={`${INPUT} pr-12`}
+                    className={`${INPUT} pr-12 [&::-ms-reveal]:hidden`}
                   />
                   <button
                     type="button"
