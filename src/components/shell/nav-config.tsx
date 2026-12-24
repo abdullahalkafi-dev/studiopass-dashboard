@@ -106,7 +106,7 @@ export interface StationKind {
   channelType?: string;
 }
 
-/** Menu for this person. Rules match what each role could open before the VA4 redesign. */
+/** Menu for this person. Rules match what each role could open before the redesign. */
 export function getNav(role: Role, station: StationKind): NavItem[] {
   const isChannel = station.category === "channel";
   const isTv = station.category === "tv";

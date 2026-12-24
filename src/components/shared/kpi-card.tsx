@@ -13,7 +13,7 @@ interface KpiCardProps {
   spark?: number[];
   selected?: boolean;
   onClick?: () => void;
-  // Kept so older callers compile; the VA4 cards show no icon tile
+  // Kept so older callers compile; the cards show no icon tile
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   icon?: any;
   iconBg?: string;
