@@ -55,7 +55,7 @@ export const channelPollApi = createApi({
       invalidatesTags: ["ChannelPoll"],
     }),
     updateChannelPoll: builder.mutation({
-      query: ({ id, ...body }: { id: string; title?: string; status?: string }) => ({
+      query: ({ id, ...body }: { id: string; title?: string; description?: string; status?: string }) => ({
         url: `/channel-poll/${id}`,
         method: "PATCH",
         body,

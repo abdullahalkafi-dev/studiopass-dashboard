@@ -1,926 +1,268 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
-import Link from "next/link";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, FileText, Image, Video, Upload, X, Loader2, Sparkles } from "lucide-react";
+import { FileText, ImageIcon, Smile, Sparkles, Video } from "lucide-react";
 import { toast } from "sonner";
-import { useRole } from "@/contexts/role-context";
-import { useAppSelector } from "@/store/hooks";
-import { useGetCountriesQuery } from "@/features/country/countryApi";
-import { useGetPartnersQuery } from "@/features/partner/partnerApi";
-import { useGetStationsQuery } from "@/features/station/stationApi";
-import {
-  useCreateStatusMutation,
-  useUploadStatusMediaMutation,
-  useUploadStatusVideoMutation,
-} from "@/features/status/statusApi";
+import { ChoiceButtons, FormFooter, apiMessage, idOf, useStationZone } from "@/components/campaigns/shared";
+import { StationChooser } from "@/components/campaigns/station-chooser";
+import { EmojiGrid, MAX_VIDEO_SECONDS, MediaField, StickerGrid, TrimField, imageAspect, readAsDataUrl, readVideo } from "@/components/campaigns/status-media-fields";
+import { FeatureUnavailable } from "@/components/shared/feature-unavailable";
 import { ImageCropModal } from "@/components/shared/image-crop-modal";
+import { DialogConfirm, Field, RequiredNote, TextArea } from "@/components/va/dialog";
+import { Panel } from "@/components/va/pieces";
+import { useRole } from "@/contexts/role-context";
+import { useCreateStatusMutation, useUploadStatusMediaMutation, useUploadStatusVideoMutation } from "@/features/status/statusApi";
+import { useAppSelector } from "@/store/hooks";
+import { tableDate } from "@/utils/table-format";
 
-const DURATIONS = [
-  { label: "24 Hours", hours: 24 },
-  { label: "48 Hours", hours: 48 },
-  { label: "72 Hours", hours: 72 },
-  { label: "7 Days", hours: 168 },
+type Kind = "text" | "image" | "video" | "sticker";
+const KINDS: { value: Kind; label: string; icon: React.ReactNode }[] = [
+  { value: "text", label: "Text", icon: <FileText size={16} /> },
+  { value: "image", label: "Image", icon: <ImageIcon size={16} /> },
+  { value: "video", label: "Video", icon: <Video size={16} /> },
+  { value: "sticker", label: "Sticker", icon: <Sparkles size={16} /> },
 ];
+const DURATIONS = [{ value: 24, label: "24 hours" }, { value: 48, label: "48 hours" }, { value: 72, label: "72 hours" }, { value: 168, label: "7 days" }];
+const HOUR_MS = 3_600_000;
+const MB = 1024 * 1024;
+const IMAGE_TYPES = "image/png,image/jpeg,image/webp";
 
-/** Built-in StudioPass sticker pack (served from /stickers static assets). */
-const BUILTIN_STICKERS = [
-  { id: "heart", name: "Heart", url: "/stickers/heart.svg" },
-  { id: "fire", name: "Fire", url: "/stickers/fire.svg" },
-  { id: "mic", name: "Mic", url: "/stickers/mic.svg" },
-  { id: "radio", name: "Radio", url: "/stickers/radio.svg" },
-  { id: "clap", name: "Clap", url: "/stickers/clap.svg" },
-  { id: "laugh", name: "Laugh", url: "/stickers/laugh.svg" },
-  { id: "wow", name: "Wow", url: "/stickers/wow.svg" },
-  { id: "thumbsup", name: "Thumbs Up", url: "/stickers/thumbsup.svg" },
-  { id: "star", name: "Star", url: "/stickers/star.svg" },
-  { id: "music", name: "Music", url: "/stickers/music.svg" },
-  { id: "prayer", name: "Prayer", url: "/stickers/prayer.svg" },
-  { id: "hello", name: "Hello", url: "/stickers/hello.svg" },
-];
-
-/** Real width/height ratio of an image (EXIF-aware in modern browsers). Falls back to 1. */
-function getImageAspect(src: string): Promise<number> {
-  return new Promise((resolve) => {
-    const img = new window.Image();
-    img.onload = () => {
-      const w = img.naturalWidth;
-      const h = img.naturalHeight;
-      resolve(w > 0 && h > 0 ? w / h : 1);
-    };
-    img.onerror = () => resolve(1);
-    img.src = src;
-  });
+interface Picture {
+  file: File;
+  url: string;
+}
+interface Crop {
+  src: string;
+  file: File;
+  aspect: number;
+  target: "image" | "cover";
 }
 
 export default function CreateStatusPostContent() {
   const router = useRouter();
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const videoInputRef = useRef<HTMLInputElement>(null);
-  const thumbInputRef = useRef<HTMLInputElement>(null);
-
   const role = useRole();
-  const user = useAppSelector((state) => state.auth.user);
-  const userStationId = user?.stationId;
-  const userPartnerId = user?.partnerId;
-
-  const isSuperAdmin = role === "super_admin";
-  const isPartnerAdmin = role === "partner_admin";
+  const ownStation = idOf(useAppSelector((s) => s.auth.user)?.stationId);
   const isStationAdmin = role === "station_admin";
-  const isAuthorized = isSuperAdmin || isPartnerAdmin || isStationAdmin;
-  const isStationScoped = isStationAdmin;
+  const zoneOf = useStationZone();
 
-  const [contentType, setContentType] = useState<"Text" | "Image" | "Video" | "Sticker">("Text");
+  const [picked, setPicked] = useState("");
+  const [kind, setKind] = useState<Kind>("text");
   const [content, setContent] = useState("");
-  const [countryId, setCountryId] = useState("");
-  const [partnerId, setPartnerId] = useState("");
-  const [stationId, setStationId] = useState("");
-  const [duration, setDuration] = useState(DURATIONS[0]);
+  const [emojiOpen, setEmojiOpen] = useState(false);
+  const [duration, setDuration] = useState(DURATIONS[0].value);
+  const [chosenAt, setChosenAt] = useState(() => Date.now());
+  const [sticker, setSticker] = useState<string | null>(null);
+  const [image, setImage] = useState<Picture | null>(null);
+  const [video, setVideo] = useState<(Picture & { duration: number }) | null>(null);
+  const [cover, setCover] = useState<Picture | null>(null);
+  const [trimStart, setTrimStart] = useState(0);
+  const [crop, setCrop] = useState<Crop | null>(null);
+  const [step, setStep] = useState("");
+  const [error, setError] = useState("");
+  const [tried, setTried] = useState(false);
 
-  // Sticker state
-  const [stickerUrl, setStickerUrl] = useState<string | null>(null);
-  const [showStickerPicker, setShowStickerPicker] = useState(false);
+  const [createStatus] = useCreateStatusMutation();
+  const [uploadMedia] = useUploadStatusMediaMutation();
+  const [uploadVideo] = useUploadStatusVideoMutation();
 
-  // Video trim (seconds) — when source is longer than Status max
-  const [trimStartSec, setTrimStartSec] = useState(0);
-  const [sourceDurationSec, setSourceDurationSec] = useState(0);
-  const STATUS_MAX_VIDEO_SECONDS = 45;
+  const stationId = isStationAdmin ? ownStation : picked;
+  const timezone = zoneOf(stationId);
 
-  const EMOJI_LIST = [
-    "😀","😂","🥰","😍","😎","🤔","😢","😡","👍","👏","🙏","💪",
-    "🔥","❤️","💔","✨","🎉","🎵","🎤","📻","📺","⭐","💯","✅",
-    "😭","🤗","😴","🤯","🥳","😇","🤝","🙌","❤","👏","🎶","📢",
-  ];
-  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+  const clearVideo = () => {
+    setVideo(null);
+    setCover(null);
+    setTrimStart(0);
+  };
 
-  // Image upload state
-  const [imageFile, setImageFile] = useState<File | null>(null);
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const chooseKind = (next: Kind) => {
+    setKind(next);
+    if (next !== "image") setImage(null);
+    if (next !== "video") clearVideo();
+    if (next !== "sticker") setSticker(null);
+  };
 
-  // Video upload state
-  const [videoFile, setVideoFile] = useState<File | null>(null);
-  const [compressedVideoFile, setCompressedVideoFile] = useState<File | null>(null);
-  const [videoPreview, setVideoPreview] = useState<string | null>(null);
-  const [isCompressing, setIsCompressing] = useState(false);
-  const [compressionProgress, setCompressionProgress] = useState(0);
-
-  // Thumbnail state (for video)
-  const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
-  const [thumbnailPreview, setThumbnailPreview] = useState<string | null>(null);
-
-  // Crop modal state. Aspect ratio follows the picked image (portrait stays portrait,
-  // landscape stays landscape) so nothing is forced into a fixed shape.
-  const [cropConfig, setCropConfig] = useState<{
-    isOpen: boolean;
-    imageSrc: string | null;
-    file: File | null;
-    isForThumbnail?: boolean;
-    aspect: number;
-  }>({
-    isOpen: false,
-    imageSrc: null,
-    file: null,
-    isForThumbnail: false,
-    aspect: 1,
-  });
-
-  // Guard unauthorized roles (media_station, presenter)
-  useEffect(() => {
-    if (role && !isAuthorized) {
-      toast.error("You don't have permission to create status posts");
-      router.push("/campaigns/status-posts");
-    }
-  }, [role, isAuthorized, router]);
-
-  // Auto-inject stationId for station_admin
-  useEffect(() => {
-    if (isStationScoped && userStationId) {
-      setStationId(userStationId);
-    }
-  }, [isStationScoped, userStationId]);
-
-  const { data: countriesData, isLoading: countriesLoading } = useGetCountriesQuery(undefined, { skip: !isSuperAdmin });
-  const { data: partnersData, isLoading: partnersLoading } = useGetPartnersQuery({ limit: 100 }, { skip: !isSuperAdmin });
-  const { data: stationsData, isLoading: stationsLoading } = useGetStationsQuery(
-    {
-      limit: 100,
-      ...(isPartnerAdmin && userPartnerId ? { partner: userPartnerId } : {}),
-      ...(isStationScoped && userStationId ? { station: userStationId } : {}),
-    },
-    { skip: isStationScoped }
-  );
-
-  const countries = countriesData?.data || [];
-  const allPartners = partnersData?.data || [];
-  const allStations = (stationsData?.data || []).filter((s: any) => s.category !== "channel");
-
-  // Cascade: filter partners by country
-  const partners = countryId
-    ? allPartners.filter((p: any) => {
-        const partnerCountry = typeof p.country === "object" ? (p.country?._id || p.country?.id) : p.country;
-        return partnerCountry?.toString() === countryId;
-      })
-    : allPartners;
-
-  // Cascade: filter stations by partner or country
-  const stations = isPartnerAdmin
-    ? allStations
-    : partnerId
-    ? allStations.filter((s: any) => {
-        const stationPartner = typeof s.partner === "object" ? (s.partner?._id || s.partner?.id) : s.partner;
-        return stationPartner?.toString() === partnerId;
-      })
-    : countryId
-    ? allStations.filter((s: any) => {
-        const stationCountry = typeof s.country === "object" ? (s.country?._id || s.country?.id) : s.country;
-        return stationCountry?.toString() === countryId;
-      })
-    : allStations;
-
-  const [createStatus, { isLoading: isCreating }] = useCreateStatusMutation();
-  const [uploadMedia, { isLoading: isUploading }] = useUploadStatusMediaMutation();
-  const [uploadVideo, { isLoading: isUploadingVideo }] = useUploadStatusVideoMutation();
-
-  const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
+  const openCrop = async (file: File, target: Crop["target"]) => {
     if (!file.type.startsWith("image/")) {
-      toast.error("Please select an image file");
+      toast.error("Choose an image file.");
       return;
     }
-    if (file.size > 20 * 1024 * 1024) {
-      toast.error("Image must be less than 20MB");
+    if (target === "image" && file.size > 20 * MB) {
+      toast.error("The image must be smaller than 20 MB.");
       return;
     }
-
-    const reader = new FileReader();
-    reader.onload = async (ev) => {
-      const src = ev.target?.result as string;
-      setCropConfig({
-        isOpen: true,
-        imageSrc: src,
-        file,
-        isForThumbnail: false,
-        aspect: await getImageAspect(src),
-      });
-    };
-    reader.readAsDataURL(file);
-    e.target.value = "";
+    const src = await readAsDataUrl(file);
+    setCrop({ src, file, target, aspect: await imageAspect(src) });
   };
 
-  const handleCustomThumbnailSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    if (!file.type.startsWith("image/")) {
-      toast.error("Please select an image file for thumbnail");
+  const pickVideo = async (file: File) => {
+    if (!file.type.startsWith("video/") && !file.name.toLowerCase().endsWith(".m4v")) {
+      toast.error("Choose a video file: MP4, MOV, M4V or WebM.");
       return;
     }
-
-    const reader = new FileReader();
-    reader.onload = async (ev) => {
-      const src = ev.target?.result as string;
-      setCropConfig({
-        isOpen: true,
-        imageSrc: src,
-        file,
-        isForThumbnail: true,
-        aspect: await getImageAspect(src),
-      });
-    };
-    reader.readAsDataURL(file);
-    e.target.value = "";
-  };
-
-  const handleCropComplete = (croppedFile: File, previewUrl: string) => {
-    if (cropConfig.isForThumbnail) {
-      setThumbnailFile(croppedFile);
-      setThumbnailPreview(previewUrl);
-    } else {
-      setImageFile(croppedFile);
-      setImagePreview(previewUrl);
-    }
-    setCropConfig((prev) => ({ ...prev, isOpen: false }));
-  };
-
-  const removeImage = () => {
-    setImageFile(null);
-    setImagePreview(null);
-    if (fileInputRef.current) fileInputRef.current.value = "";
-  };
-
-  const removeVideo = () => {
-    setVideoFile(null);
-    setCompressedVideoFile(null);
-    setVideoPreview(null);
-    setThumbnailFile(null);
-    setThumbnailPreview(null);
-    setCompressionProgress(0);
-    setIsCompressing(false);
-    setSourceDurationSec(0);
-    setTrimStartSec(0);
-    if (videoInputRef.current) videoInputRef.current.value = "";
-  };
-
-  // Extract video frame at 1s for automatic thumbnail
-  const generateVideoThumbnail = (file: File): Promise<{ file: File; previewUrl: string }> => {
-    return new Promise((resolve, reject) => {
-      const video = document.createElement("video");
-      video.preload = "metadata";
-      video.muted = true;
-      video.playsInline = true;
-      const url = URL.createObjectURL(file);
-      video.src = url;
-
-      video.onloadedmetadata = () => {
-        video.currentTime = Math.min(1.0, Math.max(0.1, video.duration / 2));
-      };
-
-      video.onseeked = () => {
-        try {
-          const canvas = document.createElement("canvas");
-          canvas.width = video.videoWidth || 1080;
-          canvas.height = video.videoHeight || 1920;
-          const ctx = canvas.getContext("2d");
-          if (ctx) {
-            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-            canvas.toBlob(
-              (blob) => {
-                URL.revokeObjectURL(url);
-                if (blob) {
-                  const thumbFile = new File([blob], "video_thumb.webp", { type: "image/webp" });
-                  resolve({ file: thumbFile, previewUrl: URL.createObjectURL(blob) });
-                } else {
-                  reject(new Error("Thumbnail blob generation failed"));
-                }
-              },
-              "image/webp",
-              0.85
-            );
-          }
-        } catch (err) {
-          URL.revokeObjectURL(url);
-          reject(err);
-        }
-      };
-
-      video.onerror = () => {
-        URL.revokeObjectURL(url);
-        reject(new Error("Video preview load failed"));
-      };
-    });
-  };
-
-  const handleVideoSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    const isVideoMime = file.type.startsWith("video/") || file.name.toLowerCase().endsWith(".m4v");
-    if (!isVideoMime) {
-      toast.error("Please select a video file (MP4, MOV, M4V, WebM)");
+    if (file.size > 150 * MB) {
+      toast.error("The video must be 150 MB or smaller.");
       return;
     }
-
-    if (file.size > 150 * 1024 * 1024) {
-      toast.error("Video file size must not exceed 150MB");
-      return;
+    const url = URL.createObjectURL(file);
+    try {
+      const { duration: seconds, frame } = await readVideo(url);
+      setVideo({ file, url, duration: seconds });
+      setTrimStart(0);
+      setCover(frame && { file: frame, url: URL.createObjectURL(frame) });
+    } catch {
+      URL.revokeObjectURL(url);
+      toast.error("This video could not be read. Please choose another file.");
     }
-
-    const videoObj = document.createElement("video");
-    videoObj.preload = "metadata";
-    const objUrl = URL.createObjectURL(file);
-    videoObj.src = objUrl;
-
-    videoObj.onloadedmetadata = async () => {
-      URL.revokeObjectURL(objUrl);
-      const sourceDuration = videoObj.duration;
-      setTrimStartSec(0);
-
-      if (!isFinite(sourceDuration) || sourceDuration <= 0) {
-        toast.error("Could not read video duration. Please select another file.");
-        return;
-      }
-
-      setVideoFile(file);
-      setVideoPreview(URL.createObjectURL(file));
-      setSourceDurationSec(sourceDuration);
-      setTrimStartSec(0);
-
-      // 1. Auto generate thumbnail frame at 1s (or trim start + 1s later)
-      try {
-        const thumb = await generateVideoThumbnail(file);
-        setThumbnailFile(thumb.file);
-        setThumbnailPreview(thumb.previewUrl);
-      } catch (err) {
-        console.warn("Failed to generate auto-thumbnail:", err);
-      }
-
-      if (sourceDuration > STATUS_MAX_VIDEO_SECONDS) {
-        toast.info(
-          `Video is ${Math.round(sourceDuration)}s. Choose a ${STATUS_MAX_VIDEO_SECONDS}s section with the trim slider — compression runs on the server.`,
-        );
-      } else {
-        toast.success("Video ready — compression will run on the server after upload.");
-      }
-    };
-
-    videoObj.onerror = () => {
-      URL.revokeObjectURL(objUrl);
-      toast.error("Could not read video metadata. Please select another file.");
-    };
-
-    e.target.value = "";
   };
 
-  const handleSubmit = async () => {
-    if (!content.trim()) {
-      toast.error("Content is required");
-      return;
-    }
+  const missing = {
+    station: stationId ? "" : "Choose a station.",
+    content: content.trim() ? "" : "Enter the post text.",
+    media: kind === "image" && !image ? "Choose an image." : kind === "video" && !video ? "Choose a video." : kind === "sticker" && !sticker ? "Choose a sticker." : "",
+  };
 
-    const resolvedStationId = isStationScoped ? userStationId : stationId;
-    if (!resolvedStationId) {
-      toast.error("Please select a station");
-      return;
-    }
-
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setTried(true);
+    setError("");
+    if (missing.station || missing.content || missing.media) return;
     try {
       let media: string | undefined;
-      let mediaType: "image" | "video" | "sticker" | undefined;
       let thumbnail: string | undefined;
-      let sticker: string | undefined;
-
-      if (contentType === "Image" && imageFile) {
-        const uploadResult = await uploadMedia(imageFile).unwrap();
-        media = uploadResult.data?.media;
-        mediaType = "image";
-      } else if (contentType === "Video") {
-        if (!videoFile) {
-          toast.error("Please select a video file");
-          return;
+      if (image) {
+        setStep("Uploading image…");
+        media = (await uploadMedia(image.file).unwrap()).data?.media;
+      } else if (video) {
+        setStep("Uploading and compressing video…");
+        media = (await uploadVideo({ file: video.file, trimStartSec: trimStart }).unwrap()).data?.video;
+        if (cover) {
+          setStep("Uploading cover…");
+          thumbnail = (await uploadMedia(cover.file).unwrap()).data?.media;
         }
-
-        setIsCompressing(true);
-        setCompressionProgress(30);
-        try {
-          // Upload original — server transcodes/compresses and applies trim
-          const videoRes = await uploadVideo({
-            file: videoFile,
-            trimStartSec,
-          }).unwrap();
-          media = videoRes.data?.video;
-          mediaType = "video";
-          setCompressionProgress(90);
-
-          if (thumbnailFile) {
-            const thumbRes = await uploadMedia(thumbnailFile).unwrap();
-            thumbnail = thumbRes.data?.media;
-          }
-          setCompressionProgress(100);
-        } finally {
-          setIsCompressing(false);
-        }
-      } else if (contentType === "Sticker") {
-        if (!stickerUrl) {
-          toast.error("Please select a sticker");
-          return;
-        }
-        sticker = stickerUrl;
-        mediaType = "sticker";
       }
-
-      const expiresAt = new Date(Date.now() + duration.hours * 60 * 60 * 1000).toISOString();
-
+      setStep("Publishing…");
       await createStatus({
         content: content.trim(),
         media,
-        mediaType,
+        mediaType: kind === "text" ? undefined : kind,
         thumbnail,
-        stickerUrl: sticker,
-        expiresAt,
-        stationId: resolvedStationId,
+        stickerUrl: sticker ?? undefined,
+        expiresAt: new Date(Date.now() + duration * HOUR_MS).toISOString(),
+        stationId,
       }).unwrap();
-
-      toast.success("Status post created successfully");
+      toast.success("Status post published.");
       router.push("/campaigns/status-posts");
-    } catch (err: any) {
-      toast.error(err?.data?.message || "Failed to create status post");
+    } catch (err) {
+      setError(apiMessage(err, "The post could not be published. Please try again."));
+      setStep("");
     }
   };
 
-  const isSubmitting = isCreating || isUploading || isUploadingVideo || isCompressing;
+  if (!isStationAdmin && role !== "super_admin" && role !== "partner_admin") {
+    return <FeatureUnavailable title="You can't create status posts" message="Status posts are created by station, partner and super admins." />;
+  }
 
   return (
-    <div className="space-y-6">
-      {/* Back link */}
-      <Link href="/campaigns/status-posts" className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-foreground transition-colors">
-        <ArrowLeft size={14} /> Back to Status Posts
-      </Link>
+    <>
+      <form onSubmit={submit} noValidate className="max-w-[900px] space-y-4">
+        <Panel title="Post">
+          <div className="space-y-[15px]">
+            <RequiredNote />
+            {!isStationAdmin && <StationChooser value={picked} onChange={setPicked} accept={(s) => s.category !== "channel"} error={tried ? missing.station : undefined} />}
+            <Field label="Post type" required htmlFor="status-kind">
+              <ChoiceButtons label="Post type" options={KINDS} value={kind} onChange={chooseKind} />
+            </Field>
 
-      {/* Header */}
-      <div>
-        <h1 className="text-xl font-bold text-foreground">Create Status Post</h1>
-        <p className="text-sm text-muted-foreground mt-0.5">Publish a new status post to your station</p>
-      </div>
-
-      {/* Form Card */}
-      <div className="bg-card rounded-xl border border-border shadow-sm overflow-hidden max-w-2xl">
-        <div className="p-4 sm:p-6 space-y-5">
-          {/* Country + Partner (super admin only — optional filters) */}
-          {isSuperAdmin && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-semibold text-foreground mb-1.5">Country</label>
-                <select
-                  value={countryId}
-                  onChange={(e) => {
-                    setCountryId(e.target.value);
-                    setPartnerId("");
-                    setStationId("");
-                  }}
-                  disabled={countriesLoading}
-                  className="w-full px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all cursor-pointer"
-                >
-                  <option value="">{countriesLoading ? "Loading..." : "All Countries"}</option>
-                  {countries.map((c: any) => (
-                    <option key={c.id || c._id} value={c.id || c._id}>{c.name}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-foreground mb-1.5">Partner</label>
-                <select
-                  value={partnerId}
-                  onChange={(e) => {
-                    setPartnerId(e.target.value);
-                    setStationId("");
-                  }}
-                  disabled={partnersLoading}
-                  className="w-full px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all cursor-pointer"
-                >
-                  <option value="">{partnersLoading ? "Loading..." : "All Partners"}</option>
-                  {partners.map((p: any) => (
-                    <option key={p.id || p._id} value={p.id || p._id}>{p.name}</option>
-                  ))}
-                </select>
-              </div>
-            </div>
-          )}
-
-          {/* Station (required for super_admin and partner_admin, hidden for station_admin) */}
-          {!isStationScoped && (
-            <div>
-              <label className="block text-xs font-semibold text-foreground mb-1.5">
-                Station<span className="text-red-500 ml-0.5">*</span>
-              </label>
-              <select
-                value={stationId}
-                onChange={(e) => setStationId(e.target.value)}
-                disabled={stationsLoading}
-                className="w-full px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all cursor-pointer"
-              >
-                <option value="">{stationsLoading ? "Loading..." : "Select Station"}</option>
-                {stations.map((s: any) => (
-                  <option key={s._id || s.id} value={s._id || s.id}>{s.name}</option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          {/* Content Type Toggle */}
-          <div>
-            <label className="block text-xs font-semibold text-foreground mb-1.5">
-              Content Type<span className="text-red-500 ml-0.5">*</span>
-            </label>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              <button
-                type="button"
-                onClick={() => { setContentType("Text"); removeImage(); removeVideo(); setStickerUrl(null); }}
-                className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg border text-sm font-semibold transition-all ${
-                  contentType === "Text"
-                    ? "bg-primary text-white border-ring shadow-sm"
-                    : "border-border text-foreground hover:bg-muted"
-                }`}
-              >
-                <FileText size={14} /> Text
-              </button>
-              <button
-                type="button"
-                onClick={() => { setContentType("Image"); removeVideo(); setStickerUrl(null); }}
-                className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg border text-sm font-semibold transition-all ${
-                  contentType === "Image"
-                    ? "bg-primary text-white border-ring shadow-sm"
-                    : "border-border text-foreground hover:bg-muted"
-                }`}
-              >
-                <Image size={14} /> Image
-              </button>
-              <button
-                type="button"
-                onClick={() => { setContentType("Video"); removeImage(); setStickerUrl(null); }}
-                className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg border text-sm font-semibold transition-all ${
-                  contentType === "Video"
-                    ? "bg-primary text-white border-ring shadow-sm"
-                    : "border-border text-foreground hover:bg-muted"
-                }`}
-              >
-                <Video size={14} /> Video
-              </button>
-              <button
-                type="button"
-                onClick={() => { setContentType("Sticker"); removeImage(); removeVideo(); }}
-                className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg border text-sm font-semibold transition-all ${
-                  contentType === "Sticker"
-                    ? "bg-primary text-white border-ring shadow-sm"
-                    : "border-border text-foreground hover:bg-muted"
-                }`}
-              >
-                <Sparkles size={14} /> Sticker
-              </button>
-            </div>
-          </div>
-
-          {/* Sticker picker */}
-          {contentType === "Sticker" && (
-            <div>
-              <label className="block text-xs font-semibold text-foreground mb-1.5">
-                Sticker<span className="text-red-500 ml-0.5">*</span>
-              </label>
-              <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
-                {BUILTIN_STICKERS.map((s) => (
-                  <button
-                    key={s.id}
-                    type="button"
-                    onClick={() => setStickerUrl(s.url)}
-                    className={`aspect-square rounded-xl border p-2 transition-all ${
-                      stickerUrl === s.url
-                        ? "border-ring bg-tint ring-2 ring-ring/40"
-                        : "border-border hover:bg-muted"
-                    }`}
-                    title={s.name}
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={s.url} alt={s.name} className="w-full h-full object-contain" />
-                  </button>
-                ))}
-              </div>
-              {stickerUrl && (
-                <div className="mt-3 flex items-center gap-3 p-3 rounded-lg bg-muted/40 border border-border">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={stickerUrl} alt="Selected sticker" className="w-16 h-16 object-contain" />
-                  <div className="text-xs text-muted-foreground">Selected sticker preview</div>
-                  <button
-                    type="button"
-                    onClick={() => setStickerUrl(null)}
-                    className="ml-auto text-xs text-muted-foreground hover:text-foreground"
-                  >
-                    Clear
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Content (Caption / Description) */}
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label className="block text-xs font-semibold text-foreground">
-                Content<span className="text-red-500 ml-0.5">*</span>
-              </label>
-              <button
-                type="button"
-                onClick={() => setShowEmojiPicker((v) => !v)}
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-semibold transition-all ${
-                  showEmojiPicker
-                    ? "border-ring bg-tint text-link"
-                    : "border-border text-muted-foreground hover:text-foreground hover:bg-muted"
-                }`}
-                title="Insert emoji"
-              >
-                <span className="text-base leading-none">😊</span>
-                Emoji
-              </button>
-            </div>
-            <textarea
-              value={content}
-              onChange={(e) => setContent(e.target.value)}
-              placeholder={
-                contentType === "Image"
-                  ? "Enter image caption or description..."
-                  : contentType === "Video"
-                  ? "Enter video caption or description..."
-                  : contentType === "Sticker"
-                  ? "Optional caption for this sticker..."
-                  : "Enter your status post text content..."
-              }
-              rows={4}
-              className="w-full px-3 py-2.5 text-sm rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-all resize-none"
-            />
-            {showEmojiPicker && (
-              <div className="mt-2 p-2 rounded-xl border border-border bg-muted/20 grid grid-cols-8 sm:grid-cols-10 gap-1">
-                {EMOJI_LIST.map((emoji, i) => (
-                  <button
-                    key={`${emoji}-${i}`}
-                    type="button"
-                    onClick={() => setContent((c) => c + emoji)}
-                    className="h-9 w-9 rounded-lg hover:bg-tint text-xl leading-none flex items-center justify-center transition-colors"
-                  >
-                    {emoji}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Image Upload */}
-          {contentType === "Image" && (
-            <div>
-              <label className="block text-xs font-semibold text-foreground mb-1.5">
-                Image<span className="text-red-500 ml-0.5">*</span>
-              </label>
-              {imagePreview ? (
-                <div className="relative inline-block">
-                  <img src={imagePreview} alt="Preview" className="max-h-56 rounded-lg border border-border" />
-                  <button
-                    type="button"
-                    onClick={removeImage}
-                    className="absolute top-2 right-2 w-6 h-6 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-black/80 transition-colors"
-                  >
-                    <X size={12} />
-                  </button>
-                </div>
-              ) : (
-                <div
-                  onClick={() => fileInputRef.current?.click()}
-                  className="border-2 border-dashed border-border rounded-xl p-8 text-center hover:border-ring/50 transition-colors cursor-pointer"
-                >
-                  <Upload size={28} className="mx-auto text-muted-foreground mb-2" />
-                  <p className="text-sm font-semibold text-foreground">Click to upload image</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">Recommended: 1080 × 1920 px (9:16 vertical story format, up to 20MB)</p>
-                </div>
-              )}
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                onChange={handleImageSelect}
-                className="hidden"
+            {kind === "image" && (
+              <MediaField
+                label="Image"
+                action="Choose an image"
+                hint="PNG, JPG or WebP up to 20 MB. 1080 × 1920 px (portrait) fills the screen."
+                accept={IMAGE_TYPES}
+                onPick={(f) => openCrop(f, "image")}
+                onRemove={() => setImage(null)}
+                // eslint-disable-next-line @next/next/no-img-element
+                preview={image && <img src={image.url} alt="Post preview" className="max-h-64 min-w-0 rounded-lg border border-border" />}
               />
-              <p className="text-[11px] text-muted-foreground mt-1.5">Recommended: 1080 × 1920 px (9:16 vertical format)</p>
-            </div>
-          )}
-
-          {/* Video Upload */}
-          {contentType === "Video" && (
-            <div className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-foreground mb-1.5">
-                  Video (Max 45s after trim, up to 150MB)<span className="text-red-500 ml-0.5">*</span>
-                </label>
-                {videoPreview ? (
-                  <div className="relative inline-block">
-                    <video
-                      src={videoPreview}
-                      controls
-                      playsInline
-                      className="max-h-64 rounded-lg border border-border bg-black"
-                    />
-                    <button
-                      type="button"
-                      onClick={removeVideo}
-                      className="absolute top-2 right-2 w-6 h-6 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-black/80 transition-colors"
-                    >
-                      <X size={12} />
-                    </button>
-                  </div>
-                ) : (
-                  <div
-                    onClick={() => videoInputRef.current?.click()}
-                    className="border-2 border-dashed border-border rounded-xl p-8 text-center hover:border-ring/50 transition-colors cursor-pointer"
-                  >
-                    <Upload size={28} className="mx-auto text-muted-foreground mb-2" />
-                    <p className="text-sm font-semibold text-foreground">Click to upload video</p>
-                    <p className="text-xs text-muted-foreground mt-0.5">MP4, MOV, M4V, WebM (up to 150MB)</p>
-                  </div>
-                )}
-                <input
-                  ref={videoInputRef}
-                  type="file"
-                  accept="video/mp4,video/quicktime,video/webm,video/x-m4v,.m4v"
-                  onChange={handleVideoSelect}
-                  className="hidden"
-                />
-                <p className="text-[11px] text-muted-foreground mt-1.5">
-                  Recommended: 9:16 portrait reel. Server compresses automatically after upload.
-                </p>
-              </div>
-
-              {/* Timeline trimmer — only when source is longer than 45s */}
-              {videoPreview && sourceDurationSec > STATUS_MAX_VIDEO_SECONDS && (
-                <div className="border border-border rounded-xl p-4 bg-muted/10 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-foreground">
-                      Trim — keep {STATUS_MAX_VIDEO_SECONDS}s
-                    </span>
-                    <span className="text-[11px] text-muted-foreground tabular-nums">
-                      {Math.round(trimStartSec)}s → {Math.round(Math.min(sourceDurationSec, trimStartSec + STATUS_MAX_VIDEO_SECONDS))}s
-                      {" "}(source {Math.round(sourceDurationSec)}s)
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min={0}
-                    max={Math.max(0, Math.floor(sourceDurationSec - STATUS_MAX_VIDEO_SECONDS))}
-                    step={0.5}
-                    value={trimStartSec}
-                    onChange={(e) => setTrimStartSec(Number(e.target.value))}
-                    className="w-full accent-[#02B2FF] cursor-pointer"
-                  />
-                  <div className="flex justify-between text-[10px] text-muted-foreground">
-                    <span>Start</span>
-                    <span>
-                      End = start + {STATUS_MAX_VIDEO_SECONDS}s
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-muted-foreground">
-                    Server will compress and cut this window automatically.
-                  </p>
-                </div>
-              )}
-
-              {/* Upload progress note */}
-              {isCompressing && (
-                <div className="p-3 bg-muted/40 rounded-lg border border-border space-y-1.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-foreground flex items-center gap-1.5">
-                      <Loader2 size={13} className="text-link animate-spin" /> Uploading — server will compress…
-                    </span>
-                    <span className="text-muted-foreground tabular-nums">{compressionProgress}%</span>
-                  </div>
-                  <div className="w-full bg-muted rounded-full h-1.5 overflow-hidden">
-                    <div
-                      className="bg-primary h-1.5 transition-all duration-300 rounded-full"
-                      style={{ width: `${compressionProgress}%` }}
-                    />
-                  </div>
-                </div>
-              )}
-
-              {/* Thumbnail Section */}
-              {videoPreview && (
-                <div className="border border-border rounded-xl p-4 bg-muted/10 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <span className="text-xs font-semibold text-foreground">Video Preview Thumbnail</span>
-                      <p className="text-[11px] text-muted-foreground">Auto-generated from 1s frame, or upload custom</p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => thumbInputRef.current?.click()}
-                      className="text-xs font-semibold text-link hover:underline"
-                    >
-                      Upload Custom
-                    </button>
-                    <input
-                      ref={thumbInputRef}
-                      type="file"
-                      accept="image/png,image/jpeg,image/webp"
-                      onChange={handleCustomThumbnailSelect}
-                      className="hidden"
-                    />
-                  </div>
-
-                  {thumbnailPreview && (
-                    <div className="flex items-center gap-3">
-                      <img
-                        src={thumbnailPreview}
-                        alt="Thumbnail preview"
-                        className="w-16 h-24 object-cover rounded-lg border border-border"
-                      />
-                      <span className="text-xs text-muted-foreground">9:16 Vertical Preview Thumbnail Ready</span>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Duration */}
-          <div>
-            <label className="block text-xs font-semibold text-foreground mb-1.5">
-              Duration<span className="text-red-500 ml-0.5">*</span>
-            </label>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              {DURATIONS.map((d) => (
-                <button
-                  type="button"
-                  key={d.hours}
-                  onClick={() => setDuration(d)}
-                  className={`py-2.5 rounded-lg border text-sm font-semibold transition-all ${
-                    duration.hours === d.hours
-                      ? "bg-primary text-white border-ring shadow-sm"
-                      : "border-border text-foreground hover:bg-muted"
-                  }`}
-                >
-                  {d.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Note */}
-          <div className="border-t border-border pt-4">
-            <p className="text-xs text-muted-foreground">
-              <span className="font-semibold">Note:</span> Posts cannot be edited after publishing. Duration starts from the moment of publication.
-            </p>
-          </div>
-        </div>
-
-        {/* Actions */}
-        <div className="px-4 sm:px-6 py-4 border-t border-border flex flex-col sm:flex-row gap-3 bg-muted/20">
-          <button
-            type="button"
-            onClick={handleSubmit}
-            disabled={
-              isSubmitting ||
-              !content.trim() ||
-              (contentType === "Video" && !videoFile) ||
-              (contentType === "Sticker" && !stickerUrl)
-            }
-            className="flex-1 sm:flex-initial justify-center flex items-center gap-2 px-5 py-2.5 bg-primary text-white rounded-lg text-sm font-semibold hover:bg-primary-hover transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {isSubmitting ? (
-              <>
-                <Loader2 size={14} className="animate-spin" />
-                {isCompressing ? `Compressing (${compressionProgress}%)` : isUploading || isUploadingVideo ? "Uploading media..." : "Publishing..."}
-              </>
-            ) : (
-              "Publish Post"
             )}
-          </button>
-          <Link
-            href="/campaigns/status-posts"
-            className="flex-1 sm:flex-initial justify-center px-5 py-2.5 border border-border rounded-lg text-sm font-semibold text-foreground hover:bg-muted transition-colors text-center"
-          >
-            Cancel
-          </Link>
-        </div>
-      </div>
+
+            {kind === "video" && (
+              <MediaField
+                label="Video"
+                action="Choose a video"
+                hint={`MP4, MOV, M4V or WebM up to 150 MB. Portrait works best. Posts keep up to ${MAX_VIDEO_SECONDS} seconds.`}
+                accept="video/mp4,video/quicktime,video/webm,video/x-m4v,.m4v"
+                onPick={pickVideo}
+                onRemove={clearVideo}
+                preview={video && <video src={video.url} controls playsInline className="max-h-64 min-w-0 rounded-lg border border-border bg-black" />}
+              />
+            )}
+            {video && video.duration > MAX_VIDEO_SECONDS && <TrimField start={trimStart} duration={video.duration} onChange={setTrimStart} />}
+            {video && (
+              <Field label="Video cover" htmlFor="status-cover" hint="Taken from the first second of the video. You can use your own picture instead.">
+                <div className="flex items-center gap-3">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {cover && <img src={cover.url} alt="Video cover" className="h-24 w-16 rounded-lg border border-border object-cover" />}
+                  <span className="relative inline-flex h-[39px] items-center rounded-lg border border-border px-3.5 text-sm focus-within:border-ring hover:bg-tint">
+                    Choose picture
+                    <input
+                      id="status-cover"
+                      type="file"
+                      accept={IMAGE_TYPES}
+                      className="absolute inset-0 cursor-pointer opacity-0"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = "";
+                        if (file) void openCrop(file, "cover");
+                      }}
+                    />
+                  </span>
+                </div>
+              </Field>
+            )}
+
+            {kind === "sticker" && <StickerGrid value={sticker} onChange={setSticker} />}
+            {tried && missing.media && <p role="alert" className="text-xs text-danger-ink">{missing.media}</p>}
+
+            <Field label={kind === "text" ? "Text" : "Caption"} required htmlFor="status-content" error={tried ? missing.content : undefined}>
+              <TextArea id="status-content" value={content} maxLength={2000} aria-invalid={tried && !!missing.content} placeholder="What do you want listeners to know?" onChange={(e) => setContent(e.target.value)} />
+            </Field>
+            <button type="button" aria-expanded={emojiOpen} onClick={() => setEmojiOpen((v) => !v)} className="inline-flex h-[33px] items-center gap-2 rounded-lg border border-border px-3 text-[13px] hover:bg-tint">
+              <Smile size={16} />
+              {emojiOpen ? "Hide emoji" : "Add emoji"}
+            </button>
+            {emojiOpen && <EmojiGrid onPick={(e) => setContent((c) => c + e)} />}
+          </div>
+        </Panel>
+
+        <Panel title="Duration">
+          <Field label="Show the post for" required htmlFor="status-duration" hint={`If you publish now it expires about ${tableDate(new Date(chosenAt + duration * HOUR_MS), timezone)} (${timezone}).`}>
+            <ChoiceButtons label="Show the post for" options={DURATIONS} value={duration} onChange={(v) => { setDuration(v); setChosenAt(Date.now()); }} />
+          </Field>
+          <p className="mt-3 text-xs text-muted-foreground">A post can&apos;t be edited after it is published. You can delete it at any time.</p>
+        </Panel>
+
+        <FormFooter cancelHref="/campaigns/status-posts" error={error}>
+          <DialogConfirm type="submit" loading={!!step}>{step || "Publish post"}</DialogConfirm>
+        </FormFooter>
+      </form>
 
       <ImageCropModal
-        isOpen={cropConfig.isOpen}
-        imageSrc={cropConfig.imageSrc}
-        file={cropConfig.file}
-        aspect={cropConfig.aspect}
+        isOpen={!!crop}
+        imageSrc={crop?.src ?? null}
+        file={crop?.file ?? null}
+        aspect={crop?.aspect ?? 1}
         preserveOriginal
         cropShape="rect"
-        title={cropConfig.isForThumbnail ? "Crop Video Thumbnail" : "Crop Status Post"}
-        recommendedHint="Supports portrait (vertical) and landscape (horizontal) formats"
-        onCropComplete={handleCropComplete}
-        onCancel={() => setCropConfig((prev) => ({ ...prev, isOpen: false }))}
+        title={crop?.target === "cover" ? "Crop video cover" : "Crop image"}
+        recommendedHint="Portrait and landscape pictures both work."
+        onCropComplete={(file, url) => {
+          (crop?.target === "cover" ? setCover : setImage)({ file, url });
+          setCrop(null);
+        }}
+        onCancel={() => setCrop(null)}
       />
-    </div>
+    </>
   );
 }

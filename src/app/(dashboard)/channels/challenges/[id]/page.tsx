@@ -3,437 +3,217 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import {
-  ArrowLeft, Loader2, Trophy, Users,
-  BarChart3, Gift, Phone, Building2, AlertTriangle,
-  ListChecks, Eye, Database,
-} from "lucide-react";
-import { KpiCard } from "@/components/shared/kpi-card";
-import { StatusBadge, sv } from "@/components/shared/section-header";
-import {
-  useGetChallengeByIdQuery,
-  useGetAdminLeaderboardQuery,
-  useCancelChallengeMutation,
-} from "@/features/challenge/challengeApi";
-import { formatDate, formatTime12hRaw } from "@/utils/time-utils";
-import { useTimezone } from "@/hooks/use-timezone";
-import { useRole } from "@/contexts/role-context";
+import { Ban, Pencil } from "lucide-react";
 import { toast } from "sonner";
+import { ConfirmDialog, PageMessage, StatusCell, apiMessage, countryOf, idOf, useStationZone, type StationRef } from "@/components/campaigns/shared";
+import { endOf, entryCost, prizeText, startOf, typeLabel, type Challenge, type ChallengeQuestion } from "@/components/challenges/challenge-info";
+import { TablePagination } from "@/components/shared/table-pagination";
+import { DetailRow, VaDialog } from "@/components/va/dialog";
+import { PageTools } from "@/components/va/page-frame";
+import { EmptyRow, Panel, TableWrap, ToneBadge } from "@/components/va/pieces";
+import { GhostAction, PrimaryAction } from "@/components/va/toolbar";
+import { useRole } from "@/contexts/role-context";
+import { useCancelChallengeMutation, useGetAdminLeaderboardQuery, useGetChallengeByIdQuery } from "@/features/challenge/challengeApi";
+import { useGetStationByIdQuery } from "@/features/station/stationApi";
+import { resolveUrl } from "@/lib/utils";
+import { count, tableDate } from "@/utils/table-format";
 
-const TYPE_LABELS: Record<string, string> = {
-  quiz: "Quiz Challenge",
-  fastest_answer: "Fastest Correct Answer",
-  question_of_day: "Question of the Day",
-};
-
-type ChallengeQuestion = {
-  text: string;
-  timeLimit?: number;
-  options: { label: string; isCorrect?: boolean }[];
-};
-
-type LeaderboardRow = {
+interface Entry {
   _id?: string;
   score?: number;
   timeTaken?: number;
   submittedAt?: string;
-  answers?: {
-    questionIndex: number;
-    selectedOption: number;
-    isCorrect?: boolean;
-  }[];
-  user?: {
-    _id?: string;
-    fullName?: string;
-    phone?: string;
-    msisdn?: string;
-  };
-};
+  answers?: { questionIndex: number; selectedOption: number; isCorrect?: boolean }[];
+  user?: { _id?: string; fullName?: string; phone?: string; msisdn?: string };
+}
+
+const PER_PAGE = 50;
+const LINK_BUTTON = "inline-flex h-[33px] items-center rounded-lg border border-border px-2.5 text-[13px] text-link hover:bg-tint";
+
+function AnswersDialog({ entry, questions, timezone, crmLink, onClose }: { entry: Entry; questions: ChallengeQuestion[]; timezone: string; crmLink: boolean; onClose: () => void }) {
+  return (
+    <VaDialog title="Submitted answers" onClose={onClose}>
+      <div className="-mt-3">
+        <DetailRow label="Participant">{entry.user?.fullName || "User"}</DetailRow>
+        <DetailRow label="Score">{entry.score ?? 0} of {questions.length}</DetailRow>
+        <DetailRow label="Time taken">{entry.timeTaken ?? 0} seconds</DetailRow>
+        {entry.submittedAt && <DetailRow label="Submitted">{tableDate(entry.submittedAt, timezone)}</DetailRow>}
+      </div>
+      <ol className="space-y-3">
+        {questions.map((q, i) => {
+          const answer = entry.answers?.find((a) => a.questionIndex === i);
+          const right = answer?.isCorrect === true;
+          return (
+            <li key={i} className="space-y-1.5 rounded-lg border border-border p-3 text-[13px]">
+              <div className="flex items-start justify-between gap-3">
+                <p className="font-medium">{i + 1}. {q.text}</p>
+                <ToneBadge tone={right ? "ok" : "bad"}>{right ? "Correct" : answer ? "Wrong" : "Not answered"}</ToneBadge>
+              </div>
+              <p className="text-muted-foreground">Chosen answer: {(answer && q.options?.[answer.selectedOption]?.label) || "—"}</p>
+              <p className="text-muted-foreground">Correct answer: {q.options?.find((o) => o.isCorrect)?.label || "—"}</p>
+            </li>
+          );
+        })}
+      </ol>
+      {crmLink && entry.user?._id && <Link href={`/crm/${entry.user._id}`} className={LINK_BUTTON}>Open CRM profile</Link>}
+    </VaDialog>
+  );
+}
 
 export default function ChallengeDetailPage() {
-  const params = useParams();
-  const timezone = useTimezone();
+  const id = useParams().id as string;
   const role = useRole();
-  const isSuperOrPartner = role === "super_admin" || role === "partner_admin";
-  const challengeId = params.id as string;
+  const isTop = role === "super_admin" || role === "partner_admin";
+  const zoneOf = useStationZone();
+  const [page, setPage] = useState(1);
+  const [cancelling, setCancelling] = useState(false);
+  const [viewing, setViewing] = useState<Entry | null>(null);
 
-  const { data, isLoading, error } = useGetChallengeByIdQuery(challengeId);
-  const { data: leaderboardData, isLoading: isLeaderboardLoading } =
-    useGetAdminLeaderboardQuery({ id: challengeId, limit: 50 });
+  const { data, isLoading } = useGetChallengeByIdQuery(id);
+  const { data: board, isLoading: boardLoading, isError: boardFailed } = useGetAdminLeaderboardQuery({ id, page, limit: PER_PAGE });
+  const challenge: Challenge | undefined = data?.data;
+  // The challenge only carries the channel's id
+  const stationId = idOf(challenge?.station);
+  const { data: stationData } = useGetStationByIdQuery(stationId, { skip: !stationId });
+  const station: StationRef | undefined = stationData?.data;
   const [cancelChallenge, { isLoading: isCancelling }] = useCancelChallengeMutation();
-  const [answersRow, setAnswersRow] = useState<LeaderboardRow | null>(null);
 
-  const challenge = data?.data;
-  const leaderboard: LeaderboardRow[] = leaderboardData?.data?.leaderboard || [];
-  const questions: ChallengeQuestion[] = challenge?.questions || [];
+  if (isLoading) return <PageMessage>Loading challenge…</PageMessage>;
+  if (!challenge) return <PageMessage href="/channels/challenges" link="Go to Challenges">This challenge could not be found. It may have been deleted.</PageMessage>;
 
-  const handleCancel = async () => {
-    if (!confirm("Are you sure you want to cancel this challenge? Participant credits will be refunded.")) return;
+  const timezone = countryOf(station)?.timezone || zoneOf(stationId);
+  const questions = challenge.questions ?? [];
+  const entries: Entry[] = board?.data?.leaderboard ?? [];
+  const boardTotal: number = board?.data?.meta?.total ?? entries.length;
+  const winners = challenge.numberOfWinners || 1;
+  const finished = challenge.status === "completed";
+  const canCancel = isTop && !finished && challenge.status !== "cancelled";
+
+  const cancel = async () => {
     try {
-      await cancelChallenge(challengeId).unwrap();
-      toast.success("Challenge cancelled and entry credits refunded.");
-    } catch (err: any) {
-      toast.error(err?.data?.message || "Failed to cancel challenge");
+      await cancelChallenge(id).unwrap();
+      toast.success("Challenge cancelled. Entry credits were refunded.");
+      setCancelling(false);
+    } catch (err) {
+      toast.error(apiMessage(err, "The challenge could not be cancelled. Please try again."));
     }
   };
 
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 size={20} className="animate-spin text-link" />
-      </div>
-    );
-  }
-
-  if (error || !challenge) {
-    return (
-      <div className="text-center py-12">
-        <p className="text-sm text-muted-foreground">Challenge not found.</p>
-        <Link href="/channels/challenges" className="text-sm text-link hover:underline mt-2 inline-block">
-          Back to Challenges
-        </Link>
-      </div>
-    );
-  }
-
-  const stationName = challenge.station?.name || "Channel";
-  const countryCurrency = challenge.currency || challenge.station?.country?.currency || "UGX";
-  const prizeDisplay = challenge.prizeLabel
-    ? `${challenge.prizeLabel} (${countryCurrency} ${challenge.prizeValue || ""})`
-    : challenge.rewardText || "Standard Reward";
-
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-start justify-between">
-        <div className="flex items-center gap-3">
-          <Link
-            href="/channels/challenges"
-            className="w-9 h-9 rounded-lg flex items-center justify-center hover:bg-muted transition-colors"
-          >
-            <ArrowLeft size={16} className="text-muted-foreground" />
-          </Link>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl font-bold text-foreground">{challenge.title}</h1>
-              <StatusBadge
-                label={challenge.status ? challenge.status.charAt(0).toUpperCase() + challenge.status.slice(1) : "Draft"}
-                variant={sv(challenge.status === "active" ? "Active" : challenge.status === "completed" ? "Completed" : challenge.status === "cancelled" ? "Failed" : "Draft")}
-              />
+    <>
+      {isTop && (
+        <PageTools>
+          {canCancel && <GhostAction onClick={() => setCancelling(true)} className="text-danger-ink"><Ban size={17} />Cancel challenge</GhostAction>}
+          <PrimaryAction href={`/channels/challenges/${id}/edit`} icon={<Pencil size={17} />}>Edit</PrimaryAction>
+        </PageTools>
+      )}
+
+      <div className="space-y-4">
+        <div className="grid items-start gap-4 lg:grid-cols-2">
+          <Panel title={challenge.title} action={<StatusCell status={challenge.status || "draft"} />}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {challenge.coverImage && <img src={resolveUrl(challenge.coverImage)} alt="Challenge banner" className="mb-4 aspect-[16/9] w-full rounded-lg border border-border object-cover" />}
+            <p className="whitespace-pre-wrap text-sm leading-relaxed">{challenge.description}</p>
+            {challenge.instructions && (
+              <>
+                <h3 className="mt-4 text-[13px] font-semibold">Instructions for listeners</h3>
+                <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">{challenge.instructions}</p>
+              </>
+            )}
+            {challenge.collectionInstructions && (
+              <>
+                <h3 className="mt-4 text-[13px] font-semibold">How to collect the prize</h3>
+                <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">{challenge.collectionInstructions}</p>
+              </>
+            )}
+          </Panel>
+          <Panel title="Details">
+            <div className="-mt-3.5">
+              <DetailRow label="Channel">{station?.name || "—"}</DetailRow>
+              <DetailRow label="Type">{typeLabel(challenge.type)}</DetailRow>
+              <DetailRow label="Starts">{tableDate(startOf(challenge), timezone)}</DetailRow>
+              <DetailRow label="Ends">{tableDate(endOf(challenge), timezone)}</DetailRow>
+              <DetailRow label="Time zone">{timezone}</DetailRow>
+              <DetailRow label="Participants">{count(challenge.totalParticipants ?? 0)}</DetailRow>
+              <DetailRow label="Prize">{prizeText(challenge)}</DetailRow>
+              <DetailRow label="Winners">{winners}</DetailRow>
+              <DetailRow label="Entry">{entryCost(challenge)}</DetailRow>
+              {challenge.sponsorName && <DetailRow label="Sponsor">{challenge.sponsorName}</DetailRow>}
             </div>
-            <p className="text-sm text-muted-foreground mt-0.5 flex items-center gap-2">
-              <span>{TYPE_LABELS[challenge.type] || challenge.type}</span>
-              <span>•</span>
-              <span className="flex items-center gap-1 font-medium text-foreground">
-                <Building2 size={13} className="text-link" /> {stationName} ({countryCurrency})
-              </span>
-            </p>
-          </div>
+          </Panel>
         </div>
 
-        {isSuperOrPartner && challenge.status !== "completed" && challenge.status !== "cancelled" && (
-          <button
-            onClick={handleCancel}
-            disabled={isCancelling}
-            className="px-3.5 py-2 bg-destructive/10 text-destructive hover:bg-destructive/20 text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5"
-          >
-            {isCancelling ? <Loader2 size={14} className="animate-spin" /> : <AlertTriangle size={14} />}
-            Cancel Challenge
-          </button>
-        )}
-      </div>
+        <Panel title="Participants" action={<span className="text-[13px] text-muted-foreground">Best score first, then fastest</span>}>
+          <TableWrap boxed>
+            <table className="min-w-[760px]">
+              <thead>
+                <tr>
+                  <th>Rank</th>
+                  <th>Participant</th>
+                  <th>MSISDN</th>
+                  <th>Score</th>
+                  <th>Time</th>
+                  <th>Result</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {entries.map((e, i) => {
+                  const rank = (page - 1) * PER_PAGE + i + 1;
+                  return (
+                    <tr key={e._id ?? i}>
+                      <td>{rank}</td>
+                      <td>{e.user?.fullName || "User"}</td>
+                      <td className="whitespace-nowrap">{e.user?.phone || e.user?.msisdn || "—"}</td>
+                      <td className="whitespace-nowrap">{e.score ?? 0} of {questions.length}</td>
+                      <td>{e.timeTaken ?? 0}s</td>
+                      <td>{rank > winners ? "Participant" : finished ? <ToneBadge tone="ok">Winner</ToneBadge> : <ToneBadge tone="info">Leading</ToneBadge>}</td>
+                      <td>
+                        <span className="inline-flex gap-1">
+                          <button type="button" onClick={() => setViewing(e)} className={LINK_BUTTON}>Answers</button>
+                          {isTop && e.user?._id && <Link href={`/crm/${e.user._id}`} className={LINK_BUTTON} title="Open CRM profile">CRM</Link>}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+                {!entries.length && <EmptyRow colSpan={7}>{boardLoading ? "Loading participants…" : boardFailed ? "Participants could not be loaded. Please try again." : "Nobody has taken part yet."}</EmptyRow>}
+              </tbody>
+            </table>
+          </TableWrap>
+          {boardTotal > PER_PAGE && <TablePagination pg={page} totalPages={Math.ceil(boardTotal / PER_PAGE)} totalItems={boardTotal} itemLabel="participants" setPg={setPage} shown={entries.length} />}
+        </Panel>
 
-      {/* KPIs */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <KpiCard
-          label="Participants"
-          value={String(challenge.totalParticipants || 0)}
-          icon={<Users size={16} className="text-link" />}
-          iconBg="bg-tint"
-        />
-        <KpiCard
-          label="Prize Value"
-          value={prizeDisplay}
-          icon={<Gift size={16} className="text-amber-500" />}
-          iconBg="bg-amber-50"
-        />
-        <KpiCard
-          label="Winners Target"
-          value={`${challenge.numberOfWinners || 1} Winner(s)`}
-          icon={<Trophy size={16} className="text-emerald-500" />}
-          iconBg="bg-emerald-50"
-        />
-        <KpiCard
-          label="Billing Mode"
-          value={challenge.billingMode === "credits" ? `${challenge.creditCost} Credits` : "Free Entry"}
-          icon={<BarChart3 size={16} className="text-violet-500" />}
-          iconBg="bg-violet-50"
-        />
-      </div>
-
-      {/* Details Card */}
-      <div className="bg-card rounded-xl border border-border p-5 space-y-4">
-        <h2 className="text-sm font-bold text-foreground border-b border-border pb-2.5">Challenge Overview</h2>
-        <p className="text-sm text-foreground leading-relaxed">{challenge.description}</p>
-        {challenge.instructions ? (
-          <p className="text-xs text-muted-foreground">
-            <strong>Listener instructions:</strong> {challenge.instructions}
-          </p>
-        ) : null}
-        {challenge.sponsorName && (
-          <p className="text-xs text-muted-foreground">
-            <strong>Sponsor:</strong> {challenge.sponsorName}
-          </p>
-        )}
-        {challenge.collectionInstructions && (
-          <p className="text-xs text-muted-foreground">
-            <strong>Fulfillment Instructions:</strong> {challenge.collectionInstructions}
-          </p>
-        )}
-        <div className="grid grid-cols-2 gap-4 text-xs text-muted-foreground pt-2">
-          <div>
-            <strong>Starts:</strong> {formatDate(challenge.startDate, timezone, "PPP")} at {formatTime12hRaw(challenge.startTime)}
-          </div>
-          <div>
-            <strong>Ends:</strong> {formatDate(challenge.endDate, timezone, "PPP")} at {formatTime12hRaw(challenge.endTime)}
-          </div>
-        </div>
-      </div>
-
-      {/* Questions */}
-      <div className="bg-card rounded-xl border border-border p-5 space-y-4">
-        <div className="flex items-center justify-between border-b border-border pb-2.5">
-          <h2 className="text-sm font-bold text-foreground flex items-center gap-2">
-            <ListChecks size={16} className="text-link" /> Questions
-          </h2>
-          <span className="text-xs text-muted-foreground">
-            {questions.length} question{questions.length === 1 ? "" : "s"} · Max base score {questions.length}
-            {" · Listeners must answer all to submit"}
-          </span>
-        </div>
-        {questions.length === 0 ? (
-          <p className="text-xs text-muted-foreground">No questions on this challenge.</p>
-        ) : (
-          <ol className="space-y-4">
-            {questions.map((q, idx) => (
-              <li key={idx} className="rounded-lg border border-border p-4 space-y-2">
-                <div className="flex items-start justify-between gap-3">
-                  <p className="text-sm font-semibold text-foreground">
-                    Q{idx + 1}. {q.text}
-                  </p>
-                  {typeof q.timeLimit === "number" ? (
-                    <span className="text-[10px] font-semibold text-muted-foreground shrink-0 mt-0.5">
-                      {q.timeLimit}s
-                    </span>
-                  ) : null}
+        <Panel title={`Questions (${questions.length})`} action={<span className="text-[13px] text-muted-foreground">Listeners must answer all of them</span>}>
+          {!questions.length && <p className="text-sm text-muted-foreground">This challenge has no questions.</p>}
+          <ol className="grid gap-4 lg:grid-cols-2">
+            {questions.map((q, i) => (
+              <li key={i} className="rounded-lg border border-border p-4 text-[13px]">
+                <div className="mb-3 flex items-start justify-between gap-3">
+                  <p className="font-semibold">{i + 1}. {q.text}</p>
+                  {typeof q.timeLimit === "number" && <span className="shrink-0 text-muted-foreground">{q.timeLimit}s</span>}
                 </div>
                 <ul className="space-y-1.5">
-                  {(q.options || []).map((opt, oIdx) => (
-                    <li
-                      key={oIdx}
-                      className={`text-xs px-2.5 py-1.5 rounded-md border ${
-                        opt.isCorrect
-                          ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 font-semibold"
-                          : "border-border text-muted-foreground"
-                      }`}
-                    >
-                      {String.fromCharCode(65 + oIdx)}. {opt.label}
-                      {opt.isCorrect ? " · Correct" : ""}
+                  {(q.options ?? []).map((o, j) => (
+                    <li key={j} className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2">
+                      <span>{String.fromCharCode(65 + j)}. {o.label}</span>
+                      {o.isCorrect && <ToneBadge tone="ok">Correct</ToneBadge>}
                     </li>
                   ))}
                 </ul>
               </li>
             ))}
           </ol>
-        )}
+        </Panel>
       </div>
 
-      {/* Admin Leaderboard */}
-      <div className="bg-card rounded-xl border border-border overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-border flex items-center justify-between">
-          <h2 className="text-sm font-bold text-foreground flex items-center gap-2">
-            <Trophy size={16} className="text-amber-500" /> Participant Results & Winners Leaderboard
-          </h2>
-          <span className="text-xs text-muted-foreground">{leaderboard.length} Ranked Entries</span>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-border bg-muted/40">
-                <th className="px-5 py-3 text-left text-xs font-semibold text-muted-foreground uppercase">Rank</th>
-                <th className="px-5 py-3 text-left text-xs font-semibold text-muted-foreground uppercase">Participant</th>
-                <th className="px-5 py-3 text-left text-xs font-semibold text-muted-foreground uppercase">Phone / MSISDN</th>
-                <th className="px-5 py-3 text-center text-xs font-semibold text-muted-foreground uppercase">Score</th>
-                <th className="px-5 py-3 text-center text-xs font-semibold text-muted-foreground uppercase">Time (s)</th>
-                <th className="px-5 py-3 text-center text-xs font-semibold text-muted-foreground uppercase">Reward Status</th>
-                <th className="px-5 py-3 text-center text-xs font-semibold text-muted-foreground uppercase">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {isLeaderboardLoading ? (
-                <tr>
-                  <td colSpan={7} className="px-5 py-8 text-center text-muted-foreground">
-                    <Loader2 size={20} className="animate-spin mx-auto mb-2 text-link" /> Loading leaderboard...
-                  </td>
-                </tr>
-              ) : leaderboard.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="px-5 py-8 text-center text-xs text-muted-foreground">
-                    No participations recorded for this challenge yet.
-                  </td>
-                </tr>
-              ) : (
-                leaderboard.map((row, idx) => {
-                  const rank = idx + 1;
-                  const isWinner = rank <= (challenge.numberOfWinners || 1);
-                  const userObj = row.user || {};
-                  const crmUserId = userObj._id || "";
-                  const maxScore = questions.length;
-
-                  return (
-                    <tr
-                      key={row._id || idx}
-                      className={`border-b border-border last:border-0 ${isWinner ? "bg-amber-500/5 font-medium" : ""}`}
-                    >
-                      <td className="px-5 py-3 font-bold text-xs">
-                        {isWinner ? <span className="text-amber-500">🏆 #{rank}</span> : `#${rank}`}
-                      </td>
-                      <td className="px-5 py-3 text-xs font-semibold text-foreground">
-                        {userObj.fullName || "User"}
-                      </td>
-                      <td className="px-5 py-3 text-xs tabular-nums text-muted-foreground">
-                        <span className="inline-flex items-center gap-1">
-                          <Phone size={12} className="text-muted-foreground" />{" "}
-                          {userObj.phone || userObj.msisdn || "N/A"}
-                        </span>
-                      </td>
-                      <td className="px-5 py-3 text-center text-xs font-bold text-link">
-                        {row.score ?? 0}
-                        {maxScore > 0 ? ` / ${maxScore}` : ""} pts
-                      </td>
-                      <td className="px-5 py-3 text-center text-xs tabular-nums">
-                        {row.timeTaken ?? 0}s
-                      </td>
-                      <td className="px-5 py-3 text-center">
-                        {isWinner ? (
-                          <StatusBadge label="Winner (Processed)" variant="success" />
-                        ) : (
-                          <StatusBadge label="Participant" variant="neutral" />
-                        )}
-                      </td>
-                      <td className="px-5 py-3">
-                        <div className="flex items-center justify-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => setAnswersRow(row)}
-                            className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold text-link hover:bg-tint border border-ring/20"
-                            title="View submitted answers"
-                          >
-                            <Eye size={12} /> Answers
-                          </button>
-                          {isSuperOrPartner && crmUserId ? (
-                            <Link
-                              href={`/crm/${crmUserId}`}
-                              className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold text-muted-foreground hover:text-link hover:bg-tint border border-border"
-                              title="Open listener CRM profile"
-                            >
-                              <Database size={12} /> CRM
-                            </Link>
-                          ) : null}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Answers modal */}
-      {answersRow ? (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-          onClick={() => setAnswersRow(null)}
-        >
-          <div
-            className="bg-card border border-border rounded-xl shadow-2xl w-full max-w-lg max-h-[85vh] overflow-y-auto p-5 space-y-4"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h3 className="text-sm font-bold text-foreground">Submitted answers</h3>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  {answersRow.user?.fullName || "User"} · Score {answersRow.score ?? 0}
-                  {questions.length ? ` / ${questions.length}` : ""} · {answersRow.timeTaken ?? 0}s
-                </p>
-                {answersRow.submittedAt ? (
-                  <p className="text-[11px] text-muted-foreground mt-0.5">
-                    Submitted {formatDate(answersRow.submittedAt, timezone, "PPP p")}
-                  </p>
-                ) : null}
-              </div>
-              <button
-                type="button"
-                onClick={() => setAnswersRow(null)}
-                className="text-xs text-muted-foreground hover:text-foreground"
-              >
-                Close
-              </button>
-            </div>
-
-            {questions.length === 0 ? (
-              <p className="text-xs text-muted-foreground">No questions available on this challenge.</p>
-            ) : (
-              <ol className="space-y-3">
-                {questions.map((q, qIdx) => {
-                  const answer = (answersRow.answers || []).find(
-                    (a) => a.questionIndex === qIdx,
-                  );
-                  const selectedLabel =
-                    answer != null && q.options?.[answer.selectedOption]
-                      ? q.options[answer.selectedOption].label
-                      : "Not answered";
-                  const correctIdx = (q.options || []).findIndex((o) => o.isCorrect);
-                  const correctLabel =
-                    correctIdx >= 0 ? q.options[correctIdx].label : "—";
-                  const isCorrect = answer?.isCorrect === true;
-
-                  return (
-                    <li key={qIdx} className="rounded-lg border border-border p-3 space-y-1.5">
-                      <p className="text-xs font-semibold text-foreground">
-                        Q{qIdx + 1}. {q.text}
-                      </p>
-                      <p className={`text-xs ${isCorrect ? "text-emerald-600 font-semibold" : "text-red-600 font-semibold"}`}>
-                        {isCorrect ? "✓ Correct" : "✗ Incorrect"}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        <strong>Selected:</strong> {selectedLabel}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        <strong>Correct:</strong> {correctLabel}
-                      </p>
-                    </li>
-                  );
-                })}
-              </ol>
-            )}
-
-            {isSuperOrPartner && answersRow.user?._id ? (
-              <div className="pt-1">
-                <Link
-                  href={`/crm/${answersRow.user._id}`}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-link hover:underline"
-                >
-                  <Database size={13} /> Open CRM profile
-                </Link>
-              </div>
-            ) : null}
-          </div>
-        </div>
-      ) : null}
-    </div>
+      {cancelling && (
+        <ConfirmDialog title="Cancel challenge" confirm="Cancel challenge" loading={isCancelling} onConfirm={cancel} onClose={() => setCancelling(false)}>
+          <p className="font-medium">{challenge.title}</p>
+          <p className="mt-2 text-muted-foreground">The challenge stops for everyone and entry credits are refunded. This can&apos;t be undone.</p>
+        </ConfirmDialog>
+      )}
+      {viewing && <AnswersDialog entry={viewing} questions={questions} timezone={timezone} crmLink={isTop} onClose={() => setViewing(null)} />}
+    </>
   );
 }

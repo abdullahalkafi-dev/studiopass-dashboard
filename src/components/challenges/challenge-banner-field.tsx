@@ -1,7 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
-import { ImagePlus, X } from "lucide-react";
+import { useEffect, useMemo } from "react";
+import { ImagePlus } from "lucide-react";
+import { toast } from "sonner";
+import { Field } from "@/components/va/dialog";
+import { IconAction } from "@/components/va/pieces";
 import { resolveUrl } from "@/lib/utils";
 
 /**
@@ -22,7 +25,6 @@ export function ChallengeBannerField({
   onRemove?: () => void;
   disabled?: boolean;
 }) {
-  const inputRef = useRef<HTMLInputElement>(null);
   const preview = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
   useEffect(() => () => {
     if (preview) URL.revokeObjectURL(preview);
@@ -30,57 +32,50 @@ export function ChallengeBannerField({
 
   const shown = preview || resolveUrl(existing) || null;
 
-  const pick = (f: File | undefined) => {
+  const pick = (f?: File) => {
     if (!f) return;
-    if (!f.type.startsWith("image/")) return;
+    if (!f.type.startsWith("image/")) {
+      toast.error("Choose an image file.");
+      return;
+    }
     onFileChange(f);
   };
 
   return (
-    <div>
-      <label className="block text-xs font-medium text-foreground mb-1.5">Banner Image (Optional)</label>
-      <div
-        className="relative w-full aspect-[16/9] max-h-56 rounded-xl border border-dashed border-border bg-muted/40 overflow-hidden cursor-pointer hover:border-ring transition-colors"
-        onClick={() => !disabled && inputRef.current?.click()}
-        onDragOver={(e) => e.preventDefault()}
-        onDrop={(e) => {
-          e.preventDefault();
-          if (!disabled) pick(e.dataTransfer.files?.[0]);
-        }}
-      >
-        {shown ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={shown} alt="Challenge banner" className="w-full h-full object-cover" />
-        ) : (
-          <div className="flex h-full flex-col items-center justify-center gap-2 text-muted-foreground">
-            <ImagePlus size={22} />
-            <span className="text-xs">Click or drop an image (landscape, 16:9 works best)</span>
-          </div>
-        )}
-        {shown && !disabled && (
-          <button
-            type="button"
-            className="absolute top-2 right-2 rounded-full bg-black/60 p-1.5 text-white hover:bg-black/80"
-            onClick={(e) => {
-              e.stopPropagation();
-              if (file) onFileChange(null);
-              else onRemove?.();
-              if (inputRef.current) inputRef.current.value = "";
+    <Field label="Banner image" htmlFor="challenge-banner" hint="Optional. Landscape, 1600 × 900 px works best. Shown at the top of the challenge card in the app.">
+      <div className="flex items-start gap-2">
+        <span
+          className="relative block aspect-[16/9] w-full max-w-[400px] overflow-hidden rounded-lg border border-dashed border-border focus-within:border-ring hover:bg-tint"
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            if (!disabled) pick(e.dataTransfer.files?.[0]);
+          }}
+        >
+          {shown ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={shown} alt="Challenge banner" className="h-full w-full object-cover" />
+          ) : (
+            <span className="flex h-full flex-col items-center justify-center gap-2 p-4 text-center font-normal text-muted-foreground">
+              <ImagePlus size={22} />
+              Choose or drop an image
+            </span>
+          )}
+          <input
+            id="challenge-banner"
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            disabled={disabled}
+            title={shown ? "Change banner" : "Choose banner"}
+            className="absolute inset-0 cursor-pointer opacity-0"
+            onChange={(e) => {
+              pick(e.target.files?.[0]);
+              e.target.value = "";
             }}
-            aria-label="Remove banner"
-          >
-            <X size={14} />
-          </button>
-        )}
+          />
+        </span>
+        {shown && <IconAction kind="delete" label="Remove banner" disabled={disabled} onClick={() => (file ? onFileChange(null) : onRemove?.())} />}
       </div>
-      <p className="text-[11px] text-muted-foreground mt-1">Shown at the top of the challenge card in the app. Without one, the card uses a colour gradient.</p>
-      <input
-        ref={inputRef}
-        type="file"
-        accept="image/png,image/jpeg,image/webp"
-        className="hidden"
-        onChange={(e) => pick(e.target.files?.[0])}
-      />
-    </div>
+    </Field>
   );
 }

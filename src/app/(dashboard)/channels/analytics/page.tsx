@@ -1,113 +1,85 @@
 "use client";
 
-import {
-  BarChart3, Users, MessageSquare, Trophy, TrendingUp,
-  ArrowUpRight, ArrowDownRight,
-} from "lucide-react";
-import { KpiCard } from "@/components/shared/kpi-card";
+import Link from "next/link";
+import { DateText, StatusCell, idOf, useStationZone } from "@/components/campaigns/shared";
+import type { ChannelPoll } from "@/components/campaigns/channel-polls-list";
+import { endOf, startOf, type Challenge } from "@/components/challenges/challenge-info";
+import { FeatureUnavailable } from "@/components/shared/feature-unavailable";
+import { KpiCard, KpiRow } from "@/components/shared/kpi-card";
+import { EmptyRow, Panel, TableWrap } from "@/components/va/pieces";
+import { useRole } from "@/contexts/role-context";
+import { useGetChallengeStatsQuery, useGetChallengesQuery } from "@/features/challenge/challengeApi";
+import { useGetChannelPollsQuery } from "@/features/channelPoll/channelPollApi";
+import { useChannelType } from "@/hooks/use-channel-type";
+import { count, tableDate } from "@/utils/table-format";
 
-// Mock analytics data — will be replaced with real API
-const MOCK_ANALYTICS = {
-  totalParticipants: 234,
-  participantsTrend: 12.5,
-  totalMessages: 1089,
-  messagesTrend: 8.3,
-  totalChallenges: 12,
-  challengesTrend: 25.0,
-  engagementRate: 67.8,
-  engagementTrend: -2.1,
-};
+const LATEST = 5;
 
-const RECENT_ACTIVITY = [
-  { id: "1", type: "challenge", title: "Music Knowledge Quiz completed", time: "2 hours ago", participants: 45 },
-  { id: "2", type: "poll", title: "Best Male Presenter voting ended", time: "5 hours ago", votes: 234 },
-  { id: "3", type: "message", title: "New messages received", time: "1 hour ago", count: 23 },
-  { id: "4", type: "challenge", title: "Fastest Song ID started", time: "30 minutes ago", participants: 18 },
-];
+export default function ChannelAnalyticsPage() {
+  const role = useRole();
+  const { stationCategory } = useChannelType();
+  const allowed = role === "super_admin" || role === "partner_admin" || (role === "station_admin" && stationCategory === "channel");
+  const zoneOf = useStationZone();
+  const { data: statsData } = useGetChallengeStatsQuery(undefined, { skip: !allowed });
+  const { data: challengeData, isLoading: challengesLoading } = useGetChallengesQuery({ page: 1, limit: LATEST }, { skip: !allowed });
+  const { data: pollData, isLoading: pollsLoading } = useGetChannelPollsQuery({ page: 1, limit: LATEST }, { skip: !allowed });
+  const { data: activePolls } = useGetChannelPollsQuery({ page: 1, limit: 1, status: "active" }, { skip: !allowed });
 
-export default function AnalyticsPage() {
+  if (!allowed) return <FeatureUnavailable title="Channel analytics is not available" message="These numbers are for channels and the admins who manage them." backHref="/" backLabel="Go to Dashboard" />;
+
+  const stats = statsData?.data;
+  const challenges: Challenge[] = challengeData?.data ?? [];
+  const polls: ChannelPoll[] = pollData?.data ?? [];
+
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-bold text-foreground">Analytics</h1>
-        <p className="text-sm text-muted-foreground mt-0.5">Channel performance and engagement metrics.</p>
+    <>
+      <KpiRow>
+        <KpiCard label="Challenges" value={count(stats?.total)} />
+        <KpiCard label="Active challenges" value={count(stats?.active)} />
+        <KpiCard label="Challenge participants" value={count(stats?.totalParticipants)} />
+        <KpiCard label="Channel polls" value={count(pollData?.meta?.total)} />
+        <KpiCard label="Active channel polls" value={count(activePolls?.meta?.total)} />
+      </KpiRow>
+      <div className="grid items-start gap-4 2xl:grid-cols-2">
+        <Panel title="Latest challenges" action={<Link href="/channels/challenges" className="text-[13px] text-link hover:underline">View all</Link>}>
+          <TableWrap boxed>
+            <table className="min-w-[560px]">
+              <thead><tr><th>Challenge</th><th>Participants</th><th>Starts</th><th>Ends</th><th>Status</th></tr></thead>
+              <tbody>
+                {challenges.map((c) => (
+                  <tr key={idOf(c)}>
+                    <td><Link href={`/channels/challenges/${idOf(c)}`} className="text-link hover:underline">{c.title}</Link></td>
+                    <td>{count(c.totalParticipants ?? 0)}</td>
+                    <td><DateText>{tableDate(startOf(c), zoneOf(c.station))}</DateText></td>
+                    <td><DateText>{tableDate(endOf(c), zoneOf(c.station))}</DateText></td>
+                    <td><StatusCell status={c.status} /></td>
+                  </tr>
+                ))}
+                {!challenges.length && <EmptyRow colSpan={5}>{challengesLoading ? "Loading challenges…" : "No challenges yet."}</EmptyRow>}
+              </tbody>
+            </table>
+          </TableWrap>
+        </Panel>
+        <Panel title="Latest channel polls" action={<Link href="/channels/polls" className="text-[13px] text-link hover:underline">View all</Link>}>
+          <TableWrap boxed>
+            <table className="min-w-[560px]">
+              <thead><tr><th>Poll</th><th>Votes</th><th>Starts</th><th>Ends</th><th>Status</th></tr></thead>
+              <tbody>
+                {polls.map((p) => (
+                  <tr key={idOf(p)}>
+                    <td><Link href={`/channels/polls/${idOf(p)}`} className="text-link hover:underline">{p.title}</Link></td>
+                    <td>{count(p.totalVotes ?? 0)}</td>
+                    <td><DateText>{tableDate(p.startDate, zoneOf(p.station))}</DateText></td>
+                    <td><DateText>{tableDate(p.endDate, zoneOf(p.station))}</DateText></td>
+                    <td><StatusCell status={p.status} /></td>
+                  </tr>
+                ))}
+                {!polls.length && <EmptyRow colSpan={5}>{pollsLoading ? "Loading channel polls…" : "No channel polls yet."}</EmptyRow>}
+              </tbody>
+            </table>
+          </TableWrap>
+        </Panel>
       </div>
-
-      {/* KPI Cards */}
-      <div className="grid grid-cols-4 gap-4">
-        <KpiCard
-          label="Total Participants"
-          value={String(MOCK_ANALYTICS.totalParticipants)}
-          icon={<Users size={16} className="text-link" />}
-          iconBg="bg-tint"
-          trend={`${MOCK_ANALYTICS.participantsTrend > 0 ? "+" : ""}${MOCK_ANALYTICS.participantsTrend}%`}
-          trendUp={MOCK_ANALYTICS.participantsTrend > 0}
-        />
-        <KpiCard
-          label="Total Messages"
-          value={String(MOCK_ANALYTICS.totalMessages)}
-          icon={<MessageSquare size={16} className="text-emerald-500" />}
-          iconBg="bg-emerald-50"
-          trend={`${MOCK_ANALYTICS.messagesTrend > 0 ? "+" : ""}${MOCK_ANALYTICS.messagesTrend}%`}
-          trendUp={MOCK_ANALYTICS.messagesTrend > 0}
-        />
-        <KpiCard
-          label="Total Challenges"
-          value={String(MOCK_ANALYTICS.totalChallenges)}
-          icon={<Trophy size={16} className="text-violet-500" />}
-          iconBg="bg-violet-50"
-          trend={`${MOCK_ANALYTICS.challengesTrend > 0 ? "+" : ""}${MOCK_ANALYTICS.challengesTrend}%`}
-          trendUp={MOCK_ANALYTICS.challengesTrend > 0}
-        />
-        <KpiCard
-          label="Engagement Rate"
-          value={`${MOCK_ANALYTICS.engagementRate}%`}
-          icon={<TrendingUp size={16} className="text-amber-500" />}
-          iconBg="bg-amber-50"
-          trend={`${MOCK_ANALYTICS.engagementTrend > 0 ? "+" : ""}${MOCK_ANALYTICS.engagementTrend}%`}
-          trendUp={MOCK_ANALYTICS.engagementTrend > 0}
-        />
-      </div>
-
-      {/* Charts Placeholder */}
-      <div className="grid grid-cols-2 gap-6">
-        <div className="bg-card rounded-xl border border-border shadow-sm p-6">
-          <h3 className="text-sm font-bold text-foreground mb-4">Participants Over Time</h3>
-          <div className="h-48 flex items-center justify-center border border-dashed border-border rounded-lg">
-            <p className="text-xs text-muted-foreground">Chart will be displayed here</p>
-          </div>
-        </div>
-        <div className="bg-card rounded-xl border border-border shadow-sm p-6">
-          <h3 className="text-sm font-bold text-foreground mb-4">Messages Over Time</h3>
-          <div className="h-48 flex items-center justify-center border border-dashed border-border rounded-lg">
-            <p className="text-xs text-muted-foreground">Chart will be displayed here</p>
-          </div>
-        </div>
-      </div>
-
-      {/* Recent Activity */}
-      <div className="bg-card rounded-xl border border-border shadow-sm p-6">
-        <h3 className="text-sm font-bold text-foreground mb-4">Recent Activity</h3>
-        <div className="space-y-3">
-          {RECENT_ACTIVITY.map((activity) => (
-            <div key={activity.id} className="flex items-center gap-3 p-3 rounded-lg hover:bg-muted/50 transition-colors">
-              <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${
-                activity.type === "challenge" ? "bg-violet-100 text-violet-600" :
-                activity.type === "poll" ? "bg-tint text-link" :
-                "bg-emerald-100 text-emerald-600"
-              }`}>
-                {activity.type === "challenge" ? <Trophy size={14} /> :
-                 activity.type === "poll" ? <BarChart3 size={14} /> :
-                 <MessageSquare size={14} />}
-              </div>
-              <div className="flex-1">
-                <p className="text-sm font-medium text-foreground">{activity.title}</p>
-                <p className="text-xs text-muted-foreground">{activity.time}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
+    </>
   );
 }

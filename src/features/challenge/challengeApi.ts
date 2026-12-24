@@ -134,6 +134,7 @@ export const challengeApi = createApi({
 
 export const {
   useGetChallengesQuery,
+  useLazyGetChallengesQuery,
   useGetChallengeByIdQuery,
   useGetStationChallengesQuery,
   useGetAdminLeaderboardQuery,
